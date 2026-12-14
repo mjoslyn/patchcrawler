@@ -211,6 +211,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .heat i.on{background:linear-gradient(#ffcc33,#ff3a1a)}
 .heat.hot i.on{animation:hot .5s infinite}
 @keyframes hot{50%{opacity:.5}}
+.daily small{display:block;font-size:12px;opacity:.8;margin-top:3px;text-transform:none;letter-spacing:0;font-family:inherit}
 .mod.short.lockd::after{content:"LOCKED"}
 .ctag{color:var(--tc);font-weight:700}
 .upath{display:block;width:100%;min-height:56px;margin:8px 0;text-align:left;padding:10px 14px}
@@ -466,9 +467,9 @@ function rollCards(n,elite){
   const out=[];
   const CP={monk:['subdrop','tapestop','swell','feedback','sine','subosc','lpf','slew','vca','drive','delay','tube']}[S.char],anti={monk:['octave','hpf','fshift']}[S.char]||[];
   const ta=topArch(),tp=ta?ARCH[ta].k.filter(k=>ok(k)&&(POOL.includes(k)||RARES.includes(k))&&!anti.includes(k)):[];
-  for(let i=0;i<n;i++){const x=Math.random(),t=elite&&i===0?'rare':x<.12?'rare':x<.42?'unc':'com';
-    if(tp.length&&Math.random()<(elite&&i===0?.6:.3)){const q=tp.filter(k=>!out.includes(k)&&(!(elite&&i===0)||RARES.includes(k)));if(q.length){out.push(pickR(q));continue}}
-    if(CP&&!(elite&&i===0)&&Math.random()<.4){const cp=CP.filter(k=>ok(k)&&!out.includes(k));if(cp.length){out.push(pickR(cp));continue}}
+  for(let i=0;i<n;i++){const x=rr(),t=elite&&i===0?'rare':x<.12?'rare':x<.42?'unc':'com';
+    if(tp.length&&rr()<(elite&&i===0?.6:.3)){const q=tp.filter(k=>!out.includes(k)&&(!(elite&&i===0)||RARES.includes(k)));if(q.length){out.push(pickR(q));continue}}
+    if(CP&&!(elite&&i===0)&&rr()<.4){const cp=CP.filter(k=>ok(k)&&!out.includes(k));if(cp.length){out.push(pickR(cp));continue}}
     const pool=(by[t].length?by[t]:by.com).filter(k=>!out.includes(k)&&!anti.includes(k));out.push(pickR(pool.length?pool:POOL))}
   if(n>=3&&!out.some(k=>CARDS[k].type==='skill')){const sk=[...new Set([...POOL,...RARES])].filter(k=>ok(k)&&CARDS[k].type==='skill'&&!out.includes(k)&&!anti.includes(k));if(sk.length)out[n-1]=pickR(sk)}
   return out;
@@ -1255,7 +1256,13 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
 const id=()=>idc++;
 const $=s=>document.querySelector(s);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* seeded randomness for the daily run: run-shaping code runs inside withSeed(tag) */
+let RNG=null;const rr=()=>RNG?RNG():Math.random();
+const hashStr=t=>{let h=1779033703^t.length;for(let i=0;i<t.length;i++){h=Math.imul(h^t.charCodeAt(i),3432918353);h=h<<13|h>>>19}return(h^h>>>16)>>>0};
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function withSeed(tag,fn){if(!S||!S.seed||RNG)return fn();RNG=mulberry(hashStr(S.seed+':'+tag));try{return fn()}finally{RNG=null}}
+const nodeTag=()=>(S.act||1)+'-'+(S.at?S.at.r+'-'+S.at.c:'x');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function newRun(){
   S={hp:50,maxHp:50,deck:[],draw:[],discard:[],hand:[],energy:3,maxEnergy:3,rack:[],cables:[],depth:0,enemy:null,shield:0,ceil:BASE_CEIL,ceilBase:BASE_CEIL,phase:'map',sel:null,sh:[],runStep:-1,rewards:[],fresh:null,slots:START_SLOTS,slot6:1,map:genMap(),fxSlots:2,seq:{gates:[0,2],notes:['low','mid','high','mid','low','high','mid','high'],max:2,len:4},at:null,seen:[],atkM:1,help:false,relics:[],scrap:30,turn:0,boss:pickR(BOSSES)};
@@ -1622,7 +1629,8 @@ async function actOne(e){
   e.pi++;render();await sleep(150);
 }
 const atkVal=(it,e)=>Math.round((Math.round(it.atk*S.atkM*(e.atkF||1))+e.str)*(e.awake?1.5:1)*(bio()===13?1.25:1));
-function checkEnd(){
+function checkEnd(){return withSeed('end'+nodeTag(),checkEnd0)}
+function checkEnd0(){
   if(S.hp<=0){S.phase='lose';clearSave();endRun(false);jingle(0);render();return true}
   if(S.foes&&!alive().length){S.enemy=S.foes.find(f=>BEST[f.key].boss)||S.foes.find(f=>BEST[f.key].elite)||S.foes[0]}
   if(S.enemy.hp<=0){
@@ -1634,10 +1642,10 @@ function checkEnd(){
     else{
       if(S.tut!=null&&S.tut>=9)endTut();S.phase='reward';S.rewards=rollCards(3,BEST[S.enemy.key].elite);
       const ov=[];
-      if(S.slots<MAX_SLOTS&&Math.random()<.4)ov.push('slot');
-      else if(!isPurist()&&(S.fxSlots??2)<FX_MAX&&Math.random()<.35)ov.push('fxslot');
-      if(S.seq.max<Math.min(4,S.seq.len)&&Math.random()<.25)ov.push('seqgate');
-      if(S.seq.len<8&&Math.random()<.3)ov.push('seqlen');
+      if(S.slots<MAX_SLOTS&&rr()<.4)ov.push('slot');
+      else if(!isPurist()&&(S.fxSlots??2)<FX_MAX&&rr()<.35)ov.push('fxslot');
+      if(S.seq.max<Math.min(4,S.seq.len)&&rr()<.25)ov.push('seqgate');
+      if(S.seq.len<8&&rr()<.3)ov.push('seqlen');
       const free=S.rewards.map((k,i)=>RARITY(k)==='rare'?-1:i).filter(i=>i>=0);
       ov.slice(0,free.length).forEach((k,j)=>{S.rewards[free[free.length-1-j]]=k});
       const el=BEST[S.enemy.key].elite;if(el)S.elites=(S.elites||0)+1;const bo=BEST[S.enemy.key].boss,sc=Math.round((bo?80:el?55+S.depth*3:18+Math.floor(Math.random()*9)+S.depth*3)*(S.foes&&S.foes.length>1?1.3:1));S.scrap+=sc;
@@ -1697,7 +1705,7 @@ const ACT2=[
 const ENDINGS={
   silence:{h:'SILENCE',t:'You patch one last cable: a loop of perfect silence, fed straight into its dreams. The Sleeper sinks back into the dark, and the city above keeps its music for as long as your patch holds.'},
   retune:{h:'RETUNED',t:'You turn every speaker in the Core toward the Sleeper and play. It does not wake. It hums back. By morning the whole city can hear it: a new note, underneath everything, that was never there before.'}};
-function startAct2(){S.act=2;S.map=genMap();S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
+function startAct2(){S.act=2;S.map=withSeed('map2',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function chooseAct(k){
   if(k==='surface'){clearSave();endRun(true);S.phase='win';render()}
   else{S.enemy=null;S.brChoice=shuffle(Object.keys(RELICS).filter(k=>RELICS[k].boss&&!S.relics.includes(k))).slice(0,3);S.phase=S.brChoice.length?'bossrelic':'story';if(!S.brChoice.length)tell(ACT2,'act2');else render()}
@@ -1753,10 +1761,11 @@ function endRun(win){
   PROF.runs++;PROF.signal+=earned;PROF.best=Math.max(PROF.best,floors);
   const got=[];UNLOCKS.forEach(u=>{if(PROF.signal>=u.at&&!PROF.unl.includes(u.k)){PROF.unl.push(u.k);got.push(CARDS[u.k].name)}});
   let vmsg='';if(win){PROF.wins++;if(V()===PROF.maxVolt&&PROF.maxVolt<5){PROF.maxVolt++;vmsg=`Voltage ${PROF.maxVolt} unlocked: ${VOLTS[PROF.maxVolt]}`}}
+  let dl=null;if(S.daily){const sc=dailyScore(win),D=PROF.daily&&PROF.daily.d===S.daily?PROF.daily:{d:S.daily,best:0,tries:0};D.tries++;const nb=sc>D.best;D.best=Math.max(D.best,sc);PROF.daily=D;dl={daily:1,score:sc,best:D.best,nb,floors,win}}
   saveProf();
-  S.endInfo={earned,got,vmsg};
+  S.endInfo={earned,got,vmsg,...(dl||{})};
 }
-const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return `<p class="vox" style="border-color:var(--audio);background:#1a160c;color:#ffe2a0!important"><b style="color:var(--audio)">SIGNAL +${E.earned}</b> · total ${PROF.signal}${E.got.length?`<br>Unlocked: ${E.got.join(', ')}`:''}${E.vmsg?`<br>${E.vmsg}`:''}${nu?`<br><small>Next: ${CARDS[nu.k].name} at ${nu.at}</small>`:''}</p>`};
+const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return `${E.daily?`<p class="vox" style="border-color:var(--hot,#ff5a3a)"><b>DAILY RUN ${S.daily}</b><br>Score <b>${E.score}</b>${E.nb&&E.best===E.score?' · new best today':` · best today ${E.best}`}</p><button class="wide" data-act="sharedaily">SHARE SCORE</button>`:''}<p class="vox" style="border-color:var(--audio);background:#1a160c;color:#ffe2a0!important"><b style="color:var(--audio)">SIGNAL +${E.earned}</b> · total ${PROF.signal}${E.got.length?`<br>Unlocked: ${E.got.join(', ')}`:''}${E.vmsg?`<br>${E.vmsg}`:''}${nu?`<br><small>Next: ${CARDS[nu.k].name} at ${nu.at}</small>`:''}</p>`};
 
 /* ---------- characters ---------- */
 const CHARS={
@@ -1833,9 +1842,16 @@ function save(){try{localStorage.setItem(SAVEK,JSON.stringify({S:{...S,help:fals
 function loadSave(){try{const o=JSON.parse(localStorage.getItem(SAVEK)||'null');if(o&&o.S&&o.S.map&&o.S.phase==='map')return o}catch(e){}return null}
 function clearSave(){try{localStorage.removeItem(SAVEK)}catch(e){}}
 function cont(){const o=loadSave();if(!o){newRun();return}S=o.S;idc=o.idc;if(!S.slot6){S.slot6=1;S.slots=Math.min(MAX_SLOTS,(S.slots||4)+1)}S.phase='map';if(S.tut!=null)S.tut=0;S.boss=S.boss||'drone';S.fxSlots=S.fxSlots??2;S.seq=S.seq||{gates:[0,2],notes:['low','mid','high','mid'],max:2};S.seq.len=S.seq.len||4;while(S.seq.notes.length<8)S.seq.notes.push(['low','high','mid','high'][S.seq.notes.length%4]);S.relics=S.relics||[];S.scrap=S.scrap||0;Scene.reset();render()}
+const dayKey=()=>new Date().toISOString().slice(0,10);
+function dailyPlan(d){const r=mulberry(hashStr('daily:'+d)),pk=a=>a[Math.floor(r()*a.length)];return{char:pk(Object.keys(CHARS)),relic:pk(Object.keys(RELICS).filter(k=>!RELICS[k].boss))}}
+function startDaily(){clearSave();newRun();const d=dayKey(),P=dailyPlan(d);S.seed='daily:'+d;S.daily=d;S.map=withSeed('map',genMap);S.boss=withSeed('boss',()=>pickR(BOSSES));S.pendVolt=0;S.tut=null;beginRun(P.char);if(!S.relics.includes(P.relic))S.relics.push(P.relic);save()}
+const dailyScore=win=>{const floors=OFF()+(S.at?S.at.r+1:0);return floors*100+(S.elites||0)*50+(win?500:0)+(S.trueEnd?500:0)+(win?S.hp*5:0)};
+function shareDaily(){const E=S.endInfo;if(!E||!E.daily)return;const t=`Patch Crawler daily ${S.daily}\n${CHARS[S.char].n} · floor ${E.floors}${E.win?' · won':''}\nScore ${E.score}\nhttps://patchcrawler.app`;
+  if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('COPIED. PASTE IT ANYWHERE.'),()=>toast('COULD NOT COPY'));}
 function startNew(){newRun();let done=0;try{done=+localStorage.getItem(TUTK)}catch(e){}if(!done){S.tut=0;beginRun('patcher')}else{S.phase='chars';render()}}
 const heal=n=>{S.hp=Math.min(S.maxHp,S.hp+n)};
-const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const shuffleM=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pickR=a=>a[Math.floor(rr()*a.length)],pickM=a=>a[Math.floor(Math.random()*a.length)];
 function destroy(m){S.rack=S.rack.filter(x=>x!==m);S.cables=S.cables.filter(c=>c.fm!==m.uid&&c.tm!==m.uid);S.deck=S.deck.filter(c=>c.id!==m.card.id)}
 
 /* ---------- map & events ---------- */
@@ -1847,24 +1863,25 @@ function genMap(){
     for(let c=0;c<3;c++){
       let t='fight';
       if(r===6)t='rest';
-      else if(r>0){const x=Math.random();t=x<.44?'fight':x<.72?'event':x<.86?'shop':'rest';if(r===1&&t==='rest')t='event'}
+      else if(r>0){const x=rr();t=x<.44?'fight':x<.72?'event':x<.86?'shop':'rest';if(r===1&&t==='rest')t='event'}
       row.push({r,c,t,next:[]});
     }
     rows.push(row);
   }
-  if(![1,2,3].some(r=>rows[r].some(n=>n.t==='shop')))rows[2][Math.floor(Math.random()*3)].t='shop';
-  rows[3][Math.floor(Math.random()*3)].t='elite';
-  if(Math.random()<.5)rows[5][Math.floor(Math.random()*3)].t='elite';
-  for(let r=0;r<6;r++)rows[r].forEach(n=>{n.next=[n.c];if(Math.random()<.55){const d=n.c===0?1:n.c===2?-1:(Math.random()<.5?-1:1);n.next.push(n.c+d)}});
+  if(![1,2,3].some(r=>rows[r].some(n=>n.t==='shop')))rows[2][Math.floor(rr()*3)].t='shop';
+  rows[3][Math.floor(rr()*3)].t='elite';
+  if(rr()<.5)rows[5][Math.floor(rr()*3)].t='elite';
+  for(let r=0;r<6;r++)rows[r].forEach(n=>{n.next=[n.c];if(rr()<.55){const d=n.c===0?1:n.c===2?-1:(rr()<.5?-1:1);n.next.push(n.c+d)}});
   rows[6].forEach(n=>n.next=[1]);
   rows.push([null,{r:7,c:1,t:'boss',next:[]},null]);
   return rows;
 }
 const avail=()=>S.at?S.map[S.at.r][S.at.c].next:[0,1,2];
-function enterNode(r,c){
+function enterNode(r,c){if(S.phase!=='map')return;S.at0=S.at;withSeed((S.act||1)+'-'+r+'-'+c,()=>enterNode0(r,c))}
+function enterNode0(r,c){
   if(S.phase!=='map'||r!==(S.at?S.at.r+1:0)||!avail().includes(c))return;
   const n=S.map[r][c];S.at={r,c};n.done=1;sfxSelect();toast(`FLOOR ${OFF()+r+1}: ${FLOORS[OFF()+r].name.toUpperCase()}`);
-  if(n.t==='fight'){const pool=S.act===2?NORMALS2:NORMALS;let k;do{k=pickR(pool)}while(k===S.lastKey);if(S.tut!=null)k='golem';S.lastKey=k;let ex=[];if(S.tut==null&&r>=1&&Math.random()<(r>=4?.4:.3)){const rest=shuffle(pool.filter(x=>x!==k));ex=rest.slice(0,r>=4&&Math.random()<.45?2:1)}startFight(k,OFF()+r,ex);if(S.tut!=null){S.enemy.hp=S.enemy.maxHp=45;render()}}
+  if(n.t==='fight'){const pool=S.act===2?NORMALS2:NORMALS;let k;do{k=pickR(pool)}while(k===S.lastKey);if(S.tut!=null)k='golem';S.lastKey=k;let ex=[];if(S.tut==null&&r>=1&&rr()<(r>=4?.4:.3)){const rest=shuffle(pool.filter(x=>x!==k));ex=rest.slice(0,r>=4&&rr()<.45?2:1)}startFight(k,OFF()+r,ex);if(S.tut!=null){S.enemy.hp=S.enemy.maxHp=45;render()}}
   else if(n.t==='elite')startFight(pickR(S.act===2?ELITES2:ELITES),OFF()+r);
   else if(n.t==='boss'){const bk=S.act===2?'sleeper':(S.boss||'drone');tell([{k:S.act===2?'THE UNDERCORE':'THE CORE',h:BEST[bk].name.toUpperCase(),t:[BOSSLORE[bk]],vox:S.act===2?'Wake it gently, or not at all. Your call, Patcher.':'This is it, Patcher. Everything you\'ve built, all at once.'}],'boss',{r:OFF()+r,bk})}
   else if(n.t==='rest'){S.phase='rest';chime(0);render()}
@@ -1912,11 +1929,12 @@ const EVENTS={
     ['Sacrifice 8 max headroom for +1 rack slot.',()=>{if(S.slots>=MAX_SLOTS)return'The altar is silent. Your rack is already full size.';S.maxHp-=8;S.hp=Math.min(S.hp,S.maxHp);S.slots++;zap();return'Your rack grows a new slot.'}],
     ['Refuse.',()=>'The wires go cold.']]}
 };
-function openShop(){
+function openShop(){return withSeed('shop'+nodeTag(),openShop0)}
+function openShop0(){
   const keys=shuffle([...POOL.filter(k=>CARDS[k].type==='module'),...RARES]).filter((k,i,a)=>a.indexOf(k)===i&&!(isPurist()&&CARDS[k].fx)&&!locked(k)).slice(0,4);
   const rl=Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&!RELICS[k].boss);
   S.shop={items:keys.map(k=>({k,p:RARES.includes(k)?45:CARDS[k].cost===0?20:26,sold:0})),relic:rl.length?{k:pickR(rl),p:70,sold:0}:null,rm:{p:35,sold:0},up:{p:40,sold:0},sq:S.seq.max<4?{p:50,sold:0}:null,sl:S.seq.len<8?{p:55,sold:0}:null,sell:{sold:0}};
-  {const sale=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];if(sale){sale.p=Math.round(sale.p/2);sale.sale=1}}
+  {const sale=S.shop.items[Math.floor(rr()*S.shop.items.length)];if(sale){sale.p=Math.round(sale.p/2);sale.sale=1}}
 }
 function buy(kind,i){
   const sh=S.shop,it=kind==='card'?sh.items[i]:kind==='relic'?sh.relic:kind==='sq'?sh.sq:kind==='sl'?sh.sl:kind==='up'?sh.up:sh.rm;
@@ -1932,7 +1950,8 @@ function buy(kind,i){
   else{S.pickBack='shop';S.phase='pick'}
   render();
 }
-function evOpt(i){
+function evOpt(i){return withSeed('ev'+nodeTag()+'-'+i,()=>evOpt0(i))}
+function evOpt0(i){
   const res=EVENTS[S.ev.k].o[i][1]();
   if(res!==null)S.ev.res=res;
   render();
@@ -2130,7 +2149,7 @@ function fightTrack(F){const SH=[5,-2,3,7][Math.abs(F.root)%4];return{bpm:F.bpm,
   if(F.clang===2&&i===0)clang(t,nf(R+31),.04);
   if(F.clang===3&&i%8===0&&bar%2===1)clang(t,nf(R+42+(i?6:0)),.035);
   if(F.clang===4&&(i===2||i===10))clang(t,nf(R+48),.025);
-  if(F.glitch&&Math.random()<.12)tone(B,'square',nf(R+36+pickR([0,1,6,7])),t,d*.25,.03,{lp:3500});
+  if(F.glitch&&Math.random()<.12)tone(B,'square',nf(R+36+pickM([0,1,6,7])),t,d*.25,.03,{lp:3500});
   if(F.choir&&i===0&&bar%2===0)choir(t,F.choir.map(x=>x+R+12),d*30);
   if(F.siren&&i===0)tone(B,'sine',nf(R+48+[0,1,0,-1][bar]),t,d*15,.04,{slide:nf(R+49+[0,1,0,-1][bar]),a:.2});
 }}}
@@ -2139,8 +2158,8 @@ function mapTrack(R){return{bpm:60,play(s,t,d,B){
   if(i===0)doom(t,R,d*31,.45);
   if(i===16)choir(t,[12+R,13+R,19+R],d*16,.028);
   if(s%8===0)kick(B,t,.4);if(s%8===1)kick(B,t,.22);
-  if(Math.random()<.04)clang(t,nf(R+pickR([36,37,42,43])),.03);
-  if(Math.random()<.03)tone(B,'sine',nf(pickR([24,25,30,31])+24+R),t,1.4,.03,{a:.3,slide:nf(pickR([24,25,30,31])+23+R)});
+  if(Math.random()<.04)clang(t,nf(R+pickM([36,37,42,43])),.03);
+  if(Math.random()<.03)tone(B,'sine',nf(pickM([24,25,30,31])+24+R),t,1.4,.03,{a:.3,slide:nf(pickM([24,25,30,31])+23+R)});
 }}}
 /* ---------- extra songs: title, shop, rest, event, elites and one theme per boss (with a phase-2 version) ---------- */
 function bell(t,n,v=.04,dur=2.2){const R=rig(),f=nf(n);[[1,1],[2.01,.35],[3.03,.18],[4.2,.08]].forEach(([m,a])=>{const o=AC.createOscillator();o.frequency.value=f*m;const g=AC.createGain();env(g,t,.003,v*a,dur/(m*.5+.5));o.connect(g);g.connect(musicBus);g.connect(R.rv);o.start(t);o.stop(t+dur+.1)})}
@@ -2167,7 +2186,7 @@ function songTrack(D){
     if(P.fill&&bar===P.bars-1&&i>=12){snare(B,t,.18);snare(B,t+d/2,.13)}
     if(P.clang&&P.clang.includes(i)&&(!P.clangBar||bar%P.clangBar===0))clang(t,nf(R+(P.cf||36)),.04);
     if(P.tick&&i%4===0)tone(B,'square',i===0?2400:1800,t,.015,.04);
-    if(P.glitch&&Math.random()<P.glitch)tone(B,'square',nf(R+36+pickR([0,1,6,7])),t,d*.25,.03,{lp:3500});
+    if(P.glitch&&Math.random()<P.glitch)tone(B,'square',nf(R+36+pickM([0,1,6,7])),t,d*.25,.03,{lp:3500});
     if(P.siren&&i===0)tone(B,'sine',nf(R+48+[0,1,0,-1][bar%4]),t,d*15,.04,{slide:nf(R+49+[0,1,0,-1][bar%4]),a:.2});
     if(P.drone&&i===0&&bar%2===0)doom(t,R,d*31,.35);
     if(P.crash&&i===0&&bar===0)nz(rig().rv,t,1.2,.2,'highpass',4000);
@@ -2585,7 +2604,7 @@ function autoWire(silent){
   const mutate=st=>{const n={a:st.a.slice(),g:st.g.slice(),n:st.n.slice()},x=Math.random();
     if(x<.6||lockG&&x<.8){const i=Math.floor(Math.random()*ins.length);n.a[i]=Math.floor(Math.random()*(ins[i].outs.length+1))-1}
     else if(x<.8&&!lockG){const i=Math.floor(Math.random()*L);if(n.g.includes(i))n.g=n.g.filter(q=>q!==i);else{if(n.g.length>=S.seq.max)n.g.splice(Math.floor(Math.random()*n.g.length),1);n.g=[...n.g,i].sort((p,q)=>p-q)}}
-    else{const i=Math.floor(Math.random()*L);n.n[i]=pickR(NOTES)}
+    else{const i=Math.floor(Math.random()*L);n.n[i]=pickM(NOTES)}
     return n};
   let best=null,bs=-1e9;
   [fromCur(),greedy(),greedy()].forEach((start,ri)=>{
@@ -2619,7 +2638,7 @@ function autoWire(silent){
             mi.forEach(i2=>{if(i2===i)return;let bk=-1,bd=-1e9;ins[i2].outs.forEach((o2,k2)=>{if(o2[0]===m.uid)return;const u={...t,a:t.a.slice()};u.a[i2]=k2;const v=meas(u);if(v.dmg>bd){bd=v.dmg;bk=k2}});t.a[i2]=bk});
             cands.push(t)})})}));
       /* let the sequencer re-tune around each candidate (notes and gates only) */
-      const retune=t0=>{let c={a:t0.a,g:t0.g.slice(),n:t0.n.slice()},cs=meas(c).sc;for(let it=0;it<160;it++){const n={a:c.a,g:c.g.slice(),n:c.n.slice()};if(Math.random()<.6){const i=Math.floor(Math.random()*L);n.n[i]=pickR(NOTES)}else if(!lockG){const i=Math.floor(Math.random()*L);if(n.g.includes(i))n.g=n.g.filter(q=>q!==i);else{if(n.g.length>=S.seq.max)n.g.splice(Math.floor(Math.random()*n.g.length),1);n.g=[...n.g,i].sort((p,q)=>p-q)}}const ns=meas(n).sc;if(ns>=cs){c=n;cs=ns}}return c};
+      const retune=t0=>{let c={a:t0.a,g:t0.g.slice(),n:t0.n.slice()},cs=meas(c).sc;for(let it=0;it<160;it++){const n={a:c.a,g:c.g.slice(),n:c.n.slice()};if(Math.random()<.6){const i=Math.floor(Math.random()*L);n.n[i]=pickM(NOTES)}else if(!lockG){const i=Math.floor(Math.random()*L);if(n.g.includes(i))n.g=n.g.filter(q=>q!==i);else{if(n.g.length>=S.seq.max)n.g.splice(Math.floor(Math.random()*n.g.length),1);n.g=[...n.g,i].sort((p,q)=>p-q)}}const ns=meas(n).sc;if(ns>=cs){c=n;cs=ns}}return c};
       let bestC=null,bv=null,maxD=null;
       cands.forEach(t=>{const v=meas(t);if(!bv||v.sc>bv.sc){bv=v;bestC=t}if(!maxD||v.dmg>maxD.dmg)maxD=v});
       if(bestC&&bv.sc<=bs+1e-6){const t=retune(bestC),v=meas(t);if(v.sc>bv.sc){bv=v;bestC=t}if(v.dmg>maxD.dmg)maxD=v}
@@ -2716,7 +2735,7 @@ function overlay(){
   if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
   if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
   if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
-  if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button><button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button>${canInstall()?`<button class="ghost" style="margin-top:8px" data-act="install">INSTALL APP</button>`:''}</div></div>`}
+  if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button>${(()=>{const d=dayKey(),P=dailyPlan(d),D=PROF.daily&&PROF.daily.d===d?PROF.daily:null;return `<button class="ghost daily" style="margin-top:8px" data-act="daily">DAILY RUN<small>${CHARS[P.char].n} with ${RELICS[P.relic].n}. Same map for everyone today.${D?` Best today: ${D.best}.`:''}</small></button>`})()}<button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button>${canInstall()?`<button class="ghost" style="margin-top:8px" data-act="install">INSTALL APP</button>`:''}</div></div>`}
   if(S.phase==='shop'){const sh=S.shop;return `<div class="ov"><div class="box"><h2>MODULE MERCHANT</h2><p class="evtext">"I used to work for the Hush. Now I sell their loot back to Patchers. Call it penance. Everything works. Mostly." You have <b class="scrap">${S.scrap} volts</b> to spend.</p>
     <div class="shoprow">${sh.items.map((it,i)=>`<div style="position:relative" class="${it.sold?'sold':''}">${cardHTML({key:it.k},i,'buycard').replace('</button>',`<span class="price ${it.sale?'salep':''}">${it.sale?'SALE ':''}${it.p}V</span></button>`)}</div>`).join('')}</div>
     ${sh.relic?`<button class="rbox ${sh.relic.sold?'sold':''}" data-act="buyrelic"><span class="relic" style="--g:${RELICS[sh.relic.k].c}">${RELICS[sh.relic.k].a}</span><span><b>${RELICS[sh.relic.k].n}</b><br><small>${RELICS[sh.relic.k].d}</small></span><span class="price">${sh.relic.p}V</span></button>`:''}
@@ -2810,6 +2829,8 @@ function act(ds){
   else if(a==='autowire'){if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}if(autoOn&&S.autoPause){S.autoPause=0;if(S.phase==='play')autoWire();else render();return}setAuto(!autoOn);if(autoOn){if(S.phase==='play')autoWire();if(S.phase!=='play'||!S.rack.length)render()}else{tick();render()}}
   else if(a==='snote')seqNote(+b.dataset.i);
   else if(a==='newrun'){clearSave();startNew()}
+  else if(a==='daily'){if(loadSave()&&!confirm('Start the daily run? Your saved run will be lost.'))return;startDaily()}
+  else if(a==='sharedaily')shareDaily();
   else if(a==='install')doInstall();
   else if(a==='tutnext'){S.tut++;if(S.tut>=TUT.length)endTut();render()}
   else if(a==='tutskip'){endTut();render()}

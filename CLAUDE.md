@@ -20,6 +20,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - `playCard()`, `startTurn()`, `checkEnd()`: core turn flow. `openShop()`: the merchant.
 - `CHARS`: playable characters and starting decks. `rollCards()` weights rewards per character.
 - Audio: Web Audio only. `FLOORS` are per-floor fight tracks, `SONGS` are the title, shop, rest, event, elite and boss themes, and `songTrack()` plays them.
+- Daily run: `startDaily()` sets `S.seed`. Run-shaping code (map, node picks, rewards, shops, events) runs inside `withSeed(tag,fn)` so `pickR`/`shuffle`/`rr()` are seeded per node. Audio and auto-wire must use `pickM`/`shuffleM`/`Math.random` so they never consume the seeded stream. Scores go to `PROF.daily`.
 - `S` is the whole run state. Saves go to localStorage (`SAVEK`); the profile and unlocks to `PROF`.
 
 ## Rules the owner set
