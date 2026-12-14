@@ -4,7 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patch Crawler</title>
-<meta name="theme-color" content="#0d0907">
+<meta name="theme-color" content="#0a0706">
+<meta name="description" content="A roguelike deckbuilder where every card is a modular synth module. Patch your rack and blast your way down.">
+<link rel="canonical" href="https://patchcrawler.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Patch Crawler">
+<meta property="og:url" content="https://patchcrawler.app/">
+<meta property="og:title" content="Patch Crawler">
+<meta property="og:description" content="A roguelike deckbuilder where every card is a modular synth module. Patch your rack and blast your way down.">
+<meta property="og:image" content="https://patchcrawler.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Patch Crawler: a demon in a red-lit corridor, with the game title.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Patch Crawler">
+<meta name="twitter:description" content="A roguelike deckbuilder where every card is a modular synth module.">
+<meta name="twitter:image" content="https://patchcrawler.app/og.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -288,7 +303,7 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
 #scope{border:1px solid #000;box-shadow:inset 0 0 10px rgba(0,0,0,.9),0 0 0 1px #3a2f28}
 .ov{background:radial-gradient(ellipse at 50% 40%,rgba(60,8,2,.75),rgba(4,2,1,.94))}
 .node{background:linear-gradient(#2a221e,#120e0c);box-shadow:0 2px 0 #000}
-.toast{background:#120c0a;border:1px solid #ff3a18;box-shadow:0 0 16px rgba(255,50,10,.4)}
+.toast{white-space:normal;max-width:92vw;text-align:center;background:#120c0a;border:1px solid #ff3a18;box-shadow:0 0 16px rgba(255,50,10,.4)}
 .relic{background:linear-gradient(#2a221e,#120e0c)}
 </style>
 <div class="hud"><div class="in">
@@ -1173,6 +1188,12 @@ const WEAPON={w:60,h:36,pal:{1:'#3b3f47',2:'#5a3a2a',3:'#f5b942',4:'#9aa0aa',5:'
 
 /* ---------- game state ---------- */
 let S,idc=1;
+let dip=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canInstall=()=>!standalone()&&(!!dip||isIOS);
+function doInstall(){if(dip){dip.prompt();dip.userChoice.finally(()=>{dip=null;render()})}else if(isIOS)toast('TAP SHARE, THEN ADD TO HOME SCREEN')}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(S&&S.phase==='title')render()});
+addEventListener('appinstalled',()=>{dip=null;toast('INSTALLED');if(S&&S.phase==='title')render()});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 const id=()=>idc++;
 const $=s=>document.querySelector(s);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2550,7 +2571,7 @@ function overlay(){
   if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
   if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small><br><small style="color:var(--mute)">${C.deck.map(x=>CARDS[x].name).join(', ')}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
   if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
-  if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button><button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button></div></div>`}
+  if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button><button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button>${canInstall()?`<button class="ghost" style="margin-top:8px" data-act="install">INSTALL APP</button>`:''}</div></div>`}
   if(S.phase==='shop'){const sh=S.shop;return `<div class="ov"><div class="box"><h2>MODULE MERCHANT</h2><p class="evtext">"I used to work for the Hush. Now I sell their loot back to Patchers. Call it penance. Everything works. Mostly." You have <b class="scrap">${S.scrap} volts</b> to spend.</p>
     <div class="shoprow">${sh.items.map((it,i)=>`<div style="position:relative" class="${it.sold?'sold':''}">${cardHTML({key:it.k},i,'buycard').replace('</button>',`<span class="price ${it.sale?'salep':''}">${it.sale?'SALE ':''}${it.p}V</span></button>`)}</div>`).join('')}</div>
     ${sh.relic?`<button class="rbox ${sh.relic.sold?'sold':''}" data-act="buyrelic"><span class="relic" style="--g:${RELICS[sh.relic.k].c}">${RELICS[sh.relic.k].a}</span><span><b>${RELICS[sh.relic.k].n}</b><br><small>${RELICS[sh.relic.k].d}</small></span><span class="price">${sh.relic.p}V</span></button>`:''}
@@ -2643,6 +2664,7 @@ function act(ds){
   else if(a==='autowire'){if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}if(autoOn&&S.autoPause){S.autoPause=0;if(S.phase==='play')autoWire();else render();return}setAuto(!autoOn);if(autoOn){if(S.phase==='play')autoWire();if(S.phase!=='play'||!S.rack.length)render()}else{tick();render()}}
   else if(a==='snote')seqNote(+b.dataset.i);
   else if(a==='newrun'){clearSave();startNew()}
+  else if(a==='install')doInstall();
   else if(a==='tutnext'){S.tut++;if(S.tut>=TUT.length)endTut();render()}
   else if(a==='tutskip'){endTut();render()}
   else if(a==='replaytut'){try{localStorage.removeItem(TUTK)}catch(e){}clearSave();startNew()}
