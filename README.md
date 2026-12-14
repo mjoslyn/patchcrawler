@@ -28,10 +28,7 @@ cf deploy public
 
 ### Automatically on every push
 
-`.github/workflows/deploy.yml` deploys on each push to `main`. Add two repository secrets first:
-
-- `CLOUDFLARE_API_TOKEN`: create it in the Cloudflare dashboard under My Profile > API Tokens, using the "Edit Cloudflare Workers" template.
-- `CLOUDFLARE_ACCOUNT_ID`: shown on the Workers & Pages overview page.
+Cloudflare's Git integration deploys each push to `main`. It is set up in the Cloudflare dashboard, with the deploy command `npx cf@latest deploy public`.
 
 ## Play it like an app on iPhone
 

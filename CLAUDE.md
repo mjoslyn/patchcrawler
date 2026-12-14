@@ -7,7 +7,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - Use the `cf` CLI (Cloudflare CLI 1.x), not Wrangler. Do not add a Wrangler config file.
 - Deploy: `cf deploy public`. Check first with `cf deploy public --dry-run`.
 - The Worker name comes from `package.json` (`patch-crawler`).
-- Pushing to `main` also deploys through `.github/workflows/deploy.yml`.
+- Pushing to `main` also deploys, through Cloudflare's Git integration. There is no GitHub Actions workflow.
 
 ## Code map (all inside the one script block in index.html)
 - `CARDS`: every card. Modules have `ins`/`outs` jacks; skills have `type:'skill'`. `POOL`, `UNC` and `RARES` control reward rarity.
