@@ -212,6 +212,8 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .heat.hot i.on{animation:hot .5s infinite}
 @keyframes hot{50%{opacity:.5}}
 .awrow{display:flex;gap:8px;margin-top:8px}.awrow button{min-height:44px;width:auto;margin:0}.awrow .uiaw{flex:1 1 60%;min-width:0}.awrow .clipbtn{flex:1 1 40%;padding:0 10px}
+.stats{margin:10px 0;text-align:left}.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sgrid span{background:#1a1411;border:1px solid #2a221d;padding:6px 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.sgrid b{display:block;font-size:18px;color:var(--ink);letter-spacing:0}@media(max-width:520px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.codex .tabs{display:flex;gap:6px;margin:8px 0}.codex .tabs button{flex:1;min-height:44px}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:55vh;overflow:auto;text-align:left}.cx{border:1px solid #2a221d;border-left:3px solid var(--c);background:#151110;padding:6px 8px;font-size:12px;color:var(--mute)}.cx b{display:block;color:var(--ink);font-size:13px}.cx.unk{border-left-color:#333;opacity:.55}
 .board{list-style:none;padding:0;margin:8px 0;text-align:left}.board li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #2a221d;min-height:44px}.board li b{width:22px;color:var(--mute)}.board li span{flex:1}.board li small{display:block;color:var(--mute);font-size:12px}.board li em{font-style:normal;font-weight:700;color:#ffd27a}.board li.me{background:#2a1a10;outline:1px solid #ff5a3a}
 .daily small{display:block;font-size:12px;opacity:.8;margin-top:3px;text-transform:none;letter-spacing:0;font-family:inherit}
 .mod.short.lockd::after{content:"LOCKED"}
@@ -1268,7 +1270,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[
 
 function newRun(){
   S={hp:50,maxHp:50,deck:[],draw:[],discard:[],hand:[],energy:3,maxEnergy:3,rack:[],cables:[],depth:0,enemy:null,shield:0,ceil:BASE_CEIL,ceilBase:BASE_CEIL,phase:'map',sel:null,sh:[],runStep:-1,rewards:[],fresh:null,slots:START_SLOTS,slot6:1,map:genMap(),fxSlots:2,seq:{gates:[0,2],notes:['low','mid','high','mid','low','high','mid','high'],max:2,len:4},at:null,seen:[],atkM:1,help:false,relics:[],scrap:30,turn:0,boss:pickR(BOSSES)};
-  S.chap=-1;
+  S.chap=-1;S.stats={dmg:0,bestTurn:0,bestStep:0,turns:0,fights:0,kills:0,recoil:0,cards:0,patch:[]};
   render();
 }
 function applyChar(k){
@@ -1287,6 +1289,7 @@ function startFight(key,depth,extra){
   const d=BEST[key];S.depth=depth;
   const BAL=window.BAL||{hb:1.75,hd:.5,boss:.65,el:.85,ab:1.15,ad:.07,abo:1.22,ael:.8};
   const hp=Math.round(d.hp*BAL.hb*(1+depth*BAL.hd)*(d.boss?BAL.boss:d.elite?BAL.el:1)*(BIOMES[Math.min(15,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1));const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1))*(V()>=2?1.1:1);
+  if(S.stats)S.stats.fights++;
   S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;S.locked=[];S.pendLock=null;S.tax=0;S.pendTax=0;
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;
   S.foes=keys.map((k,i)=>{const dd=BEST[k],h=Math.round(hp*(dd.hp/d.hp)*hpM);return{key:k,slot:i,pattern:dd.pattern,resist:dd.resist,weak:dd.weak,hp:h,maxHp:h,block:0,str:0,pi:Math.floor(Math.random()*dd.pattern.length*(i?1:0)),atkF:atM}});
@@ -1514,7 +1517,7 @@ function playCard(i){
   if(d.type==='module'&&d.rail&&railUsed()>=RAIL_MAX){toast('Utility rail full ('+RAIL_MAX+')');return}
   if(d.type==='module'&&d.fx&&fxUsed()>=(S.fxSlots??2)){toast('FX rack full: unmount one');return}
   if(d.type==='module'&&!d.rail&&!d.fx&&used()>=S.slots){toast('Rack full: unmount one');return}
-  S.hand.splice(i,1);S.energy-=costOf(c);
+  S.hand.splice(i,1);S.energy-=costOf(c);if(S.stats)S.stats.cards++;
   if(d.type==='module'){const uid='m'+id();S.rack.push({uid,key:c.key,card:c});S.fresh=uid}
   else{
     S.discard.push(c);
@@ -1573,7 +1576,7 @@ function hurtEnemy(n,f){
   const e=f||S.enemy;if(!e||e.hp<=0)return;const a=Math.min(e.block,n);e.block-=a;n-=a;e.hp=Math.max(0,e.hp-n);
   floatView(e,n?'-'+n:'BLOCKED',n?'#f5b942':'#a89c8a');
   if(n){Scene.hit(e.slot||0,e.key);growl()}else ping();
-  if(e.hp<=0&&!e.dead){e.dead=1;Scene.die(e.slot||0,e.key);boom();deathCry();if(S.foes)S.enemy=primary()}
+  if(e.hp<=0&&!e.dead){e.dead=1;if(S.stats)S.stats.kills++;Scene.die(e.slot||0,e.key);boom();deathCry();if(S.foes)S.enemy=primary()}
   if(PHASES[e.key]&&!e.p2&&e.hp>0&&e.hp<e.maxHp/2){e.p2=1;const P2=PHASES[e.key];setTimeout(()=>toast(P2.n+': '+P2.d.toUpperCase()),400);Scene.shake=10;roar()}
   if(e.key==='sleeper'&&!e.awake&&e.hp>0&&e.hp<e.maxHp/2){e.awake=1;e.reso=[];Scene.shake=10;roar();setTimeout(()=>toast('THE SLEEPER WAKES'),200)}
 }
@@ -1584,6 +1587,7 @@ async function runPatch(){
   const vr=$('#view').getBoundingClientRect();
   if(vr.top<0||vr.bottom>innerHeight-80){window.scrollTo({top:Math.max(0,scrollY+vr.top-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});render();await sleep(380)}
   const steps=computeSteps();
+  if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
   for(let s=0;s<LEN();s++){
     const st=steps[s];
@@ -1592,7 +1596,7 @@ async function runPatch(){
     if(st.arm){S.shield+=st.arm;floatAt('.hud','+'+st.arm+' ARMOR','#4fb3e8')}
     st.per.forEach(p=>{if(p.dmg&&p.f.hp>0){hurtEnemy(p.dmg,p.f);if(p.f.key==='sentinel'&&p.f.hp>0){setTimeout(()=>toast('MIRRORED 2'),100);hurtPlayer(2)}}});
     alive().forEach(f=>{if(f.key==='banshee'&&!st.per.some(p=>p.f===f&&p.dmg)){f.hp=Math.min(f.maxHp,f.hp+2);floatView(f,'+2','#7ee08a')}});
-    if(st.clip){const rc=Math.round((has('strap')?Math.ceil(st.clip/2):st.clip)*(bio()===12?2:1)*(has('loop')?1.5:1)*(S.tf&&S.tf.soft?.5:1));if(has('loop')&&alive().length)setTimeout(()=>hurtEnemy(rc,primary()),120);zap();hurtPlayer(rc);toast('CLIP! '+rc+' RECOIL');
+    if(st.clip){const rc=Math.round((has('strap')?Math.ceil(st.clip/2):st.clip)*(bio()===12?2:1)*(has('loop')?1.5:1)*(S.tf&&S.tf.soft?.5:1));if(has('loop')&&alive().length)setTimeout(()=>hurtEnemy(rc,primary()),120);zap();hurtPlayer(rc);if(S.stats)S.stats.recoil+=rc;toast('CLIP! '+rc+' RECOIL');
       alive().forEach(f=>{if(f.key==='wraith'){f.hp=Math.min(f.maxHp,f.hp+6);setTimeout(()=>floatView(f,'+6','#7ee08a'),150)}})}
     render();await sleep(290*sd);
     if(!alive().length||S.hp<=0)break;
@@ -1752,6 +1756,10 @@ const heatGain=st=>{const g=Math.floor(st.reduce((a,x)=>a+x.raw,0)/28)+st.filter
 const PROFK='patchcrawler-profile';
 let PROF={signal:0,runs:0,wins:0,maxVolt:0,unl:[],best:0};
 try{const p=JSON.parse(localStorage.getItem(PROFK)||'null');if(p)PROF={...PROF,...p}}catch(e){}
+/* codex: what this profile has found */
+const codexOf=()=>{PROF.codex=PROF.codex||{c:{},e:{},r:{}};return PROF.codex};
+function seen(kind,k){const C=codexOf();if(k&&!C[kind][k]){C[kind][k]=1;return 1}return 0}
+function syncCodex(){if(!S||!S.deck)return;let n=0;S.deck.forEach(c=>n+=seen('c',c.key));(S.relics||[]).forEach(k=>n+=seen('r',k));(S.rewards||[]).forEach(k=>{if(CARDS[k])n+=seen('c',k)});if(S.shop&&S.shop.items)S.shop.items.forEach(i=>{if(i.k&&CARDS[i.k])n+=seen('c',i.k)});(S.foes||[]).forEach(f=>n+=seen('e',f.key));if(n)saveProf()}
 const saveProf=()=>{try{localStorage.setItem(PROFK,JSON.stringify(PROF))}catch(e){}};
 const UNLOCKS=[{at:8,k:'ring'},{at:20,k:'super'},{at:35,k:'wt'},{at:55,k:'decim'},{at:80,k:'slew'},{at:110,k:'fshift'}];
 const locked=k=>UNLOCKS.some(u=>u.k===k)&&!PROF.unl.includes(k);
@@ -1763,12 +1771,15 @@ function endRun(win){
   PROF.runs++;PROF.signal+=earned;PROF.best=Math.max(PROF.best,floors);
   const got=[];UNLOCKS.forEach(u=>{if(PROF.signal>=u.at&&!PROF.unl.includes(u.k)){PROF.unl.push(u.k);got.push(CARDS[u.k].name)}});
   let vmsg='';if(win){PROF.wins++;if(V()===PROF.maxVolt&&PROF.maxVolt<5){PROF.maxVolt++;vmsg=`Voltage ${PROF.maxVolt} unlocked: ${VOLTS[PROF.maxVolt]}`}}
+  const T=S.stats||{};PROF.rec=PROF.rec||{};const recs=[];[['bestTurn','best turn'],['bestStep','best step'],['dmg','damage in one run']].forEach(([k,n])=>{if((T[k]||0)>(PROF.rec[k]||0)){if(PROF.rec[k])recs.push(n);PROF.rec[k]=T[k]}});
   let dl=null;if(S.daily){const sc=dailyScore(win),D=PROF.daily&&PROF.daily.d===S.daily?PROF.daily:{d:S.daily,best:0,tries:0};D.tries++;const nb=sc>D.best;D.best=Math.max(D.best,sc);PROF.daily=D;dl={daily:1,score:sc,best:D.best,nb,floors,win}}
   saveProf();
-  S.endInfo={earned,got,vmsg,...(dl||{})};
+  S.endInfo={earned,got,vmsg,recs,...(dl||{})};
   if(dl&&PROF.name)setTimeout(postScore,50);
 }
-const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return `${E.daily?`<p class="vox" style="border-color:var(--hot,#ff5a3a)"><b>DAILY RUN ${S.daily}</b><br>Score <b>${E.score}</b>${E.nb&&E.best===E.score?' · new best today':` · best today ${E.best}`}</p>${E.posted?boardHTML():`${BOARD.err&&BOARD.day===S.daily?`<p class="evtext">${BOARD.err}</p>`:''}<button class="wide" data-act="postscore" ${E.posting?'disabled':''}>${E.posting?'POSTING...':'POST TO LEADERBOARD'}</button>`}<button class="ghost" style="margin-top:8px" data-act="sharedaily">SHARE SCORE</button>`:''}<p class="vox" style="border-color:var(--audio);background:#1a160c;color:#ffe2a0!important"><b style="color:var(--audio)">SIGNAL +${E.earned}</b> · total ${PROF.signal}${E.got.length?`<br>Unlocked: ${E.got.join(', ')}`:''}${E.vmsg?`<br>${E.vmsg}`:''}${nu?`<br><small>Next: ${CARDS[nu.k].name} at ${nu.at}</small>`:''}</p>`};
+function statsHTML(){const T=S.stats;if(!T)return'';const E=S.endInfo||{};
+  return `<div class="stats"><p class="kick">RUN STATS</p><div class="sgrid"><span>Damage fired<b>${T.dmg}</b></span><span>Best turn<b>${T.bestTurn}</b></span><span>Best step<b>${T.bestStep}</b></span><span>Enemies silenced<b>${T.kills}</b></span><span>Turns<b>${T.turns}</b></span><span>Cards played<b>${T.cards}</b></span><span>Recoil taken<b>${T.recoil}</b></span><span>Deck size<b>${S.deck.length}</b></span></div>${T.patch.length?`<p class="evtext" style="font-size:13px;margin:6px 0 0"><b>Best patch:</b> ${T.patch.join(', ')}</p>`:''}${E.recs&&E.recs.length?`<p class="evtext" style="font-size:13px;color:#ffd27a;margin:4px 0 0">New record: ${E.recs.join(', ')}.</p>`:''}</div>`}
+const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return `${statsHTML()}${E.daily?`<p class="vox" style="border-color:var(--hot,#ff5a3a)"><b>DAILY RUN ${S.daily}</b><br>Score <b>${E.score}</b>${E.nb&&E.best===E.score?' · new best today':` · best today ${E.best}`}</p>${E.posted?boardHTML():`${BOARD.err&&BOARD.day===S.daily?`<p class="evtext">${BOARD.err}</p>`:''}<button class="wide" data-act="postscore" ${E.posting?'disabled':''}>${E.posting?'POSTING...':'POST TO LEADERBOARD'}</button>`}<button class="ghost" style="margin-top:8px" data-act="sharedaily">SHARE SCORE</button>`:''}<p class="vox" style="border-color:var(--audio);background:#1a160c;color:#ffe2a0!important"><b style="color:var(--audio)">SIGNAL +${E.earned}</b> · total ${PROF.signal}${E.got.length?`<br>Unlocked: ${E.got.join(', ')}`:''}${E.vmsg?`<br>${E.vmsg}`:''}${nu?`<br><small>Next: ${CARDS[nu.k].name} at ${nu.at}</small>`:''}</p>`};
 
 /* ---------- characters ---------- */
 const CHARS={
@@ -1844,7 +1855,7 @@ const SAVEK='patchcrawl-run-v1';
 function save(){try{localStorage.setItem(SAVEK,JSON.stringify({S:{...S,help:false,sel:null},idc}))}catch(e){}}
 function loadSave(){try{const o=JSON.parse(localStorage.getItem(SAVEK)||'null');if(o&&o.S&&o.S.map&&o.S.phase==='map')return o}catch(e){}return null}
 function clearSave(){try{localStorage.removeItem(SAVEK)}catch(e){}}
-function cont(){const o=loadSave();if(!o){newRun();return}S=o.S;idc=o.idc;if(!S.slot6){S.slot6=1;S.slots=Math.min(MAX_SLOTS,(S.slots||4)+1)}S.phase='map';if(S.tut!=null)S.tut=0;S.boss=S.boss||'drone';S.fxSlots=S.fxSlots??2;S.seq=S.seq||{gates:[0,2],notes:['low','mid','high','mid'],max:2};S.seq.len=S.seq.len||4;while(S.seq.notes.length<8)S.seq.notes.push(['low','high','mid','high'][S.seq.notes.length%4]);S.relics=S.relics||[];S.scrap=S.scrap||0;Scene.reset();render()}
+function cont(){const o=loadSave();if(!o){newRun();return}S=o.S;idc=o.idc;S.stats=S.stats||{dmg:0,bestTurn:0,bestStep:0,turns:0,fights:0,kills:0,recoil:0,cards:0,patch:[]};if(!S.slot6){S.slot6=1;S.slots=Math.min(MAX_SLOTS,(S.slots||4)+1)}S.phase='map';if(S.tut!=null)S.tut=0;S.boss=S.boss||'drone';S.fxSlots=S.fxSlots??2;S.seq=S.seq||{gates:[0,2],notes:['low','mid','high','mid'],max:2};S.seq.len=S.seq.len||4;while(S.seq.notes.length<8)S.seq.notes.push(['low','high','mid','high'][S.seq.notes.length%4]);S.relics=S.relics||[];S.scrap=S.scrap||0;Scene.reset();render()}
 const dayKey=()=>new Date().toISOString().slice(0,10);
 function dailyPlan(d){const r=mulberry(hashStr('daily:'+d)),pk=a=>a[Math.floor(r()*a.length)];return{char:pk(Object.keys(CHARS)),relic:pk(Object.keys(RELICS).filter(k=>!RELICS[k].boss))}}
 function startDaily(){clearSave();newRun();const d=dayKey(),P=dailyPlan(d);S.seed='daily:'+d;S.daily=d;S.map=withSeed('map',genMap);S.boss=withSeed('boss',()=>pickR(BOSSES));S.pendVolt=0;S.tut=null;beginRun(P.char);if(!S.relics.includes(P.relic))S.relics.push(P.relic);save()}
@@ -2701,6 +2712,7 @@ function cardHTML(c,i,act){
   return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span><span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
 }
 function render(){
+  if(typeof S!=='undefined'&&S)syncCodex();
   const e=S.enemy,steps=computeSteps(),total=steps.reduce((a,s)=>a+s.dmg,0);
   const fi=OFF()+(S.at?S.at.r:0);$('#sector').textContent=`${V()?'V'+V()+' · ':''}FLOOR ${fi+1}: ${FLOORS[fi].name.toUpperCase()}`;
   $('#piles').innerHTML=S.enemy?`DRAW ${S.draw.length} · DISC ${S.discard.length}`:`<span class="scrap">${S.scrap||0} VOLTS</span>`;
@@ -2754,8 +2766,18 @@ function overlay(){
   if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
   if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
   if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
+  if(S.phase==='codex'){const C=codexOf(),tab=S.cxTab||'c';
+    const cards=Object.keys(CARDS).filter(k=>CARDS[k].type==='module'||CARDS[k].type==='skill'),foes=Object.keys(BEST),rel=Object.keys(RELICS);
+    const n=(L,kd)=>L.filter(k=>C[kd][k]).length;
+    let body='';
+    if(tab==='c')body=cards.map(k=>{const d=CARDS[k],a=archOf(k);if(!C.c[k]){const u=UNLOCKS.find(x=>x.k===k);return `<div class="cx unk"><b>???</b>${u&&!PROF.unl.includes(k)?`Unlocks at ${u.at} signal`:(d.charOnly?`${CHARS[d.charOnly].n} card`:'Not found yet')}</div>`}return `<div class="cx" style="--c:${d.color}"><b>${d.name}</b>${d.type==='skill'?'Skill':d.fx?'FX':d.rail?'Rail':'Module'}${a?' · '+ARCH[a].n:''} · ${RARITY(k)==='rare'?'Rare':RARITY(k)==='unc'?'Uncommon':'Common'}<br>${d.desc}</div>`}).join('');
+    if(tab==='e')body=foes.map(k=>{const d=BEST[k];if(!C.e[k])return `<div class="cx unk"><b>???</b>${d.boss?'Boss':d.elite?'Elite':'Enemy'} not met yet</div>`;return `<div class="cx" style="--c:${d.boss?'#ff3a3a':d.elite?'#f5b942':'#a89c8a'}"><b>${d.name}</b>${d.boss?'Boss':d.elite?'Elite':'Enemy'} · weak ${d.weak?d.weak.toUpperCase():'none'} · resists ${d.resist?d.resist.toUpperCase():'none'}${d.passive?'<br>'+d.passive:''}</div>`}).join('');
+    if(tab==='r')body=rel.map(k=>{const d=RELICS[k];if(!C.r[k])return `<div class="cx unk"><b>???</b>${d.boss?'Boss relic':'Relic'} not found yet</div>`;return `<div class="cx" style="--c:${d.c}"><b>${d.n}</b>${d.boss?'Boss relic · ':''}${d.d}${d.x?'<br>Cost: '+d.x:''}</div>`}).join('');
+    const T=(k,l,L,kd)=>`<button class="${tab===k?'wide':'ghost'}" data-act="cxtab" data-k="${k}">${l} ${n(L,kd)}/${L.length}</button>`;
+    const R=PROF.rec||{};
+    return `<div class="ov"><div class="box codex"><h2>CODEX</h2><p style="font-size:13px">Best turn ${R.bestTurn||0} · best step ${R.bestStep||0} · most damage in a run ${R.dmg||0}</p><div class="tabs">${T('c','CARDS',cards,'c')}${T('e','ENEMIES',foes,'e')}${T('r','RELICS',rel,'r')}</div><div class="cgrid">${body}</div><button class="wide" style="margin-top:10px" data-act="boardback">BACK</button></div></div>`}
   if(S.phase==='board')return `<div class="ov"><div class="box"><h2>DAILY LEADERBOARD</h2><p>${dayKey()} · top 10 today.${PROF.name?` You play as <b>${PROF.name.replace(/[<&]/g,'')}</b>.`:''}</p>${boardHTML()}<button class="ghost" data-act="setname">${PROF.name?'CHANGE NAME':'SET YOUR NAME'}</button><button class="wide" style="margin-top:8px" data-act="boardback">BACK</button></div></div>`;
-  if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button>${(()=>{const d=dayKey(),P=dailyPlan(d),D=PROF.daily&&PROF.daily.d===d?PROF.daily:null;return `<button class="ghost daily" style="margin-top:8px" data-act="daily">DAILY RUN<small>${CHARS[P.char].n} with ${RELICS[P.relic].n}. Same map for everyone today.${D?` Best today: ${D.best}.`:''}</small></button><button class="ghost" style="margin-top:8px" data-act="board">DAILY LEADERBOARD</button>`})()}<button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button>${canInstall()?`<button class="ghost" style="margin-top:8px" data-act="install">INSTALL APP</button>`:''}</div></div>`}
+  if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button>${(()=>{const d=dayKey(),P=dailyPlan(d),D=PROF.daily&&PROF.daily.d===d?PROF.daily:null;return `<button class="ghost daily" style="margin-top:8px" data-act="daily">DAILY RUN<small>${CHARS[P.char].n} with ${RELICS[P.relic].n}. Same map for everyone today.${D?` Best today: ${D.best}.`:''}</small></button><button class="ghost" style="margin-top:8px" data-act="board">DAILY LEADERBOARD</button><button class="ghost" style="margin-top:8px" data-act="codex">CODEX</button>`})()}<button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button>${canInstall()?`<button class="ghost" style="margin-top:8px" data-act="install">INSTALL APP</button>`:''}</div></div>`}
   if(S.phase==='shop'){const sh=S.shop;return `<div class="ov"><div class="box"><h2>MODULE MERCHANT</h2><p class="evtext">"I used to work for the Hush. Now I sell their loot back to Patchers. Call it penance. Everything works. Mostly." You have <b class="scrap">${S.scrap} volts</b> to spend.</p>
     <div class="shoprow">${sh.items.map((it,i)=>`<div style="position:relative" class="${it.sold?'sold':''}">${cardHTML({key:it.k},i,'buycard').replace('</button>',`<span class="price ${it.sale?'salep':''}">${it.sale?'SALE ':''}${it.p}V</span></button>`)}</div>`).join('')}</div>
     ${sh.relic?`<button class="rbox ${sh.relic.sold?'sold':''}" data-act="buyrelic"><span class="relic" style="--g:${RELICS[sh.relic.k].c}">${RELICS[sh.relic.k].a}</span><span><b>${RELICS[sh.relic.k].n}</b><br><small>${RELICS[sh.relic.k].d}</small></span><span class="price">${sh.relic.p}V</span></button>`:''}
@@ -2853,6 +2875,8 @@ function act(ds){
   else if(a==='daily'){if(loadSave()&&!confirm('Start the daily run? Your saved run will be lost.'))return;startDaily()}
   else if(a==='sharedaily')shareDaily();
   else if(a==='postscore')postScore();
+  else if(a==='codex'){S.phase='codex';S.cxTab='c';render()}
+  else if(a==='cxtab'){S.cxTab=b.dataset.k;render()}
   else if(a==='board'){S.phase='board';loadBoard(dayKey())}
   else if(a==='boardback'){S.phase='title';render()}
   else if(a==='setname'){if(askName())render()}
