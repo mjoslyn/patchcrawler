@@ -634,9 +634,9 @@ Object.assign(BEST,{
       for(let k=0;k<9;k++)if((Math.floor(t*4)+k*5)%4)P.px(11+k*3,33,k%3?5:3);
       P.rect(5,40,36,6,4);
     }},
-  conductor:{name:'The Taskmaster',hp:155,resist:null,weak:null,w:31,h:48,scale:2,boss:1,passive:'Tempo: only the marked step deals full damage. Other steps deal 60%. The mark moves every turn.',
+  conductor:{name:'The Taskmaster',hp:155,resist:null,weak:null,w:31,h:48,scale:2,boss:1,passive:'Tempo: only the marked step deals full damage. Other steps deal 70%. The mark moves every turn.',
     pal:{1:'#2a2430',2:'#5a2a4a',3:'#ff3a3a',4:'#c9a24a',5:'#ffffff',6:'#000000'},
-    pattern:[{atk:9,tax:1},{atk:4,hits:3},{block:12,buff:2,jam:2},{atk:14},{atk:6,hits:2}],
+    pattern:[{atk:8,tax:1},{atk:4,hits:3},{block:12,buff:2,jam:2},{atk:12},{atk:5,hits:2}],
     draw(P,a,t){
       const sw=Math.sin(t*3);
       P.rect(11,30,3,17,1);P.rect(17,30,3,17,1);
@@ -747,9 +747,9 @@ Object.assign(BEST,{
       P.rect(9,7+b,2,2,3);P.rect(13,7+b,2,2,3);P.rect(27,7-b,2,2,3);P.rect(31,7-b,2,2,3);
       if(a){P.rect(9,11+b,6,2,5);P.rect(27,11-b,6,2,5)}else{P.rect(10,11+b,4,1,6);P.rect(28,11-b,4,1,6)}
     }},
-  hive:{name:'The Hive Mother',hp:185,resist:'high',weak:null,w:46,h:46,scale:2,float:1,boss:1,passive:'Canon: each turn it also repeats half of its previous attack.',
+  hive:{name:'The Hive Mother',hp:170,resist:'high',weak:null,w:46,h:46,scale:2,float:1,boss:1,passive:'Canon: each turn it also repeats half of its previous attack.',
     pal:{1:'#5a4a2a',2:'#3a2e18',3:'#ff3af0',4:'#9aa0aa',5:'#ffd0ff',6:'#0a0505'},
-    pattern:[{atk:10},{atk:5,hits:3},{block:15,drain:1,lock:1},{atk:14,hum:1}],
+    pattern:[{atk:9},{atk:4,hits:3},{block:15,drain:1,lock:1},{atk:12,hum:1}],
     draw(P,a,t){
       for(let k=0;k<7;k++){const x=9+k*5;for(let y=36;y<46;y++)P.px(x+Math.round(Math.sin(t*2+k+y*.3)*1.5),y,2)}
       for(let i=0;i<7;i++)P.line(23+(i-3)*5,8,23+(i-3)*7,1+Math.abs(i-3),4);
@@ -1453,7 +1453,7 @@ function passive(dmg,s){
   if(k==='swarm')dmg=Math.min(dmg,swarmCap());
   if(k==='crusher')dmg=Math.floor(dmg/4)*4;
   if(k==='tapehag'&&s%2===0)dmg=Math.floor(dmg/2);
-  if(k==='conductor'&&s!==S.enemy.mark)dmg=Math.floor(dmg*.6);
+  if(k==='conductor'&&s!==S.enemy.mark)dmg=Math.floor(dmg*.7);
   if(k==='maw'&&s===LEN()-1)dmg=0;
   if(k==='shade')dmg=dmg<6?0:dmg>20?dmg*2:dmg;
   if(k==='knight')dmg=Math.max(0,dmg-3);
@@ -1818,7 +1818,7 @@ const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return
 
 /* ---------- characters ---------- */
 const CHARS={
-  patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. The standard salvaged rack.',hp:50,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer','kick','square','harm','tube','fuse','saw','chord','string','fm','snare','ladder','bpf','vca','env','sh','subosc','comb','expand','delay','grain']},
+  patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. The standard salvaged rack. 55 headroom.',hp:55,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer','kick','square','harm','tube','fuse','saw','chord','string','fm','snare','ladder','bpf','vca','env','sh','subosc','comb','expand','delay','grain']},
   monk:{n:'Drone Monk',c:'#4fb3e8',d:'Low and slow. LOW voices deal +1 damage. 55 headroom.',hp:55,deck:['sine','sine','sine','lpf','vca','lfo','slew','comp','limiter','subdrop','kick','subosc','tube','dc','tapestop','drone','drone','kick','ladder','subosc','vca','env','follow','dc','expand','harm','reverb','acid','tube','swell']},
   kid:{n:'Glitch Kid',c:'#ff3af0',d:'Hard mode. Chaos: starts with a 6-step pattern, 3 gates and noise. Sample & Hold gives +2 CV, and its patches run cool (half heat). 55 headroom.',hp:55,deck:['noise','noise','saw','saw','square','sh','euclid','trig','limiter','mixer','snare','pulse','fm','logic','fuse','noise','hat','hat','acid','chord','sh','euclid','ratchet','logic','hpf','cvmix','formant','fold','phaser','grain'],len:6,gates:3},
   purist:{n:'Modular Purist',c:'#7ee08a',d:'No effects, ever. No FX rack, but 6 rack slots from the start.',hp:50,deck:['saw','square','sine','ratchet','lfo','mixer','atten','lpf','limiter','limiter','saw','kick','comb','expand','dc','fuse','square','drone','pulse','fm','acid','chord','string','hat','ladder','formant','hpf','vca','env','follow','cvmix','harm'],slots:6,fx:0}
@@ -1986,7 +1986,7 @@ const EVENTS={
     ['Fight the leader. An elite fight that drops a relic.',()=>{startFight(pickR(S.act===2?ELITES2:ELITES),OFF()+(S.at?S.at.r:0));return null}],
     ['Sneak past. Lose 6 headroom.',()=>{S.hp=Math.max(1,S.hp-6);oof();return'A stray shot grazes you on the way through.'}]]},
   gamble:{t:'GAMBLER\'S PATCH',d:'A grinning stranger offers to rewire your rack blind. "Could be genius. Could be noise."',o:[
-    ['Pay 30 volts. 60% chance to upgrade 2 random cards, otherwise gain a Hum.',()=>{if(S.scrap<30)return'"Come back with some volts."';S.scrap-=30;if(Math.random()<.6){const ups=shuffle(S.deck.filter(canUp)).slice(0,2);ups.forEach(c=>{c.up=1;const m=S.rack.find(x=>x.card.id===c.id);if(m)m.card.up=1});fanfare();return`Genius. Upgraded: ${ups.map(c=>CARDS[c.key].name+'+').join(', ')||'nothing'}.`}S.deck.push({id:id(),key:'hum'});humSfx();return'Noise. A 60Hz Hum joins your deck.'}],
+    ['Pay 30 volts. 60% chance to upgrade 2 random cards, otherwise gain a Hum.',()=>{if(S.scrap<30)return'"Come back with some volts."';S.scrap-=30;if(rr()<.6){const ups=shuffle(S.deck.filter(canUp)).slice(0,2);ups.forEach(c=>{c.up=1;const m=S.rack.find(x=>x.card.id===c.id);if(m)m.card.up=1});fanfare();return`Genius. Upgraded: ${ups.map(c=>CARDS[c.key].name+'+').join(', ')||'nothing'}.`}S.deck.push({id:id(),key:'hum'});humSfx();return'Noise. A 60Hz Hum joins your deck.'}],
     ['No thanks.',()=>'"Your loss."']]},
   altar:{t:'VOLTAGE ALTAR',d:'Copper wire wound around bone. It wants part of you.',o:[
     ['Sacrifice 8 max headroom for +1 rack slot.',()=>{if(S.slots>=MAX_SLOTS)return'The altar is silent. Your rack is already full size.';S.maxHp-=8;S.hp=Math.min(S.hp,S.maxHp);S.slots++;zap();return'Your rack grows a new slot.'}],
