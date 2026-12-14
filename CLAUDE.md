@@ -24,6 +24,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - No patch presets.
 - Auto-wire defaults to on. Hand patching pauses it for the current turn only.
 - Every card should help against most enemies; avoid cards that can end up doing nothing.
+- Dead draws are fine: decks may hold more modules than the rack can mount, so the hand never runs empty.
 - Keep it playable on iPhone: tap targets of 44px or more, no text-selection on taps, and audio unlocked on the first touch.
 - User-facing text: plain and short, no em dashes.
 

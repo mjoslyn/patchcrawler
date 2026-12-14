@@ -1671,10 +1671,10 @@ const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return
 
 /* ---------- characters ---------- */
 const CHARS={
-  patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. The standard salvaged rack.',hp:50,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer']},
-  monk:{n:'Drone Monk',c:'#4fb3e8',d:'Low and slow. LOW voices deal +1 damage. 55 headroom.',hp:55,deck:['sine','sine','sine','lpf','vca','lfo','slew','comp','limiter','subdrop']},
-  kid:{n:'Glitch Kid',c:'#ff3af0',d:'Hard mode. Chaos: starts with a 6-step pattern, 3 gates and noise. Sample & Hold gives +2 CV, and its patches run cool (half heat). 55 headroom.',hp:55,deck:['noise','noise','saw','saw','square','sh','euclid','trig','limiter','mixer'],len:6,gates:3},
-  purist:{n:'Modular Purist',c:'#7ee08a',d:'No effects, ever. No FX rack, but 6 rack slots from the start.',hp:50,deck:['saw','square','sine','ratchet','lfo','mixer','atten','lpf','limiter','limiter'],slots:6,fx:0}
+  patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. The standard salvaged rack.',hp:50,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer','kick','square','harm','tube','fuse']},
+  monk:{n:'Drone Monk',c:'#4fb3e8',d:'Low and slow. LOW voices deal +1 damage. 55 headroom.',hp:55,deck:['sine','sine','sine','lpf','vca','lfo','slew','comp','limiter','subdrop','kick','subosc','tube','dc','tapestop']},
+  kid:{n:'Glitch Kid',c:'#ff3af0',d:'Hard mode. Chaos: starts with a 6-step pattern, 3 gates and noise. Sample & Hold gives +2 CV, and its patches run cool (half heat). 55 headroom.',hp:55,deck:['noise','noise','saw','saw','square','sh','euclid','trig','limiter','mixer','snare','pulse','fm','logic','fuse'],len:6,gates:3},
+  purist:{n:'Modular Purist',c:'#7ee08a',d:'No effects, ever. No FX rack, but 6 rack slots from the start.',hp:50,deck:['saw','square','sine','ratchet','lfo','mixer','atten','lpf','limiter','limiter','saw','kick','comb','expand','dc','fuse'],slots:6,fx:0}
 };
 const isPurist=()=>S&&S.char==='purist';
 
