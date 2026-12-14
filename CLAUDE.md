@@ -13,6 +13,9 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - `CARDS`: every card. Modules have `ins`/`outs` jacks; skills have `type:'skill'`. `POOL`, `UNC` and `RARES` control reward rarity.
 - `BEST`: every enemy (stats, weak/resist bands, rule text, sprite `draw`). `REDRAW` overrides sprites with the detailed versions.
 - `computeSteps()`: turns the rack, cables and sequencer into per-step damage. `patchScore()` rates a patch.
+- `ARCH`: build archetypes (Drums, Drone, Harmony, Heat, Mod). Tags show on cards; `topArch()` biases `rollCards()` toward the deck's main archetype. Each has rare payoff cards and a relic.
+- Upgrades have two paths: `c.path` is 'a' or 'b'. Use `upA(c)`/`upB(c)`, not `c.up`, for effects. `upNoteA`/`upNoteB` hold the text; path B is applied generically at the end of `evalPort()`.
+- Enemy rack attacks (intents): `fry`, `jam`, `drain`, `lock` (module off next turn), `flip` (weak/resist swap next turn), `tax` (modules cost more next turn), `eject` (module back to hand). See `rackIntents()`.
 - `autoWire()`: simulated-annealing patch optimizer, plus a pass that tries to use idle modules and records why in `S.idle`.
 - `playCard()`, `startTurn()`, `checkEnd()`: core turn flow. `openShop()`: the merchant.
 - `CHARS`: playable characters and starting decks. `rollCards()` weights rewards per character.

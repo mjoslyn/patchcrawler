@@ -211,6 +211,10 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .heat i.on{background:linear-gradient(#ffcc33,#ff3a1a)}
 .heat.hot i.on{animation:hot .5s infinite}
 @keyframes hot{50%{opacity:.5}}
+.mod.short.lockd::after{content:"LOCKED"}
+.ctag{color:var(--tc);font-weight:700}
+.upath{display:block;width:100%;min-height:56px;margin:8px 0;text-align:left;padding:10px 14px}
+.upath small{display:block;opacity:.8;margin-top:2px}
 .mod.short{outline:2px solid #ff3a1a;filter:saturate(.3) brightness(.7)}
 .mod.short::after{content:"SHORTED";position:absolute;inset:auto 0 40% 0;text-align:center;font-family:Silkscreen;font-size:11px;color:#ff5a3a;background:none;width:auto;height:auto;top:auto;right:auto;border-radius:0}
 .step.muted{opacity:.35}
@@ -365,7 +369,7 @@ const CARDS={
   siphon:{name:'Siphon',cost:1,type:'skill',color:'#c03a5a',desc:'Deal 4 damage to the front enemy. Restore 4 headroom.'},
   chain:{name:'Daisy Chain',cost:1,type:'skill',color:'#f5b942',desc:'This turn, each gated step deals +2 dmg for every earlier gated step.'},
   recharge:{name:'Recharge',cost:1,type:'skill',color:'#7ee08a',desc:'Gain 2 power next turn.'},
-  reboot:{name:'Reboot',cost:1,type:'skill',color:'#9fd7ff',desc:'Clear fried jacks and jammed steps. +3 Armor.'},
+  reboot:{name:'Reboot',cost:1,type:'skill',color:'#9fd7ff',desc:'Clear fried jacks, jammed steps and locked modules. +3 Armor.'},
   pulse:{name:'Pulse VCO',cost:1,type:'module',color:'#ff7ad0',base:2,band:'high',wave:'square',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'2 HIGH, builds',lore:'Each hit winds it tighter.',desc:'Deals 2 HIGH dmg on each gated step, +1 for every earlier gated step this turn. CV adds dmg.'},
   harm:{name:'Harmonizer',cost:1,type:'module',color:'#c58bff',ins:[['in','audio']],outs:[['out','audio']],short:'+50% one band up',desc:'Adds a copy of each voice one band higher (LOW→MID→HIGH) at 50% dmg.'},
   expand:{name:'Expander',cost:1,type:'module',color:'#7ee08a',ins:[['in','audio']],outs:[['out','audio']],short:'min 5, +1',lore:'Nothing leaves this box quiet.',desc:'Lifts every voice to at least 5 dmg, then adds 1.'},
@@ -407,9 +411,21 @@ const CARDS={
   surge:{name:'Surge Protector',cost:1,type:'skill',color:'#5aa0ff',desc:'+3 Armor, plus 2 more for each module in your rack (up to +15).'},
   trimpot:{name:'Trim Pot',cost:1,type:'skill',color:'#7fd6c8',desc:'+4 Armor. Restore 4 headroom.'},
   patchbay:{name:'Patch Bay',cost:0,type:'skill',color:'#b8bcc8',desc:'Draw 2 cards.'},
+  breakbeat:{name:'Breakbeat',cost:1,type:'skill',color:'#ff5a3a',desc:'This turn, every gated step deals +1 dmg, plus 1 for each Drums module in your rack.',lore:'Chopped, looped and far too loud.'},
+  drumbus:{name:'Drum Bus',cost:1,type:'module',fx:1,color:'#ff7a5a',ins:[['in','audio']],outs:[['out','audio']],short:'+1, drums +4',desc:'+1 dmg per voice. Drum voices (Kick, Snare, Hi-Hat, Noise) get +3 more and count half toward clipping.'},
+  monolith:{name:'Monolith',cost:2,type:'module',color:'#2f6fb0',band:'low',wave:'sine',ins:[['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'LOW, grows each step',lore:'Older than the Core. It only knows one note.',desc:'Deals LOW dmg on every step, gated or not: 3 on step 1, then 1 more each step. CV adds dmg.'},
+  undertow:{name:'Undertow',cost:1,type:'skill',color:'#2f7fd0',desc:'This turn, every voice shifts to LOW (unless the enemy resists LOW) and deals +2 dmg.',lore:'Everything sinks eventually.'},
+  cluster:{name:'Cluster',cost:1,type:'skill',color:'#c58bff',desc:'This turn, each step deals +1 dmg for every voice on it.',lore:'Press every key at once.'},
+  unison:{name:'Unison',cost:1,type:'module',fx:1,color:'#d8a0ff',ins:[['in','audio']],outs:[['out','audio']],short:'+50% copy, no clip',desc:'Adds a copy of each voice at 50% dmg. The copies do not count toward clipping.'},
+  vent:{name:'Vent',cost:0,type:'skill',color:'#ff5a1e',desc:'Cool to 0 heat. Deal 3 damage to the front enemy, plus 3 for each heat cooled.',lore:'Open the valve. Point it at them.'},
+  afterburn:{name:'Afterburn',cost:1,type:'skill',color:'#ff7a1a',desc:'This turn, every gated step deals +1 dmg for every 2 heat you have (at least +1).'},
+  heatshield:{name:'Heat Shield',cost:1,type:'skill',color:'#ff9a5a',desc:'+4 Armor, plus 2 for each heat you have. Cool 2 heat.',lore:'The hotter it runs, the harder it gets.'},
+  redline:{name:'Red Line',cost:1,type:'module',fx:1,color:'#ff3a18',ins:[['in','audio']],outs:[['out','audio']],short:'+1 per 2 heat',lore:'The needle lives there now.',desc:'+1 dmg per voice for every 2 heat you have (at least +1). Adds 1 heat each time you fire.'},
+  matrix:{name:'Mod Matrix',cost:1,type:'module',rail:1,color:'#4fb3e8',ins:[],outs:[['cv','cv']],short:'CV 2 + Mod · rail',desc:'Rail: takes no rack slot. Sends 2 CV, plus 1 for each other Mod module in your rack.'},
+  wobble:{name:'Wobble',cost:1,type:'skill',color:'#7fd6c8',desc:'This turn, every voice deals +1 dmg for each CV cable in your patch (at least +1).',lore:'Nothing holds still for long.'},
   hum:{name:'60Hz Hum',cost:null,type:'curse',color:'#ff5a4e',desc:'Unplayable. Lose 2 headroom if held at end of turn.'}
 };
-const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube','fm','kick','snare','comb','logic','boost','sat','side','phaser','tune','overload','siphon','chain','recharge','reboot','drone','chord','hat','acid','string','ladder','formant','grain','follow','cvmix'];
+const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube','fm','kick','snare','comb','logic','boost','sat','side','phaser','tune','overload','siphon','chain','recharge','reboot','drone','chord','hat','acid','string','ladder','formant','grain','follow','cvmix','vent','afterburn','heatshield','heatshield'];
 
 const RELICS={
   fan:{n:'Case Fan',a:'CF',c:'#4fb3e8',d:'Clip ceiling +4.'},
@@ -424,17 +440,34 @@ const RELICS={
   blackbox:{n:'Black Box',a:'BX',c:'#555',boss:1,d:'+2 rack slots now.',x:'Merchants refuse to trade with you.'},
   loop:{n:'Feedback Loop',a:'FL',c:'#ff7a1a',boss:1,d:'Clipping also hits the enemy for the recoil amount.',x:'Recoil is 50% higher.'},
   cracked:{n:'Cracked Oscillator',a:'CO',c:'#9fffe0',boss:1,d:'Oscillators deal +2 damage per voice.',x:'Start every fight holding a 60Hz Hum.'},
-  vactrol:{n:'Vactrol',a:'VC',c:'#ff8fc8',d:'LFO and Sample & Hold output +1 CV.'}
+  vactrol:{n:'Vactrol',a:'VC',c:'#ff8fc8',d:'CV sources (LFO, Sample & Hold, Envelope, DC Offset, Mod Matrix) output +1 CV.'},
+  drumkey:{n:'Drum Key',a:'DK',c:'#ff5a3a',d:'Drum voices (Kick, Snare, Hi-Hat, Noise) deal +2 dmg.'},
+  fork:{n:'Tuning Fork',a:'TF',c:'#3fa0c8',d:'Steps with a LOW voice deal +2 dmg.'},
+  prism:{n:'Prism',a:'PR',c:'#c58bff',d:'Steps with 3 or more voices deal +3 dmg.'},
+  exchanger:{n:'Heat Exchanger',a:'HX',c:'#ff7a1a',d:'Overheating no longer shorts a module. It deals 12 dmg to every enemy instead.'}
 };
 const has=k=>S&&S.relics&&S.relics.includes(k);
-const UNC=['chord','string','grain','follow','fm','comb','boost','side','overload','chain','harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
+/* build archetypes: tags drive reward weighting and payoff cards */
+const ARCH={
+  drums:{n:'Drums',c:'#ff5a3a',k:['kick','snare','hat','noise','ratchet','euclid','trig','accent','accentn','side','logic','breakbeat','drumbus']},
+  drone:{n:'Drone',c:'#3fa0c8',k:['sine','drone','ghost','subosc','lpf','ladder','tube','subdrop','tapestop','swell','reverb','monolith','undertow']},
+  harmony:{n:'Harmony',c:'#c58bff',k:['chord','super','fm','harm','ring','formant','bpf','phaser','chorus','grain','wt','split','cluster','unison']},
+  heat:{n:'Heat',c:'#ff7a1a',k:['drive','fold','decim','sat','boost','overload','feedback','cells','sink','coolant','vent','afterburn','heatshield','redline']},
+  mod:{n:'Mod',c:'#7fd6c8',k:['lfo','sh','env','atten','quant','slew','dc','cvmix','follow','acid','vca','matrix','wobble']}};
+const archOf=k=>{for(const a in ARCH)if(ARCH[a].k.includes(k))return a;return null};
+const DRUMK=['kick','snare','hat','noise'];
+function topArch(){if(!S||!S.deck)return null;const n={};S.deck.forEach(c=>{const a=archOf(c.key);if(a)n[a]=(n[a]||0)+1});let b=null;for(const a in n)if(!b||n[a]>n[b])b=a;return b&&n[b]>=5?b:null}
+const rackArch=a=>S.rack.filter(m=>archOf(m.key)===a).length;
+const UNC=['chord','string','grain','follow','fm','comb','boost','side','overload','chain','harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant','vent','afterburn'];
 const RARITY=k=>RARES.includes(k)?'rare':UNC.includes(k)?'unc':'com';
 function rollCards(n,elite){
   const ok=k=>!(isPurist()&&CARDS[k].fx)&&!locked(k);
   const by={com:POOL.filter(k=>ok(k)&&RARITY(k)==='com'),unc:[...POOL,...RARES].filter(k=>ok(k)&&RARITY(k)==='unc'),rare:RARES.filter(ok)};
   const out=[];
   const CP={monk:['subdrop','tapestop','swell','feedback','sine','subosc','lpf','slew','vca','drive','delay','tube']}[S.char],anti={monk:['octave','hpf','fshift']}[S.char]||[];
+  const ta=topArch(),tp=ta?ARCH[ta].k.filter(k=>ok(k)&&(POOL.includes(k)||RARES.includes(k))&&!anti.includes(k)):[];
   for(let i=0;i<n;i++){const x=Math.random(),t=elite&&i===0?'rare':x<.12?'rare':x<.42?'unc':'com';
+    if(tp.length&&Math.random()<(elite&&i===0?.6:.3)){const q=tp.filter(k=>!out.includes(k)&&(!(elite&&i===0)||RARES.includes(k)));if(q.length){out.push(pickR(q));continue}}
     if(CP&&!(elite&&i===0)&&Math.random()<.4){const cp=CP.filter(k=>ok(k)&&!out.includes(k));if(cp.length){out.push(pickR(cp));continue}}
     const pool=(by[t].length?by[t]:by.com).filter(k=>!out.includes(k)&&!anti.includes(k));out.push(pickR(pool.length?pool:POOL))}
   if(n>=3&&!out.some(k=>CARDS[k].type==='skill')){const sk=[...new Set([...POOL,...RARES])].filter(k=>ok(k)&&CARDS[k].type==='skill'&&!out.includes(k)&&!anti.includes(k));if(sk.length)out[n-1]=pickR(sk)}
@@ -450,7 +483,7 @@ function giveRelic(){const pool=Object.keys(RELICS).filter(k=>!S.relics.includes
 const BEST={
   golem:{name:'Slag Golem',hp:70,resist:'low',weak:'high',w:30,h:38,scale:2,
     pal:{1:'#6d5a48',2:'#4e4034',3:'#ffd23a',4:'#8b8f96',5:'#ff5a1e',6:'#1d1714'},
-    pattern:[{atk:6},{atk:4,block:10},{atk:12},{buff:2,block:6}],
+    pattern:[{atk:6},{atk:4,block:10},{atk:12},{buff:2,block:6,flip:1}],
     draw(P,a,t){
       P.rect(8,27,5,11,1);P.rect(17,27,5,11,1);P.rect(7,35,7,3,2);P.rect(16,35,7,3,2);
       P.ell(15,19,11,10+Math.round(Math.sin(t*2)*.6),1);
@@ -473,7 +506,7 @@ const BEST={
     }},
   hound:{name:'Gnasher Hound',hp:64,resist:'low',weak:'mid',w:36,h:26,scale:2,passive:'Offbeat: takes double damage on even-numbered steps.',
     pal:{1:'#7a2a22',2:'#3d1a16',3:'#ffe04a',4:'#b0b0b8',5:'#ff3a2a',6:'#1a0a08'},
-    pattern:[{atk:5,hits:2},{atk:9},{block:6,atk:3},{buff:2}],
+    pattern:[{atk:5,hits:2},{atk:9},{block:6,atk:3},{buff:2,tax:1}],
     draw(P,a,t){
       const s=Math.round(Math.sin(t*6));
       P.line(6,11,1,4+s,2,2);
@@ -487,7 +520,7 @@ const BEST={
     }},
   swarm:{name:'Static Swarm',hp:56,resist:null,weak:null,w:34,h:34,scale:2,float:1,passive:'Diffuse: takes limited damage per step (10, more on deeper floors).',
     pal:{1:'#55555e',2:'#8a8a95',3:'#ff3af0',4:'#cccccc',5:'#ffffff',6:'#111111'},
-    pattern:[{atk:3,hits:3},{buff:1,block:5},{atk:3,hits:3},{atk:4,hits:2}],
+    pattern:[{atk:3,hits:3},{buff:1,block:5,lock:1},{atk:3,hits:3},{atk:4,hits:2}],
     draw(P,a,t){
       let s=(Math.floor(t*7)%999)*7919+13;const r=()=>(s=(s*16807)%2147483647)/2147483647;
       for(let i=0;i<16;i++){const an=r()*6.28,d=r()*11;P.ell(17+Math.cos(an)*d,17+Math.sin(an)*d,1.5+r()*3,1.5+r()*3,r()<.5?1:2)}
@@ -497,7 +530,7 @@ const BEST={
     }},
   knight:{name:'Rust Knight',hp:110,resist:'mid',weak:'high',w:32,h:44,scale:2,elite:1,passive:'Plated: ignores the first 3 damage of every step.',
     pal:{1:'#4a2a5a',2:'#8a3a20',3:'#ff3a3a',4:'#7a7f88',5:'#ffb020',6:'#120a14'},
-    pattern:[{block:10,atk:6},{atk:14},{buff:3,fry:1},{atk:7,hits:2}],
+    pattern:[{block:10,atk:6},{atk:14},{buff:3,fry:1,lock:1},{atk:7,hits:2}],
     draw(P,a,t){
       P.rect(10,30,5,12,1);P.rect(17,30,5,12,1);P.rect(9,40,7,4,4);P.rect(16,40,7,4,4);
       P.rect(8,14,16,17,4);P.rect(8,26,16,4,1);P.line(16,15,16,25,6);
@@ -508,7 +541,7 @@ const BEST={
     }},
   drone:{name:'The Unblinking',hp:190,resist:'mid',weak:null,w:44,h:46,scale:2,float:1,boss:1,passive:'Drones on: adds 60Hz Hum to your deck.',
     pal:{1:'#2e2a33',2:'#4a8a3a',3:'#ff2a2a',4:'#7a7f88',5:'#ffe0e0',6:'#050405'},
-    pattern:[{atk:8,hum:1},{atk:12},{block:14,buff:2},{atk:6,hits:2,hum:1},{atk:16}],
+    pattern:[{atk:8,hum:1},{atk:12},{block:14,buff:2,eject:1},{atk:6,hits:2,hum:1},{atk:16}],
     draw(P,a,t){
       for(let k=0;k<6;k++){const x=10+k*5;for(let y=34;y<46;y++){const xx=x+Math.round(Math.sin(t*2+k*1.3+y*.3)*2);P.rect(xx,y,2,1,2)}}
       for(let i=0;i<12;i++){const an=i/12*6.283+t*.3;P.line(22+Math.cos(an)*17,20+Math.sin(an)*17,22+Math.cos(an)*21,20+Math.sin(an)*21,1,2)}
@@ -519,9 +552,9 @@ const BEST={
     }}
 };
 Object.assign(BEST,{
-  leech:{name:'Cable Leech',hp:66,resist:'high',weak:'mid',w:38,h:24,scale:2,passive:'Siphon: pulls one of your cables after it attacks.',
+  leech:{name:'Cable Leech',hp:66,resist:'high',weak:'mid',w:38,h:24,scale:2,passive:'Siphon: every third move it ejects your best module back to your hand.',
     pal:{1:'#5a6a3a',2:'#2e3a1e',3:'#ff3a3a',4:'#b0b0b8',5:'#ffd0d0',6:'#140c0c'},
-    pattern:[{atk:5},{atk:3,hits:2},{block:8,atk:4}],
+    pattern:[{atk:5},{atk:3,hits:2},{block:8,atk:4,eject:1}],
     draw(P,a,t){
       const w=Math.round(Math.sin(t*3));
       P.line(5,13,1,19+w,2,1);P.rect(0,19+w,3,3,4);
@@ -544,7 +577,7 @@ Object.assign(BEST,{
     }},
   tapehag:{name:'Spool Hag',hp:60,resist:'low',weak:'high',w:30,h:42,scale:2,float:1,passive:'Wow & flutter: odd-numbered steps deal half damage.',
     pal:{1:'#5a3a2a',2:'#2a1a10',3:'#ffe04a',4:'#c0c0c8',5:'#ff8a3a',6:'#0a0604'},
-    pattern:[{atk:6},{atk:2,hits:4},{block:10}],
+    pattern:[{atk:6},{atk:2,hits:4},{block:10,flip:1}],
     draw(P,a,t){
       for(let k=0;k<7;k++)for(let y=4;y<32;y++)P.px(6+k*3+Math.round(Math.sin(t*3+k+y*.3)*1.5),y,2);
       for(let y=16;y<41;y++){const hw=Math.round(6+(y-16)*.25),wv=Math.round(Math.sin(t*2+y*.4));P.rect(15-hw+wv,y,hw*2,1,1)}
@@ -555,7 +588,7 @@ Object.assign(BEST,{
     }},
   banshee:{name:'Antenna Banshee',hp:100,resist:'low',weak:'mid',w:32,h:46,scale:2,float:1,elite:1,passive:'Shriek: heals 2 on every step you deal no damage.',
     pal:{1:'#c8c0d8',2:'#5a5068',3:'#3affff',4:'#b0b0b8',5:'#ffffff',6:'#0a0a14'},
-    pattern:[{atk:6,hits:2},{buff:3},{atk:15},{block:12,atk:4}],
+    pattern:[{atk:6,hits:2},{buff:3,eject:1},{atk:15},{block:12,atk:4}],
     draw(P,a,t){
       for(let y=18;y<44;y++){const hw=Math.round(5+(y-18)*.3),wv=Math.round(Math.sin(t*3+y*.35)*1.5);P.rect(16-hw+wv,y,hw*2,1,1)}
       const lift=a?-6:0;
@@ -567,7 +600,7 @@ Object.assign(BEST,{
     }},
   moloch:{name:'Mainframe Moloch',hp:200,resist:'high',weak:'low',w:46,h:46,scale:2,boss:1,passive:'Firewall: gains 3 armor each turn for every 2 modules in your rack.',
     pal:{1:'#3a3d44',2:'#22252a',3:'#ff2a2a',4:'#7a7f88',5:'#ffcc33',6:'#050505'},
-    pattern:[{atk:10},{block:20,fry:1},{atk:7,hits:2},{buff:3,atk:6},{atk:18}],
+    pattern:[{atk:10},{block:20,fry:1},{atk:7,hits:2},{buff:3,atk:6,lock:1},{atk:18}],
     draw(P,a,t){
       P.line(11,10,2,0,1,3);P.line(35,10,44,0,1,3);
       P.rect(8,8,30,34,1);
@@ -581,7 +614,7 @@ Object.assign(BEST,{
     }},
   conductor:{name:'The Taskmaster',hp:155,resist:null,weak:null,w:31,h:48,scale:2,boss:1,passive:'Tempo: only the marked step deals full damage. Other steps deal 60%. The mark moves every turn.',
     pal:{1:'#2a2430',2:'#5a2a4a',3:'#ff3a3a',4:'#c9a24a',5:'#ffffff',6:'#000000'},
-    pattern:[{atk:9},{atk:4,hits:3},{block:12,buff:2,jam:2},{atk:14},{atk:6,hits:2}],
+    pattern:[{atk:9,tax:1},{atk:4,hits:3},{block:12,buff:2,jam:2},{atk:14},{atk:6,hits:2}],
     draw(P,a,t){
       const sw=Math.sin(t*3);
       P.rect(11,30,3,17,1);P.rect(17,30,3,17,1);
@@ -597,7 +630,7 @@ Object.assign(BEST,{
 Object.assign(BEST,{
   arp:{name:'Ivory Spider',hp:64,resist:'mid',weak:'high',w:40,h:28,scale:2,passive:'Arpeggiate: only your 2 strongest voices hurt it each step.',
     pal:{1:'#2a2a30',2:'#4a3a5a',3:'#ff3a3a',4:'#9aa0aa',5:'#f0f0f0',6:'#050505'},
-    pattern:[{atk:3,hits:3},{atk:7},{block:6,buff:1}],
+    pattern:[{atk:3,hits:3},{atk:7},{block:6,buff:1,tax:1}],
     draw(P,a,t){
       for(let k=0;k<4;k++){const ph=Math.sin(t*7+k*1.3)*2,y0=11+k*2;
         P.line(16,y0,6-k*1.5,y0-7+ph,1);P.line(6-k*1.5,y0-7+ph,2-k,y0+12,1);
@@ -624,7 +657,7 @@ Object.assign(BEST,{
     }},
   ghoul:{name:'Wailing Ghoul',hp:70,resist:'low',weak:'mid',w:34,h:40,scale:2,float:1,passive:'Long tail: regenerates 6 health at the start of each of its turns.',
     pal:{1:'#7a8a9a',2:'#3a4a5a',3:'#ff6a3a',4:'#aaaaaa',5:'#e0f0ff',6:'#05080a'},
-    pattern:[{atk:8},{block:8},{atk:4,hits:2}],
+    pattern:[{atk:8},{block:8,lock:1},{atk:4,hits:2}],
     draw(P,a,t){
       for(let k=0;k<3;k++){const rr=11+k*3+((t*5)%3);for(let an=0;an<6.28;an+=.12)P.px(17+Math.cos(an)*rr,13+Math.sin(an)*rr*.8,2)}
       for(let y=14;y<39;y++){const hw=Math.round(9-(y-14)*.22),wv=Math.round(Math.sin(t*2+y*.3));for(let x=17-hw+wv;x<17+hw+wv;x++)if(y<31||(x+Math.floor(t*3))%4!==0)P.px(x,y,1)}
@@ -634,7 +667,7 @@ Object.assign(BEST,{
     }},
   sentinel:{name:'Mirror Sentinel',hp:105,resist:'high',weak:'low',w:32,h:44,scale:2,elite:1,passive:'Mirror: every step that hurts it deals 2 damage back to you.',
     pal:{1:'#3a2a2a',2:'#2a1a1a',3:'#7effa0',4:'#8a8f98',5:'#ff4a4a',6:'#061006'},
-    pattern:[{atk:8,block:6},{atk:5,hits:3},{buff:3,block:8,jam:1},{atk:16}],
+    pattern:[{atk:8,block:6,flip:1},{atk:5,hits:3},{buff:3,block:8,jam:1},{atk:16}],
     draw(P,a,t){
       P.rect(10,32,4,12,1);P.rect(18,32,4,12,1);
       P.rect(7,14,18,19,4);
@@ -648,7 +681,7 @@ Object.assign(BEST,{
 Object.assign(BEST,{
   mite:{name:'Solder Mites',hp:58,resist:null,weak:'low',w:38,h:26,scale:2,passive:'Staccato: each voice deals limited damage (4, more on deeper floors).',
     pal:{1:'#6a5a3a',2:'#3a3020',3:'#7effa0',4:'#b0b0b8',5:'#ffa040',6:'#100a05'},
-    pattern:[{atk:2,hits:4},{block:6},{atk:3,hits:3}],
+    pattern:[{atk:2,hits:4},{block:6,tax:1},{atk:3,hits:3}],
     draw(P,a,t){[[7,15],[18,8],[28,17]].forEach(([x,y],k)=>{const yy=y+Math.round(Math.sin(t*9+k*2));
       for(let l=-2;l<=2;l+=2)P.line(x+l,yy+2,x+l-1,yy+6+((k+l)&1),2);
       P.ell(x,yy,4,3,1);P.ell(x+4,yy-1,2,2,2);P.line(x+6,yy-1,x+9,yy-(a?4:1),4);P.px(x+9,yy-(a?4:1),5);P.px(x+4,yy-2,3)})}},
@@ -683,7 +716,7 @@ Object.assign(BEST,{
     }},
   brute:{name:'Bifurcated Brute',hp:115,resist:'low',weak:'mid',w:40,h:40,scale:2,elite:1,passive:'Call and response: takes half damage on a step right after one that hurt it.',
     pal:{1:'#7a3a3a',2:'#4a2020',3:'#ffe04a',4:'#9aa0aa',5:'#ff5a2a',6:'#120606'},
-    pattern:[{atk:8,hits:2},{block:12},{atk:18},{buff:3,atk:5}],
+    pattern:[{atk:8,hits:2},{block:12,lock:1},{atk:18},{buff:3,atk:5}],
     draw(P,a,t){
       P.rect(11,30,6,10,1);P.rect(23,30,6,10,1);
       if(a){P.ell(4,12,4,9,2);P.ell(36,12,4,9,2)}else{P.ell(4,24,4,9,2);P.ell(36,24,4,9,2)}
@@ -694,7 +727,7 @@ Object.assign(BEST,{
     }},
   hive:{name:'The Hive Mother',hp:185,resist:'high',weak:null,w:46,h:46,scale:2,float:1,boss:1,passive:'Canon: each turn it also repeats half of its previous attack.',
     pal:{1:'#5a4a2a',2:'#3a2e18',3:'#ff3af0',4:'#9aa0aa',5:'#ffd0ff',6:'#0a0505'},
-    pattern:[{atk:10},{atk:5,hits:3},{block:15,drain:1},{atk:14,hum:1}],
+    pattern:[{atk:10},{atk:5,hits:3},{block:15,drain:1,lock:1},{atk:14,hum:1}],
     draw(P,a,t){
       for(let k=0;k<7;k++){const x=9+k*5;for(let y=36;y<46;y++)P.px(x+Math.round(Math.sin(t*2+k+y*.3)*1.5),y,2)}
       for(let i=0;i<7;i++)P.line(23+(i-3)*5,8,23+(i-3)*7,1+Math.abs(i-3),4);
@@ -707,7 +740,7 @@ Object.assign(BEST,{
 Object.assign(BEST,{
   rootwyrm:{name:'Root Wyrm',hp:80,resist:'mid',weak:'low',w:42,h:30,scale:2,passive:'Legato: a step deals half damage unless the step before it also hit.',
     pal:{1:'#4a3a22',2:'#2a2014',3:'#9fff4a',4:'#8a8f98',5:'#ff6a3a',6:'#0a0805'},
-    pattern:[{atk:7},{atk:4,hits:2,fry:1},{block:10}],
+    pattern:[{atk:7},{atk:4,hits:2,fry:1},{block:10,tax:1}],
     draw(P,a,t){
       for(let k=0;k<5;k++)P.line(6+k*6,24,4+k*6+Math.sin(t+k)*2,29,2);
       for(let i=0;i<12;i++){const x=4+i*2.8,y=20+Math.sin(t*2+i*.6)*3-(i>8?(i-8)*3:0);P.ell(x,y,3.4-i*.08,3.4-i*.08,1)}
@@ -738,7 +771,7 @@ Object.assign(BEST,{
     }},
   shade:{name:'Glass Shade',hp:66,resist:'high',weak:'mid',w:30,h:42,scale:2,float:1,passive:'Shatter: steps under 6 damage do nothing, steps over 20 deal double.',
     pal:{1:'#9fd7e8',2:'#5a8aa0',3:'#ffffff',4:'#c0e8f0',5:'#e0ffff',6:'#1a3040'},
-    pattern:[{atk:3,hits:4},{block:6},{atk:12}],
+    pattern:[{atk:3,hits:4},{block:6,flip:1},{atk:12}],
     draw(P,a,t){
       for(let k=0;k<5;k++){const an=t*1.5+k*1.26;P.rect(15+Math.cos(an)*13,22+Math.sin(an)*10,2,3,2)}
       P.ell(15,24,8,15,1);P.ell(15,8,6,6,1);
@@ -748,7 +781,7 @@ Object.assign(BEST,{
     }},
   colossus:{name:'Fossil Colossus',hp:120,resist:'mid',weak:'high',w:46,h:48,scale:2,elite:1,passive:'Ostinato: gains 3 armor each turn for every step your Sequencer leaves silent.',
     pal:{1:'#8a7a62',2:'#5a4e3e',3:'#ff8a2a',4:'#a8a090',5:'#ffd080',6:'#120e08'},
-    pattern:[{atk:10,block:8},{atk:6,hits:3},{buff:3,fry:1},{atk:20}],
+    pattern:[{atk:10,block:8},{atk:6,hits:3},{buff:3,fry:1,eject:1},{atk:20}],
     draw(P,a,t){
       P.rect(14,36,7,12,1);P.rect(25,36,7,12,1);
       if(a){P.ell(5,12,5,10,2);P.ell(41,12,5,10,2)}else{P.ell(5,26,5,10,2);P.ell(41,26,5,10,2)}
@@ -759,7 +792,7 @@ Object.assign(BEST,{
     }},
   sleeper:{name:'The Sleeper',hp:215,resist:null,weak:null,w:48,h:48,scale:2,float:1,boss:1,passive:'Dreaming: below half health it wakes. Its attacks grow by half and resonance points vanish.',
     pal:{1:'#3a2f3a',2:'#2a202a',3:'#ff2a2a',4:'#7a6f7a',5:'#ffd0d0',6:'#050305'},
-    pattern:[{block:16},{atk:12},{atk:6,hits:3,jam:1},{atk:18,drain:1}],
+    pattern:[{block:16,lock:1},{atk:12},{atk:6,hits:3,jam:1},{atk:18,drain:1}],
     draw(P,a,t){
       const aw=S&&S.enemy&&S.enemy.awake;
       for(let k=0;k<8;k++){const x=8+k*4.5;for(let y=40;y<48;y++)P.px(x+Math.round(Math.sin(t*1.5+k+y*.3)*1.5),y,2)}
@@ -1245,7 +1278,7 @@ function startFight(key,depth,extra){
   const d=BEST[key];S.depth=depth;
   const BAL=window.BAL||{hb:1.75,hd:.5,boss:.65,el:.85,ab:1.15,ad:.07,abo:1.22,ael:.8};
   const hp=Math.round(d.hp*BAL.hb*(1+depth*BAL.hd)*(d.boss?BAL.boss:d.elite?BAL.el:1)*(BIOMES[Math.min(15,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1));const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1))*(V()>=2?1.1:1);
-  S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;
+  S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;S.locked=[];S.pendLock=null;S.tax=0;S.pendTax=0;
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;
   S.foes=keys.map((k,i)=>{const dd=BEST[k],h=Math.round(hp*(dd.hp/d.hp)*hpM);return{key:k,slot:i,pattern:dd.pattern,resist:dd.resist,weak:dd.weak,hp:h,maxHp:h,block:0,str:0,pi:Math.floor(Math.random()*dd.pattern.length*(i?1:0)),atkF:atM}});
   S.enemy=S.foes[0];
@@ -1263,9 +1296,12 @@ function startTurn(){
   S.fried=S.pendFry||[];S.pendFry=null;S.cables=S.cables.filter(c=>!isFried(c.tm,c.tp));
   S.jam=S.pendJam||[];S.pendJam=null;
   if(S.pendDrain){S.energy=Math.max(0,S.energy-S.pendDrain);S.pendDrain=0}
+  S.locked=S.pendLock||[];S.pendLock=null;S.tax=S.pendTax||0;S.pendTax=0;
+  if(S.tax){const t=S.tax;setTimeout(()=>toast('MODULES COST +'+t+' THIS TURN'),500)}
   if(S.turn>1)S.heat=Math.max(0,(S.heat||0)-2-(has('fan')?1:0));
   S.mute=bio()===5?Math.floor(Math.random()*LEN()):null;
   S.sh=Array.from({length:8},()=>Math.floor(Math.random()*5));
+  if(S.foes)alive().forEach(f=>{if(f.flipT){[f.weak,f.resist]=[f.resist,f.weak];f.flipT=0}if(f.pendFlip){[f.weak,f.resist]=[f.resist,f.weak];f.flipT=1;f.pendFlip=0;setTimeout(()=>toast(BEST[f.key].name.toUpperCase()+': BANDS FLIPPED'),400)}});
   if(S.foes)alive().forEach(f=>withFoe(f,()=>{
   if(S.enemy&&!S.enemy.awake){const bd=BEST[S.enemy.key],n=bd.elite||bd.boss?2:1,bands=NOTES.filter(b=>b!==S.enemy.resist);S.enemy.reso=shuffle([...Array(LEN()).keys()]).slice(0,n).sort((x,y)=>x-y).map(st=>({st,b:pickR(bands)}))}
   if(S.enemy&&S.enemy.key==='magnet'){const lo=S.enemy.resist==='low';S.enemy.resist=lo?'high':'low';S.enemy.weak=lo?'low':'high'}
@@ -1294,7 +1330,8 @@ function evalPort(m,p,s,memo){
   if(k in memo)return memo[k];
   memo[k]=undefined;
   if(S.shorted&&m===S.shorted)return undefined;
-  const mod=modBy(m),d=CARDS[mod.key],up=mod.card&&mod.card.up?1:0;
+  if(S.locked&&S.locked.includes(m))return undefined;
+  const mod=modBy(m),d=CARDS[mod.key],up=upA(mod.card)?1:0;
   const inp=(port,step=s)=>{const c=cableInto(m,port);return c?evalPort(c.fm,c.fp,step,memo):undefined};
   const map=(a,f)=>(a||[]).map(v=>f({...v,fx:[...v.fx]}));
   let r;
@@ -1315,7 +1352,7 @@ function evalPort(m,p,s,memo){
     case'reverb':{let o=inp('in')||[];for(let k=1;k<=2;k++)if(s-k>=0)o=o.concat(map(inp('in',s-k),v=>{v.dmg*=(bio()===9?.6:.3)*(has('bbd')?1.5:1);v.echo=1;v.key+='r'+k;v.fx.push('verb');return v}));r=o;break}
     case'chorus':{const a=inp('in')||[];r=a.concat(map(a,v=>{v.dmg*=.6;v.key+='c';v.fx.push('chorus');return v}));break}
     case'comp':r=map(inp('in'),v=>{v.fx.push('comp');return v});break;
-    case'env':r=((inp('gate')?5:(s>0&&inp('gate',s-1))?2:0)+(bio()===1?1:0))*(bio()===10?2:1);break;
+    case'env':{const e=inp('gate')?5:(s>0&&inp('gate',s-1))?2:0;r=((e?e+(has('vactrol')?1:0):0)+(bio()===1?1:0))*(bio()===10?2:1);break}
     case'atten':r=(inp('in')||0)*2;break;
     case'accent':{const g=inp('gate');r=map(inp('in'),v=>{if(g)v.dmg*=2;return v});break}
     case'ring':{const a=inp('a')||[],b=inp('b')||[];if(!a.length||!b.length)r=[];else{const da=a.reduce((x,v)=>x+v.dmg,0),db=b.reduce((x,v)=>x+v.dmg,0);r=[{key:m,dmg:Math.round(da*db/2),band:'mid',wave:'square',fx:['ring']}]}break}
@@ -1345,11 +1382,25 @@ function evalPort(m,p,s,memo){
     case'harm':{const a=inp('in')||[],u={low:'mid',mid:'high',high:'high',noise:'noise'};r=a.concat(map(a,v=>{v.dmg*=.5;v.band=u[v.band];v.key+='h';v.fx.push('harm');return v}));break}
     case'expand':r=map(inp('in'),v=>{v.dmg=Math.max(5,v.dmg)+1;v.fx.push('expand');return v});break;
     case'split':r=map(inp('in'),v=>{v.dmg*=.6;v.key+='m'+p;return v});break;
-    case'dc':r=2+up;break;
+    case'dc':r=2+up+(has('vactrol')?1:0);break;
+    case'matrix':r=2+up+S.rack.filter(x=>x.uid!==m&&archOf(x.key)==='mod').length+(has('vactrol')?1:0);break;
+    case'monolith':r=[{key:m,dmg:3+s+up+(has('cracked')?2:0)+(inp('cv')||0),band:inp('pitch')||'low',wave:'sine',fx:[]}];break;
+    case'drumbus':r=map(inp('in'),v=>{v.dmg+=1+(v.drum?3:0);if(v.drum)v.loud=(v.loud||1)*.5;v.fx.push('drumbus');return v});break;
+    case'unison':{const a=inp('in')||[];r=a.concat(map(a,v=>{v.dmg*=.5;v.loud=.01;v.key+='u';v.fx.push('unison');return v}));break}
+    case'redline':{const b=Math.max(1,Math.floor((S.heat||0)/2));r=map(inp('in'),v=>{v.dmg+=b;v.fx.push('redline');return v});break}
     case'tube':r=map(inp('in'),v=>{v.dmg+=2+(v.band==='low'?2:0);v.fx.push('tube');return v});break;
     case'fold':r=map(inp('in'),v=>{v.dmg+=4;v.fx.push('fold');return v});break;
     case'delay':{const now=inp('in')||[],prev=s>0?(inp('in',s-1)||[]):[];r=now.concat(map(prev,v=>{v.dmg*=(bio()===9?1:.5)*(has('bbd')?1.5:1);v.echo=1;v.key+='d';return v}));break}
     case'mixer':r=map((inp('a')||[]).concat(inp('b')||[],inp('c')||[],inp('d')||[]),v=>{v.dmg+=1;return v});break;
+  }
+  if(DRUMK.includes(mod.key)&&Array.isArray(r))r=r.map(v=>({...v,drum:1,dmg:v.dmg+(has('drumkey')?2:0)}));
+  if(upB(mod.card)&&r!=null&&r!==false){
+    if(UPOSC.includes(mod.key)&&Array.isArray(r))r=r.map(v=>({...v,loud:(v.loud||1)*.5}));
+    else if(mod.key==='lfo'||mod.key==='sh')r=Math.max(2,r);
+    else if(mod.key==='ratchet')r=r?2:r;
+    else if(Array.isArray(r))r=r.map(v=>({...v,dmg:v.dmg+2}));
+    else if(typeof r==='number')r+=1;
+    else if(r===true)r=2;
   }
   if(Array.isArray(r)&&r.length>VCAP)r=capVoices(r,m);
   memo[k]=r;return r;
@@ -1386,17 +1437,22 @@ function computeSteps(){
     const groups=[];
     if(S.foes&&S.foes.length){const al=alive();voices.forEach(v=>{const f=(S.foes[v.tgt]&&S.foes[v.tgt].hp>0)?S.foes[v.tgt]:(al[0]||S.foes[0]);let g=groups.find(x=>x.f===f);if(!g){g={f,v:[]};groups.push(g)}g.v.push(v)})}
     else groups.push({f:S.enemy,v:voices});
-    const per=groups.map(G=>withFoe(G.f,()=>{const vv=S.tf&&S.tf.tune?G.v.map(v=>({...v,band:S.enemy&&S.enemy.weak&&v.band!=='noise'?S.enemy.weak:v.band,dmg:v.dmg+1})):G.v;
+    const per=groups.map(G=>withFoe(G.f,()=>{let vv=S.tf&&S.tf.tune?G.v.map(v=>({...v,band:S.enemy&&S.enemy.weak&&v.band!=='noise'?S.enemy.weak:v.band,dmg:v.dmg+1})):G.v;
+    if(S.tf&&S.tf.under)vv=vv.map(v=>({...v,band:S.enemy&&S.enemy.resist==='low'||v.band==='noise'?v.band:'low',dmg:v.dmg+2}));
+    const wob=S.tf&&S.tf.wob?S.tf.wob*Math.max(1,S.cables.filter(c=>c.t==='cv').length):0;
     const rz=S.enemy&&S.enemy.reso?S.enemy.reso.find(z=>z.st===s):null;
     const mk=S.char==='monk';
     const B=bio();
-    let ev=vv.map(v=>(v.dmg+(mk&&v.band==='low'?1:0)+(B===8?1:0)+(S.tf&&S.tf.sub&&v.band==='low'?S.tf.sub:0)+(S.tf&&S.tf.swell||0))*mult(v.band)*(rz&&v.band===rz.b?(B===3||B===15?3:2):1)*(B===2&&v.band==='low'||B===4&&v.band==='high'?1.5:1)*(B===13?1.25:1));
+    let ev=vv.map(v=>(v.dmg+(mk&&v.band==='low'?1:0)+(B===8?1:0)+(S.tf&&S.tf.sub&&v.band==='low'?S.tf.sub:0)+(S.tf&&S.tf.swell||0)+wob)*mult(v.band)*(rz&&v.band===rz.b?(B===3||B===15?3:2):1)*(B===2&&v.band==='low'||B===4&&v.band==='high'?1.5:1)*(B===13?1.25:1));
     if(S.enemy&&S.enemy.key==='mite')ev=ev.map(x=>Math.min(4+(S.depth||0),x));
     if(S.enemy&&S.enemy.key==='arp')ev=ev.sort((a,b)=>b-a).slice(0,2);
     let base=Math.floor(ev.reduce((a,x)=>a+x,0));
     if(s===0&&vv.length&&has('preamp')&&G.f===PR)base+=5;
     if(S.tf&&S.tf.accent&&s===fg)base*=2;
     if(S.tf&&S.tf.gain&&vv.length)base+=S.tf.gain;
+    if(S.tf&&S.tf.cl)base+=vv.length*S.tf.cl;
+    if(has('fork')&&vv.some(v=>v.band==='low'))base+=2;
+    if(has('prism')&&vv.length>=3)base+=3;
     if(S.tf&&S.tf.chain&&vv.length)base+=gates().filter(g=>g<s).length*S.tf.chain;
     if(S.tf&&S.tf.ol&&vv.length)base=Math.floor(base*1.5);
     let dmg=passive(base,s);
@@ -1453,32 +1509,41 @@ function playCard(i){
   if(d.type==='module'){const uid='m'+id();S.rack.push({uid,key:c.key,card:c});S.fresh=uid}
   else{
     S.discard.push(c);
-    if(c.key==='limiter'){S.shield+=c.up?10:6;S.ceil+=6;shimmer()}
-    if(c.key==='brickwall'){S.shield+=c.up?20:14;S.ceil+=10;shimmer();clunk()}
-    if(c.key==='fuse'){S.shield+=c.up?6:3;drawCards(1);swish()}
-    if(c.key==='softclip'){S.shield+=c.up?8:5;S.tf.soft=1;shimmer()}
-    if(c.key==='surge'){S.shield+=Math.min(15,(c.up?5:3)+2*S.rack.filter(m=>!CARDS[m.key].rail).length);shimmer()}
-    if(c.key==='trimpot'){S.shield+=c.up?6:4;S.hp=Math.min(S.maxHp,S.hp+(c.up?6:4));shimmer()}
-    if(c.key==='patchbay'){drawCards(c.up?3:2);swish()}
+    if(c.key==='limiter'){S.shield+=upA(c)?10:6;S.ceil+=6;shimmer()}
+    if(c.key==='brickwall'){S.shield+=upA(c)?20:14;S.ceil+=10;shimmer();clunk()}
+    if(c.key==='fuse'){S.shield+=upA(c)?6:3;drawCards(1);swish()}
+    if(c.key==='softclip'){S.shield+=upA(c)?8:5;S.tf.soft=1;shimmer()}
+    if(c.key==='surge'){S.shield+=Math.min(15,(upA(c)?5:3)+2*S.rack.filter(m=>!CARDS[m.key].rail).length);shimmer()}
+    if(c.key==='trimpot'){S.shield+=upA(c)?6:4;S.hp=Math.min(S.maxHp,S.hp+(upA(c)?6:4));shimmer()}
+    if(c.key==='patchbay'){drawCards(upA(c)?3:2);swish()}
     if(c.key==='trig'){const g=gates(),f=[...Array(LEN()).keys()].find(x=>!g.includes(x));if(f!=null)S.tf.trig.push(f);tick()}
     if(c.key==='octave'){S.tf.oct=1;S.tf.down=0;shimmer()}
-    if(c.key==='subdrop'){S.tf.sub=(S.tf.sub||0)+(c.up?5:3);clunk()}
-    if(c.key==='tapestop'){S.tf.sub=(S.tf.sub||0)+(c.up?3:2);drawCards(1);shimmer()}
-    if(c.key==='swell'){S.tf.swell=(S.tf.swell||0)+(c.up?3:2);shimmer()}
-    if(c.key==='feedback'){S.tf.fb=(S.tf.fb||0)+(c.up?.75:.5);S.heat=(S.heat||0)+1;shimmer()}
-    if(c.key==='sink'){S.heat=Math.max(0,(S.heat||0)-(c.up?6:4));shimmer()}
+    if(c.key==='subdrop'){S.tf.sub=(S.tf.sub||0)+(upA(c)?5:3);clunk()}
+    if(c.key==='tapestop'){S.tf.sub=(S.tf.sub||0)+(upA(c)?3:2);drawCards(1);shimmer()}
+    if(c.key==='swell'){S.tf.swell=(S.tf.swell||0)+(upA(c)?3:2);shimmer()}
+    if(c.key==='feedback'){S.tf.fb=(S.tf.fb||0)+(upA(c)?.75:.5);if(!upB(c))S.heat=(S.heat||0)+1;shimmer()}
+    if(c.key==='sink'){S.heat=Math.max(0,(S.heat||0)-(upA(c)?6:4));shimmer()}
     if(c.key==='accentn'){S.tf.accent=1;shimmer()}
     if(c.key==='tune'){S.tf.tune=1;shimmer()}
-    if(c.key==='overload'){S.tf.ol=1;S.heat=(S.heat||0)+2;zap()}
+    if(c.key==='overload'){S.tf.ol=1;S.heat=(S.heat||0)+(upB(c)?1:2);zap()}
     if(c.key==='chain'){S.tf.chain=(S.tf.chain||0)+2;shimmer()}
     if(c.key==='recharge'){S.nextE=(S.nextE||0)+2;swish()}
-    if(c.key==='reboot'){S.fried=[];S.jam=[];S.shield+=3;shimmer()}
+    if(c.key==='reboot'){S.fried=[];S.jam=[];S.locked=[];S.shield+=3;shimmer()}
     if(c.key==='siphon'){S.hp=Math.min(S.maxHp,S.hp+4);const f=primary();if(f&&f.hp>0){zap();hurtEnemy(4,f)}if(!alive().length){S.discard.push(...S.hand);S.hand=[];render();checkEnd();return}}
     if(c.key==='gain'){S.tf.gain=(S.tf.gain||0)+3;shimmer()}
     if(c.key==='bypass'){S.tf.bypass=1;S.tf.swell=(S.tf.swell||0)+1;shimmer()}
     if(c.key==='cells'){S.energy+=1;S.heat=(S.heat||0)+1;swish()}
     if(c.key==='coolant'){S.shield+=4;S.heat=Math.max(0,(S.heat||0)-3);shimmer()}
     if(c.key==='spark'){const f=primary();if(f&&f.hp>0){zap();hurtEnemy(6,f)}if(!alive().length){S.discard.push(...S.hand);S.hand=[];render();checkEnd();return}}
+    if(c.key==='breakbeat'){S.tf.gain=(S.tf.gain||0)+1+rackArch('drums');clunk()}
+    if(c.key==='afterburn'){S.tf.gain=(S.tf.gain||0)+Math.max(1,Math.floor((S.heat||0)/2));zap()}
+    if(c.key==='heatshield'){S.shield+=4+2*(S.heat||0);S.heat=Math.max(0,(S.heat||0)-2);shimmer()}
+    if(c.key==='undertow'){S.tf.under=1;clunk()}
+    if(c.key==='cluster'){S.tf.cl=(S.tf.cl||0)+1;shimmer()}
+    if(c.key==='wobble'){S.tf.wob=(S.tf.wob||0)+1;shimmer()}
+    if(upB(c)&&c.key==='patchbay')S.energy+=1;
+    else if(upB(c)&&!['feedback','overload'].includes(c.key))drawCards(1);
+    if(c.key==='vent'){const h=S.heat||0;S.heat=0;const f=primary();if(f&&f.hp>0){zap();hurtEnemy(3+3*h,f)}if(!alive().length){S.discard.push(...S.hand);S.hand=[];render();checkEnd();return}}
   }
   if(d.type==='module')clunk();
   render();autoMaybe(d.type==='module');
@@ -1549,7 +1614,6 @@ async function actOne(e){
   if(e.key==='hive'&&e.lastAtk&&S.hp>0){Scene.attack(e.slot||0);roar();await sleep(300);thud();toast('CANON: '+e.lastAtk);hurtPlayer(e.lastAtk);render();await sleep(300)}
   if(e.key==='hive')e.lastAtk=it.atk?Math.floor(atkVal(it,e)*(it.hits||1)/(e.p2?1:2)):0;
   if(it.atk){for(let h=0;h<(it.hits||1)+(e.key==='conductor'&&e.p2?1:0);h++){Scene.attack(e.slot||0);roar();await sleep(360);thud();hurtPlayer(atkVal(it,e));render();await sleep(260);if(S.hp<=0)break}}
-  if(e.key==='leech'&&it.atk&&S.cables.length&&S.hp>0){S.cables.splice(Math.floor(Math.random()*S.cables.length),1);unplug();toast('THE LEECH PULLED A CABLE')}
   if(it.hum){for(let h=0;h<it.hum;h++)S.discard.push({id:id(),key:'hum'});humSfx();toast('HUM ADDED TO DISCARD')}
   if(e.key==='moloch'&&e.p2){e.str+=2;toast('OVERCLOCK: +2 POWER')}
   if(e.key==='drone'&&e.p2)rackIntents({fry:1});
@@ -1672,7 +1736,7 @@ const bio=()=>S&&S.enemy?Math.min(15,S.depth||0):-1;
 const OFF=()=>S&&S.act===2?8:0;
 const HEATMAX=10;
 const ceilNow=()=>(S.ceil||0)+2*S.rack.filter(m=>!CARDS[m.key].rail&&!CARDS[m.key].fx).length;
-const heatGain=st=>{const g=Math.floor(st.reduce((a,x)=>a+x.raw,0)/28)+st.filter(x=>x.clip).length+(bio()===4?2:0)+(has('bbd')?1:0);return S&&S.char==='kid'?Math.floor(g/2):g};
+const heatGain=st=>{const g=Math.floor(st.reduce((a,x)=>a+x.raw,0)/28)+st.filter(x=>x.clip).length+(bio()===4?2:0)+(has('bbd')?1:0)+(S&&S.rack?S.rack.filter(m=>m.key==='redline').length:0);return S&&S.char==='kid'?Math.floor(g/2):g};
 
 /* ---------- progression between runs ---------- */
 const PROFK='patchcrawler-profile';
@@ -1704,12 +1768,24 @@ const CHARS={
 const isPurist=()=>S&&S.char==='purist';
 
 /* ---------- module upgrades ---------- */
-const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse','fm','kick','snare','drone','chord','hat','acid','string'];
-const insOf=m=>{const d=CARDS[m.key];return m.key==='mixer'&&m.card&&m.card.up?[...d.ins,['d','audio']]:d.ins};
+const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse','fm','kick','snare','drone','chord','hat','acid','string','monolith'];
+const insOf=m=>{const d=CARDS[m.key];return m.key==='mixer'&&upA(m.card)?[...d.ins,['d','audio']]:d.ins};
+const upA=c=>!!(c&&c.up&&c.path!=='b'),upB=c=>!!(c&&c.up&&c.path==='b');
 function canUp(c){const d=CARDS[c.key];if(!d||c.up||d.type==='curse')return false;if(UPOSC.includes(c.key)||['mixer','lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key))return true;return d.cost>0}
-const costOf=c=>{const d=CARDS[c.key];if(d.cost==null)return null;return c.up&&!UPOSC.includes(c.key)&&!['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key)?Math.max(0,d.cost-1):d.cost};
-function upNote(c){const k=c.key;if(k==='mixer')return'Gets a 4th input.';if(UPOSC.includes(k))return'+1 dmg per voice.';if(k==='lfo'||k==='sh')return'+1 CV.';if(k==='limiter')return'+4 more armor.';if(k==='subdrop')return'+5 instead of +3.';if(k==='tapestop')return'+3 instead of +2.';if(k==='swell')return'+3 instead of +2.';if(k==='feedback')return'+75% instead of +50%.';if(k==='brickwall')return'+6 more armor.';if(k==='fuse'||k==='softclip')return'+3 more armor.';if(k==='surge')return'+2 more armor.';if(k==='trimpot')return'+2 armor, +2 headroom.';if(k==='patchbay')return'Draws 3.';if(k==='sink')return'Cools 6.';return'Costs 1 less.'}
-function upgradeCard(i){const c=S.deck[i];if(!c||!canUp(c))return;c.up=1;const m=S.rack.find(x=>x.card.id===c.id);if(m)m.card.up=1;fanfare();toast(CARDS[c.key].name.toUpperCase()+'+ SOLDERED')}
+const costOf=c=>{const d=CARDS[c.key];if(d.cost==null)return null;return (d.type==='module'&&S&&S.phase==='play'&&S.tax?S.tax:0)+(upA(c)&&!UPOSC.includes(c.key)&&!['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key)?Math.max(0,d.cost-1):d.cost)};
+function upNoteB(k){const d=CARDS[k];
+  if(UPOSC.includes(k))return'Runs quiet: its voices count half toward clipping.';
+  if(k==='lfo'||k==='sh')return'Never sends less than 2 CV.';
+  if(k==='ratchet')return'Its follow-up gate also double-triggers.';
+  if(k==='feedback')return'Adds no heat.';
+  if(k==='overload')return'Adds 1 heat instead of 2.';
+  if(k==='patchbay')return'Also gives 1 power.';
+  if(d.type==='skill')return'Also draws 1 card.';
+  const o=d.outs&&d.outs[0]&&d.outs[0][1];
+  return o==='audio'?'+2 dmg per voice.':o==='cv'?'+1 CV.':'Its gates double-trigger: +1 dmg per voice.'}
+function upNote(c){if(c.path==='b')return upNoteB(c.key);return upNoteA(c)}
+function upNoteA(c){const k=c.key;if(k==='mixer')return'Gets a 4th input.';if(UPOSC.includes(k))return'+1 dmg per voice.';if(k==='lfo'||k==='sh')return'+1 CV.';if(k==='limiter')return'+4 more armor.';if(k==='subdrop')return'+5 instead of +3.';if(k==='tapestop')return'+3 instead of +2.';if(k==='swell')return'+3 instead of +2.';if(k==='feedback')return'+75% instead of +50%.';if(k==='brickwall')return'+6 more armor.';if(k==='fuse'||k==='softclip')return'+3 more armor.';if(k==='surge')return'+2 more armor.';if(k==='trimpot')return'+2 armor, +2 headroom.';if(k==='patchbay')return'Draws 3.';if(k==='sink')return'Cools 6.';return'Costs 1 less.'}
+function upgradeCard(i,path){const c=S.deck[i];if(!c||!canUp(c))return;c.up=1;c.path=path==='b'?'b':'a';const m=S.rack.find(x=>x.card.id===c.id);if(m){m.card.up=1;m.card.path=c.path}fanfare();toast(CARDS[c.key].name.toUpperCase()+'+ SOLDERED')}
 
 /* ---------- guided first run ---------- */
 const TUTK='patchcrawler-tutorial-done';
@@ -1763,7 +1839,7 @@ const pickR=a=>a[Math.floor(Math.random()*a.length)];
 function destroy(m){S.rack=S.rack.filter(x=>x!==m);S.cables=S.cables.filter(c=>c.fm!==m.uid&&c.tm!==m.uid);S.deck=S.deck.filter(c=>c.id!==m.card.id)}
 
 /* ---------- map & events ---------- */
-const NORMALS2=['rootwyrm','lich','magnet','shade'],ELITES2=['colossus'],NORMALS=['golem','wraith','hound','swarm','leech','crusher','tapehag','arp','gremlin','ghoul','mite','husk','maw','warden'],ELITES=['knight','banshee','sentinel','brute'],BOSSES=['drone','moloch','conductor','hive'],RARES=['fold','drive','delay','ghost','ring','env','wt','super'];
+const NORMALS2=['rootwyrm','lich','magnet','shade'],ELITES2=['colossus'],NORMALS=['golem','wraith','hound','swarm','leech','crusher','tapehag','arp','gremlin','ghoul','mite','husk','maw','warden'],ELITES=['knight','banshee','sentinel','brute'],BOSSES=['drone','moloch','conductor','hive'],RARES=['fold','drive','delay','ghost','ring','env','wt','super','breakbeat','drumbus','monolith','undertow','cluster','unison','redline','matrix','wobble'];
 function genMap(){
   const rows=[];
   for(let r=0;r<7;r++){
@@ -1870,8 +1946,9 @@ const sellable=c=>['module','skill'].includes(CARDS[c.key].type);
 const sellVal=c=>(RARES.includes(c.key)?25:CARDS[c.key].cost===0?10:15)+(c.up?5:0);
 function pickCard(i){
   if(S.pickMode==='sell'){const c=S.deck[i];if(!c||!sellable(c))return;const v=sellVal(c),m=S.rack.find(x=>x.card.id===c.id);if(m)destroy(m);const j=S.deck.indexOf(c);if(j>=0)S.deck.splice(j,1);S.scrap+=v;S.shop.sell.sold=1;S.pickMode=null;S.pickBack=null;coin();toast(`SOLD ${CARDS[c.key].name.toUpperCase()} +${v}V`);S.phase='shop';render();return}
-  if(S.pickMode==='dup'){const c=S.deck[i];S.deck.push({id:id(),key:c.key,up:c.up});S.pickMode=null;fanfare();toast(CARDS[c.key].name.toUpperCase()+' DUPLICATED');toMap();return}
-  if(S.pickMode==='up'){upgradeCard(i);S.pickMode=null;if(S.pickBack==='shop'){S.pickBack=null;S.phase='shop';render()}else toMap();return}
+  if(S.pickMode==='dup'){const c=S.deck[i];S.deck.push({id:id(),key:c.key,up:c.up,path:c.path});S.pickMode=null;fanfare();toast(CARDS[c.key].name.toUpperCase()+' DUPLICATED');toMap();return}
+  if(S.pickMode==='up'&&S.upI==null){const c=S.deck[i];if(!c||!canUp(c))return;S.upI=i;tick();render();return}
+  if(S.pickMode==='up'){upgradeCard(S.upI,i);S.upI=null;S.pickMode=null;if(S.pickBack==='shop'){S.pickBack=null;S.phase='shop';render()}else toMap();return}
   const c=S.deck[i],m=S.rack.find(x=>x.card.id===c.id);
   if(m)destroy(m);else S.deck.splice(i,1);
   zap();toast(CARDS[c.key].name.toUpperCase()+' REMOVED');
@@ -2441,6 +2518,10 @@ function intentText(it,str){
   if(it.fry)p.push('FRIES A JACK');
   if(it.jam)p.push('JAMS '+it.jam+' STEP'+(it.jam>1?'S':''));
   if(it.drain)p.push('DRAINS POWER');
+  if(it.lock)p.push('LOCKS A MODULE');
+  if(it.flip)p.push('FLIPS ITS BANDS');
+  if(it.tax)p.push('MODULES COST +'+it.tax);
+  if(it.eject)p.push('EJECTS A MODULE');
   return p.join('<br>');
 }
 function jackHTML(m,p,dir,t){
@@ -2464,6 +2545,7 @@ function setAuto(v,why){autoOn=v?1:0;try{localStorage.setItem('patchcrawler-auto
 function autoMaybe(mounted){if(autoOn&&S&&S.phase==='play'&&S.tut==null&&S.rack.length){if(S.autoPause){if(mounted)toast('AUTO-WIRE IS PAUSED. TAP IT TO PATCH THIS IN.');return}autoWire(1)}}
 function heatUp(steps){
   S.heat=(S.heat||0)+heatGain(steps);
+  if(S.heat>=HEATMAX&&has('exchanger')){zap();toast('HEAT EXCHANGER: 12 TO EVERY ENEMY');alive().forEach(f=>hurtEnemy(12,f));S.heat=5}
   if(S.heat>=HEATMAX){const pool=S.rack.filter(m=>!CARDS[m.key].rail);if(pool.length){const m=pickR(pool);S.pendingShort=m.uid;zap();toast('OVERHEAT! '+CARDS[m.key].name.toUpperCase()+' SHORTS OUT')}S.heat=5}
   render();
 }
@@ -2472,10 +2554,15 @@ function rackIntents(it){
   if(it.fry&&S.cables.length){const base=tot();let best=null,bd=-1;S.cables.forEach(c=>{const keep=S.cables;S.cables=keep.filter(x=>x!==c);const d=base-tot();S.cables=keep;if(d>bd){bd=d;best=c}});if(best){S.pendFry=(S.pendFry||[]).concat([{m:best.tm,p:best.tp}]);msgs.push('A JACK IS FRIED')}}
   if(it.jam){S.pendJam=shuffle([...Array(LEN()).keys()]).slice(0,it.jam);msgs.push('STEPS JAMMED')}
   if(it.drain){S.pendDrain=(S.pendDrain||0)+it.drain;msgs.push('POWER DRAINED')}
+  const worst=()=>{const base=tot(),keep=S.locked;let best=null,bd=-1;S.rack.forEach(m=>{S.locked=[...(keep||[]),m.uid];const d=base-tot();if(d>bd){bd=d;best=m}});S.locked=keep;return best};
+  if(it.lock&&S.rack.length){const m=worst();if(m){S.pendLock=(S.pendLock||[]).concat([m.uid]);msgs.push(CARDS[m.key].name.toUpperCase()+' LOCKED NEXT TURN')}}
+  if(it.flip&&S.enemy&&S.enemy.weak&&S.enemy.resist){S.enemy.pendFlip=1;msgs.push('ITS BANDS FLIP NEXT TURN')}
+  if(it.tax){S.pendTax=(S.pendTax||0)+it.tax;msgs.push('MODULES COST +'+it.tax+' NEXT TURN')}
+  if(it.eject&&S.rack.length){const m=worst();if(m){S.rack=S.rack.filter(x=>x!==m);S.cables=S.cables.filter(c=>c.fm!==m.uid&&c.tm!==m.uid);S.draw.push(m.card);unplug();msgs.push(CARDS[m.key].name.toUpperCase()+' EJECTED TO YOUR HAND')}}
   if(msgs.length){zap();toast(msgs.join(' · '))}
 }
 const isFried=(m,p)=>(S.fried||[]).some(f=>f.m===m&&f.p===p);
-function patchScore(){const st=computeSteps();let rc=0,sc=0;st.forEach(x=>{const c=(has('strap')?Math.ceil(x.clip/2):x.clip)*(bio()===12?2:1)*(has('loop')?.5:1)*(S.tf&&S.tf.soft?.5:1)+(S.enemy&&S.enemy.key==='sentinel'&&x.dmg?2:0);rc+=c;sc+=x.dmg-c*3.5+x.arm*.6});if((S.heat||0)+heatGain(st)>=HEATMAX)sc-=12;const room=Math.max(0,S.shield)+S.hp/5;if(rc>room)sc-=200+(rc-room)*20;return sc}
+function patchScore(){const st=computeSteps();let rc=0,sc=0;st.forEach(x=>{const c=(has('strap')?Math.ceil(x.clip/2):x.clip)*(bio()===12?2:1)*(has('loop')?.5:1)*(S.tf&&S.tf.soft?.5:1)+(S.enemy&&S.enemy.key==='sentinel'&&x.dmg?2:0);rc+=c;sc+=x.dmg-c*3.5+x.arm*.6});if((S.heat||0)+heatGain(st)>=HEATMAX)sc+=has('exchanger')?8:-12;const room=Math.max(0,S.shield)+S.hp/5;if(rc>room)sc-=200+(rc-room)*20;return sc}
 function autoWire(silent){
   if(S.phase!=='play')return;
   if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}
@@ -2567,13 +2654,13 @@ function seqNote(i){
 function modHTML(m){
   if(m.key==='seq')return seqHTML();
   const d=CARDS[m.key],own=m.uid!=='seq'&&m.uid!=='out';
-  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}">×</button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&m.card&&m.card.up?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
+  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':(S.locked||[]).includes(m.uid)?'short lockd':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}">×</button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&upA(m.card)?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
 }
 function cardHTML(c,i,act){
   const d=CARDS[c.key],afford=d.type!=='curse'&&costOf(c)<=S.energy;
   const ports=d.type==='module'?[...d.ins,...d.outs].map(([,t])=>`<span style="border-color:var(--${t})"></span>`).join(''):'';
   const rar=d.type!=='curse'&&act!=='play'&&CARDS[c.key]&&(POOL.includes(c.key)||RARES.includes(c.key))?RARITY(c.key):'';
-  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span><span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
+  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span><span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
 }
 function render(){
   const e=S.enemy,steps=computeSteps(),total=steps.reduce((a,s)=>a+s.dmg,0);
@@ -2644,10 +2731,11 @@ function overlay(){
   if(S.phase==='rest')return `<div class="ov"><div class="box"><h2>WORKBENCH</h2><p class="evtext">A quiet bench, a soldering iron and a cot. Do one thing before you move on.</p><button class="opt" data-act="rest" data-k="heal">Rest. Recover ${Math.round(S.maxHp*(V()>=4?.15:.3))} headroom (${S.hp}/${S.maxHp} now).</button><button class="opt" data-act="rest" data-k="trim">Trim. Remove a card from your deck, mounted or not.</button><button class="opt" data-act="rest" data-k="solder">Solder. Upgrade a card into its + version for the rest of the run.</button></div></div>`;
   if(S.phase==='pick'&&S.pickMode==='dup')return `<div class="ov"><div class="box"><h2>MIRROR RACK</h2><p>Choose a card to duplicate.</p><div class="choices">${S.deck.filter(c=>c.key!=='hum').map(c=>cardHTML(c,S.deck.indexOf(c),'pick')).join('')}</div><button class="ghost" data-act="tomap">Cancel</button></div></div>`;
   if(S.phase==='pick'&&S.pickMode==='sell')return `<div class="ov"><div class="box"><h2>SELL A CARD</h2><p>The Merchant buys one card per visit. Mounted modules are unplugged. Curses are not wanted.</p><div class="choices">${S.deck.map((c,i)=>sellable(c)?cardHTML(c,i,'pick').replace('</button>',`<span class="price">+${sellVal(c)}V</span></button>`):'').join('')}</div><button class="ghost" data-act="pickcancel">Cancel</button></div></div>`;
-  if(S.phase==='pick'&&S.pickMode==='up')return `<div class="ov"><div class="box"><h2>SOLDER A CARD</h2><p>Choose a card to upgrade. Oscillators gain +1 damage per voice, CV sources +1, everything else costs 1 less.</p><div class="choices">${S.deck.map((c,i)=>canUp(c)?cardHTML(c,i,'pick'):'').join('')}</div><button class="ghost" data-act="pickcancel">Cancel</button></div></div>`;
+  if(S.phase==='pick'&&S.pickMode==='up'&&S.upI!=null&&S.deck[S.upI]){const c=S.deck[S.upI],n=CARDS[c.key].name;return `<div class="ov"><div class="box"><h2>SOLDER ${n.toUpperCase()}</h2><p>Pick one upgrade.</p>${cardHTML(c,S.upI,'view')}<button class="upath" data-act="uppath" data-p="a"><b>${n}+ A</b><small>${upNoteA(c)}</small></button><button class="upath" data-act="uppath" data-p="b"><b>${n}+ B</b><small>${upNoteB(c.key)}</small></button><button class="ghost" data-act="pickcancel">Back</button></div></div>`}
+  if(S.phase==='pick'&&S.pickMode==='up')return `<div class="ov"><div class="box"><h2>SOLDER A CARD</h2><p>Choose a card, then pick one of its two upgrades.</p><div class="choices">${S.deck.map((c,i)=>canUp(c)?cardHTML(c,i,'pick'):'').join('')}</div><button class="ghost" data-act="pickcancel">Cancel</button></div></div>`;
   if(S.phase==='pick')return `<div class="ov"><div class="box"><h2>REMOVE A CARD</h2><p>Mounted modules are unplugged and destroyed.</p><div class="choices">${S.deck.map((c,i)=>cardHTML(c,i,'pick')).join('')}</div><button class="ghost" data-act="pickcancel">Cancel</button></div></div>`;
   if(S.phase==='bossrelic')return `<div class="ov story"><div class="box"><p class="kick">BOSS RELIC</p><h2>TAKE SOMETHING DOWN WITH YOU</h2><p class="evtext">The fallen boss leaves powerful, dangerous gear. Choose one, or none.</p>${S.brChoice.map(k=>`<button class="rbox" data-act="bossrelic" data-k="${k}"><span class="relic" style="--g:${RELICS[k].c}">${RELICS[k].a}</span><span><b>${RELICS[k].n}</b><br><small style="color:var(--good)">${RELICS[k].d}</small><br><small style="color:#ff8a7a">${RELICS[k].x}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="bossrelic" data-k="">TAKE NOTHING</button></div></div>`;
-  if(S.phase==='reward')return `<div class="ov"><div class="box"><h2>SECTOR CLEAR</h2><p>${S.foes&&S.foes.length>1?'The pack is':BEST[S.enemy.key].name+' is'} silenced. Pick a reward. You recover ${V()>=4?4:8} headroom.${S.bonus?' '+S.bonus:''}</p>${S.relicChoice&&S.relicChoice.length?`<p class="kick" style="margin-top:8px">CHOOSE A RELIC</p>${S.relicChoice.map(k=>`<button class="rbox" data-act="relicpick" data-k="${k}"><span class="relic" style="--g:${RELICS[k].c}">${RELICS[k].a}</span><span><b>${RELICS[k].n}</b><br><small>${RELICS[k].d}</small></span></button>`).join('')}<p class="kick" style="margin-top:12px">AND A CARD</p>`:''}<div class="choices">${S.rewards.map(k=>k==='seqlen'?`<button class="card skill" data-act="reward" data-k="seqlen" style="--c:#ff5a4e"><span class="cname">Longer Pattern</span><span class="ctype">Upgrade</span><span class="cdesc">Your Sequencer gets 2 more steps (${S.seq.len} → ${S.seq.len+2}). More steps, more chances to hit.</span></button>`:k==='seqgate'?`<button class="card skill" data-act="reward" data-k="seqgate" style="--c:#ff5a4e"><span class="cname">Sequencer Step</span><span class="ctype">Upgrade</span><span class="cdesc">Your Sequencer can fire one more gate (${S.seq.max} → ${S.seq.max+1}).</span></button>`:k==='fxslot'?`<button class="card skill" data-act="reward" data-k="fxslot" style="--c:#c58bff"><span class="cname">FX Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">+1 FX slot for the rest of the run (${S.fxSlots??2} → ${(S.fxSlots??2)+1}).</span></button>`:k==='slot'?`<button class="card skill" data-act="reward" data-k="slot" style="--c:#efe6d8"><span class="cname">Rack Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">+1 rack slot for the rest of the run (${S.slots} → ${S.slots+1}).</span></button>`:cardHTML({key:k},0,'reward')).join('')}</div><p style="font-size:13px">Your rack (${used()}/${S.slots} slots) and its cables carry into the next room.</p><button class="ghost" data-act="skip">Skip</button></div></div>`;
+  if(S.phase==='reward')return `<div class="ov"><div class="box"><h2>SECTOR CLEAR</h2><p>${S.foes&&S.foes.length>1?'The pack is':BEST[S.enemy.key].name+' is'} silenced. Pick a reward.${topArch()?` Your build leans <b style="color:${ARCH[topArch()].c}">${ARCH[topArch()].n}</b>.`:''} You recover ${V()>=4?4:8} headroom.${S.bonus?' '+S.bonus:''}</p>${S.relicChoice&&S.relicChoice.length?`<p class="kick" style="margin-top:8px">CHOOSE A RELIC</p>${S.relicChoice.map(k=>`<button class="rbox" data-act="relicpick" data-k="${k}"><span class="relic" style="--g:${RELICS[k].c}">${RELICS[k].a}</span><span><b>${RELICS[k].n}</b><br><small>${RELICS[k].d}</small></span></button>`).join('')}<p class="kick" style="margin-top:12px">AND A CARD</p>`:''}<div class="choices">${S.rewards.map(k=>k==='seqlen'?`<button class="card skill" data-act="reward" data-k="seqlen" style="--c:#ff5a4e"><span class="cname">Longer Pattern</span><span class="ctype">Upgrade</span><span class="cdesc">Your Sequencer gets 2 more steps (${S.seq.len} → ${S.seq.len+2}). More steps, more chances to hit.</span></button>`:k==='seqgate'?`<button class="card skill" data-act="reward" data-k="seqgate" style="--c:#ff5a4e"><span class="cname">Sequencer Step</span><span class="ctype">Upgrade</span><span class="cdesc">Your Sequencer can fire one more gate (${S.seq.max} → ${S.seq.max+1}).</span></button>`:k==='fxslot'?`<button class="card skill" data-act="reward" data-k="fxslot" style="--c:#c58bff"><span class="cname">FX Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">+1 FX slot for the rest of the run (${S.fxSlots??2} → ${(S.fxSlots??2)+1}).</span></button>`:k==='slot'?`<button class="card skill" data-act="reward" data-k="slot" style="--c:#efe6d8"><span class="cname">Rack Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">+1 rack slot for the rest of the run (${S.slots} → ${S.slots+1}).</span></button>`:cardHTML({key:k},0,'reward')).join('')}</div><p style="font-size:13px">Your rack (${used()}/${S.slots} slots) and its cables carry into the next room.</p><button class="ghost" data-act="skip">Skip</button></div></div>`;
   if(S.phase==='win')return `<div class="ov"><div class="box"><h2>${S.trueEnd?ENDINGS[S.trueEnd].h:'THE CITY CAN HEAR AGAIN'}</h2>${S.trueEnd?`<p class="evtext">${ENDINGS[S.trueEnd].t}</p>`:''}<p>As ${CHARS[S.char||'patcher'].n}, you reached the bottom with ${S.hp} headroom left and a ${S.rack.length}-module rack${V()?` at Voltage ${V()}`:''}.</p>${endHTML()}<button class="wide" data-act="newrun">NEW RUN</button></div></div>`;
   if(S.phase==='lose')return `<div class="ov"><div class="box"><h2>SIGNAL LOST</h2><p>You fell on floor ${S.depth+1} to the ${BEST[S.enemy.key].name}.</p><p class="vox"><b>VOX ▸</b> Signal lost... Another Patcher will come. One always does.</p>${endHTML()}<button class="wide" data-act="newrun">TRY AGAIN</button></div></div>`;
   return '';
@@ -2741,6 +2829,8 @@ function act(ds){
   else if(a==='actchoice')chooseAct(b.dataset.k);
   else if(a==='endchoice')chooseEnding(b.dataset.k);
   else if(a==='volt'){S.pendVolt=Math.max(0,Math.min(PROF.maxVolt,(S.pendVolt||0)+(+b.dataset.d)));tick();render()}
+  else if(a==='uppath')pickCard(b.dataset.p);
+  else if(a==='pickcancel'&&S.upI!=null){S.upI=null;render()}
   else if(a==='pickcancel'){if(S.pickMode==='sell'){S.pickMode=null;S.pickBack=null;S.phase='shop';render();return}const wasUp=S.pickMode==='up';S.pickMode=null;if(S.pickBack==='shop'){S.pickBack=null;S.phase='shop';const it=wasUp?S.shop.up:S.shop.rm;it.sold=0;S.scrap+=it.p;render()}else toMap()}
   else if(a==='relic'){const R=RELICS[b.dataset.k];toast(R.n.toUpperCase()+': '+R.d+(R.x?' '+R.x:''))}
   else if(a==='evopt')evOpt(+b.dataset.i);
