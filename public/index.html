@@ -319,7 +319,7 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
 
 <script>
 {
-const STEPS=4,GATES=[0,2],LEN=()=>S&&S.seq&&S.seq.len||4,gates=()=>{const gf=S&&S.foes&&S.foes.find(f=>f.hp>0&&f.gates);const b=gf&&gf.gates||(S&&S.seq&&S.seq.gates)||GATES;return S&&S.tf&&S.tf.trig&&S.tf.trig.length?[...b,...S.tf.trig].sort((x,y)=>x-y):b},noteAt=s=>{const n=S.seq.notes[s]||'mid';return S.tf&&S.tf.oct?NOTES[Math.min(2,NOTES.indexOf(n)+1)]:S.tf&&S.tf.down?NOTES[Math.max(0,NOTES.indexOf(n)-1)]:n},NOTEL={low:'LO',mid:'MID',high:'HI'},NOTES=['low','mid','high'],BASE_CEIL=14,START_SLOTS=5,MAX_SLOTS=Infinity;
+const STEPS=4,GATES=[0,2],LEN=()=>S&&S.seq&&S.seq.len||4,gates=()=>{const gf=S&&S.foes&&S.foes.find(f=>f.hp>0&&f.gates);const b=gf&&gf.gates||(S&&S.seq&&S.seq.gates)||GATES;return S&&S.tf&&S.tf.trig&&S.tf.trig.length?[...b,...S.tf.trig].sort((x,y)=>x-y):b},noteAt=s=>{const n=S.seq.notes[s]||'mid';return S.tf&&S.tf.oct?NOTES[Math.min(2,NOTES.indexOf(n)+1)]:S.tf&&S.tf.down?NOTES[Math.max(0,NOTES.indexOf(n)-1)]:n},NOTEL={low:'LO',mid:'MID',high:'HI'},NOTES=['low','mid','high'],BASE_CEIL=18,START_SLOTS=5,MAX_SLOTS=Infinity;
 const BAND={low:'LOW',mid:'MID',high:'HIGH'},BANDCOL={low:'#4fb3e8',mid:'#7ee08a',high:'#f5b942',noise:'#ffffff'};
 const CARDS={
   seq:{name:'Sequencer',color:'#ff5a4e',ins:[],outs:[['gate','gate'],['note','pitch']],short:'programmable'},
@@ -1405,7 +1405,7 @@ function computeSteps(){
     if(S.foes)S.foes.forEach(f=>{prev[f.slot||0]=(per.find(p=>p.f===f)||{dmg:0}).dmg});
     const mainP=per.find(p=>p.f===PR)||per[0]||{};
     const prz=PR&&PR.reso?PR.reso.find(z=>z.st===s):null;
-    out.push({voices,raw,dmg:per.reduce((a,p)=>a+p.dmg,0),per,rz:prz,hit:!!mainP.hit,clip:Math.max(0,raw-S.ceil),arm:voices.filter(v=>v.fx.includes('comp')).length});
+    out.push({voices,raw,dmg:per.reduce((a,p)=>a+p.dmg,0),per,rz:prz,hit:!!mainP.hit,clip:Math.max(0,raw-ceilNow()),arm:voices.filter(v=>v.fx.includes('comp')).length});
   }
   S.enemy=P0;
   if(S.tf&&S.tf.fb&&out.length){let bi=0;out.forEach((x,i)=>{if(x.dmg>out[bi].dmg)bi=i});const o=out[bi],m=1+S.tf.fb;o.dmg=Math.floor(o.dmg*m);o.per.forEach(p=>p.dmg=Math.floor(p.dmg*m));o.fb=1}
@@ -1667,7 +1667,8 @@ const BIOMES=[null,
 const bio=()=>S&&S.enemy?Math.min(15,S.depth||0):-1;
 const OFF=()=>S&&S.act===2?8:0;
 const HEATMAX=10;
-const heatGain=st=>{const g=Math.floor(st.reduce((a,x)=>a+x.raw,0)/18)+st.filter(x=>x.clip).length+(bio()===4?2:0)+(has('bbd')?1:0);return S&&S.char==='kid'?Math.floor(g/2):g};
+const ceilNow=()=>(S.ceil||0)+2*S.rack.filter(m=>!CARDS[m.key].rail&&!CARDS[m.key].fx).length;
+const heatGain=st=>{const g=Math.floor(st.reduce((a,x)=>a+x.raw,0)/28)+st.filter(x=>x.clip).length+(bio()===4?2:0)+(has('bbd')?1:0);return S&&S.char==='kid'?Math.floor(g/2):g};
 
 /* ---------- progression between runs ---------- */
 const PROFK='patchcrawler-profile';
@@ -2606,7 +2607,7 @@ function render(){
   const handH=`<div class="hand">${S.hand.map((c,i)=>cardHTML(c,i,'play')).join('')||'<p class="hint" style="width:100%">Hand empty</p>'}</div>`,wideV=WIDE.matches;
   $('#handbox').innerHTML=wideV?'':handH;
   $('#ui').innerHTML=(wideV?handH:'')+`
-  <div class="plabel"><span>Patch preview · clip ${S.ceil}/step</span><span class="heat ${(S.heat||0)>=7?'hot':''}" aria-label="Heat ${S.heat||0} of 10">HEAT&nbsp;${Array.from({length:HEATMAX},(_,i)=>`<i class="${i<(S.heat||0)?'on':''}"></i>`).join('')}</span></div>
+  <div class="plabel"><span>Patch preview · clip ${ceilNow()}/step</span><span class="heat ${(S.heat||0)>=7?'hot':''}" aria-label="Heat ${S.heat||0} of 10">HEAT&nbsp;${Array.from({length:HEATMAX},(_,i)=>`<i class="${i<(S.heat||0)?'on':''}"></i>`).join('')}</span></div>
   <div class="preview ${LEN()>4?'long':''}">${steps.map((s,i)=>`<div class="step ${s.hit?'rzhit':''} ${S.mute===i&&bio()===5||S.jam&&S.jam.includes(i)?'muted':''} ${gates().includes(i)?'g':''} ${S.runStep===i?'on':''}" ${e&&e.key==='conductor'&&e.mark===i?'style="border-color:#ff3a3a;box-shadow:0 0 10px #ff3a3a"':''}><div class="sn"><span class="led"></span>${i+1}</div><div class="sd">${s.dmg}</div>${s.rz?`<div class="rz" style="color:${BANDCOL[s.rz.b]}">◆${NOTEL[s.rz.b]}×2${s.hit?' ✓':''}</div>`:''}${s.clip?`<div class="clip">CLIP ${s.clip}</div>`:''}</div>`).join('')}<div class="total">TOTAL<b>${total}</b></div></div>
   <button class="ghost uiaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" style="margin-top:8px;min-height:44px" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button>
   <div class="rackwrap" id="wrap"><div class="rack">${modHTML({uid:'seq',key:'seq'})}${S.rack.filter(m=>!CARDS[m.key].fx&&!CARDS[m.key].rail).map(modHTML).join('')}${slots.join('')}${modHTML({uid:'out',key:'out'})}</div><div class="fxlabel raillabel"><span>UTILITY RAIL</span><span>${railUsed()}/${RAIL_MAX} · no slot cost</span></div><div class="rack railrack">${S.rack.filter(m=>CARDS[m.key].rail).map(modHTML).join('')}${Array.from({length:Math.max(0,RAIL_MAX-railUsed())},()=>'<div class="mod empty">rail</div>').join('')}</div><div class="fxlabel"><span>FX RACK</span><span>${fxUsed()}/${S.fxSlots??2}</span></div><div class="rack fxrack">${S.rack.filter(m=>CARDS[m.key].fx).map(modHTML).join('')}${Array.from({length:Math.max(0,(S.fxSlots??2)-fxUsed())},()=>'<div class="mod empty">fx slot</div>').join('')}</div><svg class="cables" id="cab"></svg></div>
