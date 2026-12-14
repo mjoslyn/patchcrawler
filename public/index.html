@@ -2327,8 +2327,8 @@ const SONGS={
 const TRACKS={};
 function getTrack(n){if(n==='boss')n='f7';if(SONGS[n]){if(!TRACKS[n])TRACKS[n]=songTrack(SONGS[n]);return TRACKS[n]}if(!TRACKS[n])TRACKS[n]=n[0]==='f'?fightTrack(FLOORS[+n.slice(1)]):mapTrack(FLOORS[+n.slice(1)].root);return TRACKS[n]}
 const Music={cur:null,step:0,next:0,
-  set(name){if(name===this.cur)return;this.cur=name;this.step=0;if(AC)this.next=AC.currentTime+.08},
-  tick(){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4;if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+.25){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
+  set(name){if(name===this.cur)return;this.cur=name;this.step=0;if(AC)this.next=Math.max(this.next||0,AC.currentTime+.08)},
+  tick(ahead=.25){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4;if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+ahead){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
 };
 setInterval(()=>Music.tick(),60);
 const sfx=f=>{if(AC)f(master,AC.currentTime+.005)};
@@ -2648,6 +2648,8 @@ function rackIntents(it){
 const isFried=(m,p)=>(S.fried||[]).some(f=>f.m===m&&f.p===p);
 function patchScore(){const st=computeSteps();let rc=0,sc=0;st.forEach(x=>{const c=(has('strap')?Math.ceil(x.clip/2):x.clip)*(bio()===12?2:1)*(has('loop')?.5:1)*(S.tf&&S.tf.soft?.5:1)+(S.enemy&&S.enemy.key==='sentinel'&&x.dmg?2:0);rc+=c;sc+=x.dmg-(clipOK?0:c*3.5)+x.arm*.6});if((S.heat||0)+heatGain(st)>=HEATMAX)sc+=has('exchanger')?8:-12;const room=clipOK?Math.max(0,S.shield)+S.hp-1:Math.max(0,S.shield)+S.hp/5;if(rc>room)sc-=200+(rc-room)*20;return sc}
 function autoWire(silent){
+  // auto-wire can block the main thread for about a second on big racks: queue music past it so it never runs dry
+  if(typeof Music!=='undefined')Music.tick(2);
   if(S.phase!=='play')return;
   if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}
   if(!S.rack.length){toast('MOUNT SOME MODULES FIRST');return}
