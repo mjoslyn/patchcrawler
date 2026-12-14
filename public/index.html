@@ -41,7 +41,8 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 </head>
 <body>
 <style>
-#app{max-width:720px;margin:0 auto;padding:8px 8px 100px}
+#app{max-width:720px;margin:0 auto;padding:8px 8px calc(var(--hudh,72px) + 28px)}
+html{scroll-padding-bottom:calc(var(--hudh,72px) + 12px)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 6px;margin-bottom:6px}
 .top h1{font-family:Silkscreen;font-size:20px;margin:0;grid-row:1;grid-column:1;color:var(--red);text-shadow:2px 2px 0 #000;white-space:nowrap;overflow:hidden}
 .top .snd{grid-row:1;grid-column:2}
@@ -1580,7 +1581,7 @@ async function runPatch(){
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
   audio();S.phase='running';S.sel=null;duck(1);
   const vr=$('#view').getBoundingClientRect();
-  if(vr.top<0||vr.bottom>innerHeight-80){window.scrollTo({top:Math.max(0,scrollY+vr.top-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});render();await sleep(380)}
+  if(vr.top<0||vr.bottom>innerHeight-HUDH-12){window.scrollTo({top:Math.max(0,scrollY+vr.top-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});render();await sleep(380)}
   const steps=computeSteps();
   const sd=Math.max(.6,4/LEN());
   for(let s=0;s<LEN();s++){
@@ -1835,7 +1836,7 @@ function coach(){
   const fr=first&&first.getBoundingClientRect();
   const low=fr&&fr.top+fr.height/2>innerHeight*.5;
   el.style.top=low?'max(8px,env(safe-area-inset-top))':'auto';el.style.bottom=low?'auto':'86px';
-  if(coachShown!==S.tut){coachShown=S.tut;if(first&&(fr.top<0||fr.bottom>innerHeight-90)&&S.phase!=='map')first.scrollIntoView({block:'center',behavior:'smooth'})}
+  if(coachShown!==S.tut){coachShown=S.tut;if(first&&(fr.top<0||fr.bottom>innerHeight-HUDH-20)&&S.phase!=='map')first.scrollIntoView({block:'center',behavior:'smooth'})}
 }
 const SAVEK='patchcrawl-run-v1';
 function save(){try{localStorage.setItem(SAVEK,JSON.stringify({S:{...S,help:false,sel:null},idc}))}catch(e){}}
@@ -2558,6 +2559,12 @@ function seqHTML(){
   <div class="steps">${[...Array(LEN()).keys()].map(i=>`<div class="sstep"><button class="sgate ${g.includes(i)?'on':''} ${lock?'lock':''} ${S.tf&&S.tf.trig.includes(i)?'tmp':''}" data-act="sgate" data-i="${i}" aria-label="Step ${i+1} gate ${g.includes(i)?'on':'off'}">${i+1}${rzAt(i)?`<span class="rzd" style="color:${BANDCOL[rzAt(i).b]}">◆</span>`:''}</button><button class="snote" style="--nc:${BANDCOL[noteAt(i)]}" data-act="snote" data-i="${i}" aria-label="Step ${i+1} note ${noteAt(i)}">${NOTEL[noteAt(i)]}</button></div>`).join('')}</div>
   <div class="jacks" style="justify-content:flex-end">${jackHTML('seq','gate','out','gate')}${jackHTML('seq','note','out','pitch')}</div></div>`;
 }
+/* keep content clear of the fixed footer: measure it, and pin the desktop left column by its bottom when it is taller than the space above the footer */
+let HUDH=72;
+function fitLayout(){const h=document.querySelector('.hud');if(h){HUDH=Math.ceil(h.getBoundingClientRect().height);document.documentElement.style.setProperty('--hudh',HUDH+'px')}
+  const L=document.getElementById('lcol');if(L){if(WIDE.matches){const room=innerHeight-HUDH-16;L.style.top=Math.min(8,room-L.offsetHeight)+'px'}else L.style.top=''}}
+if(window.ResizeObserver){const ro=new ResizeObserver(fitLayout);addEventListener('load',()=>{const h=document.querySelector('.hud'),L=document.getElementById('lcol');if(h)ro.observe(h);if(L)ro.observe(L);fitLayout()})}
+addEventListener('resize',fitLayout);
 const WIDE=matchMedia('(min-width:1000px)');WIDE.addEventListener('change',()=>{if(typeof S!=='undefined'&&S)render()});
 let autoOn=1;try{const v=localStorage.getItem('patchcrawler-autowire-v3');if(v!==null)autoOn=+v}catch(e){}
 function setAuto(v,why){autoOn=v?1:0;try{localStorage.setItem('patchcrawler-autowire-v3',autoOn)}catch(e){}if(why)toast(why)}
@@ -2727,7 +2734,7 @@ function render(){
   S.fresh=null;
   $('#ov').innerHTML=overlay();
   tutCheck();
-  requestAnimationFrame(()=>{drawCables();coach();const n=document.querySelector('.node.can');if(n&&S.phase==='map')n.scrollIntoView({block:'center'})});
+  requestAnimationFrame(()=>{fitLayout();drawCables();coach();const n=document.querySelector('.node.can');if(n&&S.phase==='map')n.scrollIntoView({block:'center'})});
 }
 function overlay(){
   if(S.help)return HELP();
