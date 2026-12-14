@@ -273,7 +273,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .evtext{font-size:16px}
 .snd{width:auto;padding:0 10px;font-size:12px}
 .hudaw{display:none;width:auto;min-height:0;padding:0 12px;font-size:12px;line-height:1.2}
-@media(min-width:1000px){.hud .in{grid-template-columns:auto auto auto minmax(0,1fr) auto auto}.hudaw{display:block;order:-1}.uiaw{display:none}.awrow{justify-content:flex-end}.awrow .clipbtn{flex:0 0 auto;padding:0 18px}}
+@media(min-width:1000px){.hud .in{grid-template-columns:auto auto auto auto minmax(0,1fr) auto auto}.hudaw{display:block;order:-1}.awrow{display:none}}
 .float{position:fixed;z-index:30;font-family:VT323;font-size:34px;pointer-events:none;animation:fl .9s forwards;text-shadow:2px 2px 0 #000}
 @keyframes fl{to{transform:translateY(-46px);opacity:0}}
 .toast{pointer-events:none;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#000;border:1px solid #5a4d40;padding:8px 14px;font-size:14px;z-index:40;font-family:Silkscreen;white-space:nowrap}
@@ -321,6 +321,7 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
   <div class="cell"><b class="num" id="arm" style="color:var(--cv)">0</b><span>ARMOR</span></div>
   <canvas id="scope" width="120" height="40" aria-label="Oscilloscope"></canvas>
   <button class="ghost hudaw" id="aw2" data-act="autowire">AUTO-WIRE<br>ON</button>
+  <button class="ghost hudaw" id="clip2" data-act="clipmode">CLIPPING<br>AVOID</button>
   <div class="cell"><div class="pips" id="pips"></div><span>POWER</span></div>
   <button class="run" id="run" data-act="run">FIRE<br>PATCH</button>
 </div></div>
@@ -2775,6 +2776,7 @@ function render(){
   $('#arm').textContent=S.shield;
   $('#pips').innerHTML=Array.from({length:S.maxEnergy},(_,i)=>`<span class="pip ${i<S.energy?'on':''}"></span>`).join('');
   $('#run').disabled=$('#run2').disabled=S.phase!=='play';
+  {const c=$('#clip2');if(c){c.className=`ghost hudaw ${clipOK?'awon':''}`;c.innerHTML=`CLIPPING<br>${clipOK?'ALLOWED':'AVOID'}`;c.setAttribute('aria-pressed',clipOK?'true':'false');c.title='When allowed, auto-wire goes for damage and accepts clipping recoil, as long as it cannot knock you out.'}}
   {const b=$('#aw2');b.className=`ghost hudaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}`;b.innerHTML=`AUTO-WIRE<br>${autoOn?(S.autoPause?'PAUSED':'ON'):'OFF'}`;b.setAttribute('aria-pressed',autoOn?'true':'false');b.title=autoOn&&S.autoPause?'Tap to rewire':''}
   const slots=[];for(let i=used();i<S.slots;i++)slots.push('<div class="mod empty">empty</div>');
   let hint=S.rack.length?`Your rack carries through the whole run (${used()}/${S.slots} slots${railUsed()?`, ${railUsed()}/${RAIL_MAX} rail`:''}). Add, re-patch, or tap × to unmount.`:'Tap a card to mount it. Then tap an output jack and an input jack to patch.';
