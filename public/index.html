@@ -306,6 +306,11 @@ const CARDS={
   trig:{name:'Extra Trig',cost:1,type:'skill',note:1,color:'#ff5a4e',desc:'This turn, the Sequencer also fires on its first silent step.'},
   octave:{name:'Octave Up',cost:0,type:'skill',note:1,color:'#c58bff',desc:'This turn, every Sequencer note moves up one band (LOW→MID→HIGH).'},
   accentn:{name:'Accent Note',cost:1,type:'skill',note:1,color:'#f5b942',desc:'This turn, the first gated step deals double damage.'},
+  spark:{name:'Spark Gap',cost:1,type:'skill',color:'#ffd23a',desc:'Deal 6 damage to the front enemy now.',lore:'A blue arc jumps the gap. Something screams.'},
+  gain:{name:'Gain Stage',cost:1,type:'skill',color:'#ff9a3a',desc:'This turn, every gated step deals +3 dmg.',lore:'Turn it up before it reaches the cannon.'},
+  bypass:{name:'Bypass',cost:1,type:'skill',color:'#b8e04a',desc:'This turn, resisted bands take full damage and every voice deals +1 dmg.',lore:'Route around whatever it is soaking up.'},
+  cells:{name:'Fresh Cells',cost:0,type:'skill',color:'#7ee08a',desc:'Gain 1 power. +1 heat.',lore:'Still warm from the last Patcher.'},
+  coolant:{name:'Coolant',cost:1,type:'skill',color:'#8fe0ff',desc:'+4 Armor. Cool your rack by 3 heat.',lore:'Pour it in. Mind the hiss.'},
   sink:{name:'Heat Sink',cost:0,type:'skill',color:'#9fd7ff',desc:'Cool your rack by 4 heat.'},
   limiter:{name:'Limiter',cost:1,type:'skill',color:'#4fb3e8',desc:'+6 Armor. Clip ceiling +6 this turn.'},
   subdrop:{name:'Sub Drop',cost:1,type:'skill',color:'#2f7fd0',desc:'This turn, LOW voices deal +3 dmg.',lore:'The floor falls out. Everything shakes.'},
@@ -320,7 +325,7 @@ const CARDS={
   patchbay:{name:'Patch Bay',cost:0,type:'skill',color:'#b8bcc8',desc:'Draw 2 cards.'},
   hum:{name:'60Hz Hum',cost:null,type:'curse',color:'#ff5a4e',desc:'Unplayable. Lose 2 headroom if held at end of turn.'}
 };
-const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink'];
+const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant'];
 
 const RELICS={
   fan:{n:'Case Fan',a:'CF',c:'#4fb3e8',d:'Clip ceiling +4.'},
@@ -338,7 +343,7 @@ const RELICS={
   vactrol:{n:'Vactrol',a:'VC',c:'#ff8fc8',d:'LFO and Sample & Hold output +1 CV.'}
 };
 const has=k=>S&&S.relics&&S.relics.includes(k);
-const UNC=['swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
+const UNC=['bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
 const RARITY=k=>RARES.includes(k)?'rare':UNC.includes(k)?'unc':'com';
 function rollCards(n,elite){
   const ok=k=>!(isPurist()&&CARDS[k].fx)&&!locked(k);
@@ -348,6 +353,7 @@ function rollCards(n,elite){
   for(let i=0;i<n;i++){const x=Math.random(),t=elite&&i===0?'rare':x<.12?'rare':x<.42?'unc':'com';
     if(CP&&!(elite&&i===0)&&Math.random()<.4){const cp=CP.filter(k=>ok(k)&&!out.includes(k));if(cp.length){out.push(pickR(cp));continue}}
     const pool=(by[t].length?by[t]:by.com).filter(k=>!out.includes(k)&&!anti.includes(k));out.push(pickR(pool.length?pool:POOL))}
+  if(n>=3&&!out.some(k=>CARDS[k].type==='skill')){const sk=[...new Set([...POOL,...RARES])].filter(k=>ok(k)&&CARDS[k].type==='skill'&&!out.includes(k)&&!anti.includes(k));if(sk.length)out[n-1]=pickR(sk)}
   return out;
 }
 const RAIL_MAX=3;
@@ -1211,7 +1217,7 @@ function evalPort(m,p,s,memo){
   }
   memo[k]=r;return r;
 }
-const mult=b=>!S.enemy||b==='noise'?1:b===S.enemy.resist?.5:b===S.enemy.weak?1.5:1;
+const mult=b=>!S.enemy||b==='noise'?1:b===S.enemy.resist?(S.tf&&S.tf.bypass?1:.5):b===S.enemy.weak?1.5:1;
 const swarmCap=()=>10+(S.depth||0)*5;
 function passive(dmg,s){
   if(!dmg||!S.enemy)return dmg;
@@ -1250,6 +1256,7 @@ function computeSteps(){
     let base=Math.floor(ev.reduce((a,x)=>a+x,0));
     if(s===0&&vv.length&&has('preamp')&&G.f===PR)base+=5;
     if(S.tf&&S.tf.accent&&s===fg)base*=2;
+    if(S.tf&&S.tf.gain&&vv.length)base+=S.tf.gain;
     let dmg=passive(base,s);
     if(S.mute===s&&B===5)dmg=0;
     if(S.jam&&S.jam.includes(s))dmg=0;
@@ -1319,6 +1326,11 @@ function playCard(i){
     if(c.key==='feedback'){S.tf.fb=(S.tf.fb||0)+(c.up?.75:.5);S.heat=(S.heat||0)+1;shimmer()}
     if(c.key==='sink'){S.heat=Math.max(0,(S.heat||0)-(c.up?6:4));shimmer()}
     if(c.key==='accentn'){S.tf.accent=1;shimmer()}
+    if(c.key==='gain'){S.tf.gain=(S.tf.gain||0)+3;shimmer()}
+    if(c.key==='bypass'){S.tf.bypass=1;S.tf.swell=(S.tf.swell||0)+1;shimmer()}
+    if(c.key==='cells'){S.energy+=1;S.heat=(S.heat||0)+1;swish()}
+    if(c.key==='coolant'){S.shield+=4;S.heat=Math.max(0,(S.heat||0)-3);shimmer()}
+    if(c.key==='spark'){const f=primary();if(f&&f.hp>0){zap();hurtEnemy(6,f)}if(!alive().length){S.discard.push(...S.hand);S.hand=[];render();checkEnd();return}}
   }
   if(d.type==='module')clunk();
   render();autoMaybe(d.type==='module');
