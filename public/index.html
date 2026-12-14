@@ -341,6 +341,21 @@ const CARDS={
   quant:{name:'Quantizer',cost:0,type:'module',rail:1,color:'#4fb3e8',ins:[['in','cv']],outs:[['out','cv']],short:'even CV · rail',desc:'Rail: takes no rack slot. Rounds CV up to the next even number, minimum 2.'},
   reverb:{name:'Spring Reverb',cost:1,type:'module',fx:1,color:'#a8e0d0',ins:[['in','audio']],outs:[['out','audio']],short:'tail 30% ×2',desc:'Each voice also hits the next 2 steps at 30% dmg.'},
   super:{name:'Supersaw',cost:2,type:'module',color:'#ffd27a',band:'high',wave:'sawtooth',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'3 voices × 2',lore:"Seven voices once. The Core took four.",desc:'Three detuned voices of 2 HIGH dmg on each gated step. CV adds to every voice.'},
+  fm:{name:'FM VCO',cost:1,type:'module',color:'#ff9ad8',base:3,band:'mid',wave:'square',ins:[['gate','gate'],['cv','cv'],['pitch','pitch'],['mod','audio']],outs:[['out','audio']],short:'3 MID + ½ mod',lore:'Two signals fighting over one throat.',desc:'Deals 3 MID dmg on each gated step, plus half the dmg of whatever is patched into mod. CV adds dmg.'},
+  kick:{name:'Kick Drum',cost:1,type:'module',color:'#ff5a3a',base:5,band:'low',wave:'sine',ins:[['gate','gate']],outs:[['out','audio']],short:'5 LOW',lore:'You feel it in your teeth first.',desc:'Deals 5 LOW dmg on each gated step.'},
+  snare:{name:'Snare',cost:1,type:'module',color:'#e8e0d0',base:4,band:'noise',wave:'noise',ins:[['gate','gate']],outs:[['out','audio']],short:'4 NOISE',desc:'Deals 4 NOISE dmg on each gated step. Noise ignores weak and resist.'},
+  comb:{name:'Comb Filter',cost:1,type:'module',color:'#c58bff',ins:[['in','audio']],outs:[['out','audio']],short:'+2, HIGH +4',desc:'+2 dmg to every voice. HIGH voices get +2 more.'},
+  logic:{name:'Logic OR',cost:0,type:'module',rail:1,color:'#ff5a4e',ins:[['a','gate'],['b','gate']],outs:[['out','gate']],short:'a or b · rail',desc:'Rail: takes no rack slot. Sends a gate when either input has one.'},
+  boost:{name:'Clean Boost',cost:1,type:'module',fx:1,color:'#ffe08a',ins:[['in','audio']],outs:[['out','audio']],short:'dmg ×1.5',desc:'Every voice deals 50% more dmg.'},
+  sat:{name:'Tape Saturation',cost:1,type:'module',fx:1,color:'#d8603a',ins:[['in','audio']],outs:[['out','audio']],short:'+3 strongest',lore:'Hot on the reels. Warm on the way out.',desc:'The strongest voice on each step deals +3 dmg.'},
+  side:{name:'Sidechain',cost:1,type:'module',fx:1,color:'#8fe0ff',ins:[['in','audio']],outs:[['out','audio']],short:'+6 first hit',desc:'+6 dmg per voice on your first gated step, +1 on the rest.'},
+  phaser:{name:'Phaser',cost:1,type:'module',fx:1,color:'#b8e04a',ins:[['in','audio']],outs:[['out','audio']],short:'+1, more in chords',desc:'+1 dmg per voice, plus 1 more for every 2 voices on that step.'},
+  tune:{name:'Tune Up',cost:1,type:'skill',color:'#7ee08a',desc:'This turn, every voice switches to the enemy\'s weak band and deals +1 dmg.'},
+  overload:{name:'Overload',cost:2,type:'skill',color:'#ff3a18',desc:'This turn, all damage ×1.5. +2 heat.',lore:'Every needle in the red.'},
+  siphon:{name:'Siphon',cost:1,type:'skill',color:'#c03a5a',desc:'Deal 4 damage to the front enemy. Restore 4 headroom.'},
+  chain:{name:'Daisy Chain',cost:1,type:'skill',color:'#f5b942',desc:'This turn, each gated step deals +2 dmg for every earlier gated step.'},
+  recharge:{name:'Recharge',cost:1,type:'skill',color:'#7ee08a',desc:'Gain 2 power next turn.'},
+  reboot:{name:'Reboot',cost:1,type:'skill',color:'#9fd7ff',desc:'Clear fried jacks and jammed steps. +3 Armor.'},
   pulse:{name:'Pulse VCO',cost:1,type:'module',color:'#ff7ad0',base:2,band:'high',wave:'square',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'2 HIGH, builds',lore:'Each hit winds it tighter.',desc:'Deals 2 HIGH dmg on each gated step, +1 for every earlier gated step this turn. CV adds dmg.'},
   harm:{name:'Harmonizer',cost:1,type:'module',color:'#c58bff',ins:[['in','audio']],outs:[['out','audio']],short:'+50% one band up',desc:'Adds a copy of each voice one band higher (LOW→MID→HIGH) at 50% dmg.'},
   expand:{name:'Expander',cost:1,type:'module',color:'#7ee08a',ins:[['in','audio']],outs:[['out','audio']],short:'min 5, +1',lore:'Nothing leaves this box quiet.',desc:'Lifts every voice to at least 5 dmg, then adds 1.'},
@@ -384,7 +399,7 @@ const CARDS={
   patchbay:{name:'Patch Bay',cost:0,type:'skill',color:'#b8bcc8',desc:'Draw 2 cards.'},
   hum:{name:'60Hz Hum',cost:null,type:'curse',color:'#ff5a4e',desc:'Unplayable. Lose 2 headroom if held at end of turn.'}
 };
-const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube'];
+const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube','fm','kick','snare','comb','logic','boost','sat','side','phaser','tune','overload','siphon','chain','recharge','reboot'];
 
 const RELICS={
   fan:{n:'Case Fan',a:'CF',c:'#4fb3e8',d:'Clip ceiling +4.'},
@@ -402,7 +417,7 @@ const RELICS={
   vactrol:{n:'Vactrol',a:'VC',c:'#ff8fc8',d:'LFO and Sample & Hold output +1 CV.'}
 };
 const has=k=>S&&S.relics&&S.relics.includes(k);
-const UNC=['harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
+const UNC=['fm','comb','boost','side','overload','chain','harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
 const RARITY=k=>RARES.includes(k)?'rare':UNC.includes(k)?'unc':'com';
 function rollCards(n,elite){
   const ok=k=>!(isPurist()&&CARDS[k].fx)&&!locked(k);
@@ -1220,7 +1235,7 @@ function startFight(key,depth,extra){
   const d=BEST[key];S.depth=depth;
   const BAL=window.BAL||{hb:1.75,hd:.5,boss:.65,el:.85,ab:1.15,ad:.07,abo:1.22,ael:.8};
   const hp=Math.round(d.hp*BAL.hb*(1+depth*BAL.hd)*(d.boss?BAL.boss:d.elite?BAL.el:1)*(BIOMES[Math.min(15,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1));const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1))*(V()>=2?1.1:1);
-  S.turn=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;
+  S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;
   S.foes=keys.map((k,i)=>{const dd=BEST[k],h=Math.round(hp*(dd.hp/d.hp)*hpM);return{key:k,slot:i,pattern:dd.pattern,resist:dd.resist,weak:dd.weak,hp:h,maxHp:h,block:0,str:0,pi:Math.floor(Math.random()*dd.pattern.length*(i?1:0)),atkF:atM}});
   S.enemy=S.foes[0];
@@ -1232,7 +1247,7 @@ function startFight(key,depth,extra){
 }
 function startTurn(){
   S.turn=(S.turn||0)+1;S.autoPause=0;S.idle={};
-  S.energy=S.maxEnergy+(S.turn===1&&has('battery')?1:0)+(has('psu')?1:0);S.shield=S.turn===1&&has('capacitor')?8:0;S.ceil=S.ceilBase-(has('psu')?3:0)+(S.enemy?((S.depth||0)>=8?Math.min(15,S.depth):Math.floor((S.depth||0)/2)):0)+(has('fan')?4:0)-(S.foes&&alive().some(f=>f.key==='warden')?4:0)+(bio()===7?4:0)-(bio()===11?3:0)+(bio()===12?5:0);S.sel=null;
+  S.energy=S.maxEnergy+(S.turn===1&&has('battery')?1:0)+(has('psu')?1:0)+(S.nextE||0);S.nextE=0;S.shield=S.turn===1&&has('capacitor')?8:0;S.ceil=S.ceilBase-(has('psu')?3:0)+(S.enemy?((S.depth||0)>=8?Math.min(15,S.depth):Math.floor((S.depth||0)/2)):0)+(has('fan')?4:0)-(S.foes&&alive().some(f=>f.key==='warden')?4:0)+(bio()===7?4:0)-(bio()===11?3:0)+(bio()===12?5:0);S.sel=null;
   S.tf={trig:[],oct:0,accent:0};
   S.shorted=S.pendingShort||null;S.pendingShort=null;
   S.fried=S.pendFry||[];S.pendFry=null;S.cables=S.cables.filter(c=>!isFried(c.tm,c.tp));
@@ -1298,6 +1313,14 @@ function evalPort(m,p,s,memo){
     case'saw':case'square':case'sine':case'ghost':case'noise':case'wt':r=inp('gate')?[{key:m,dmg:d.base+up+(has('cracked')?2:0)+(inp('cv')||0)+(inp('gate')===2?1:0),band:inp('pitch')||(d.band==='cycle'?['low','mid','high','mid'][s%4]:d.band),wave:d.wave,fx:[]}]:[];break;
     case'lpf':case'hpf':{const cv=inp('cv')||0;r=map(inp('in'),v=>{v.band=mod.key==='lpf'?'low':'high';v.dmg+=cv+1;v.fx.push(mod.key);return v});break}
     case'drive':r=map(inp('in'),v=>{v.dmg*=2;v.fx.push('drive');return v});break;
+    case'fm':{if(!inp('gate')){r=[];break}const md=(inp('mod')||[]).reduce((a,v)=>a+v.dmg,0);r=[{key:m,dmg:3+up+(has('cracked')?2:0)+(inp('cv')||0)+(inp('gate')===2?1:0)+Math.floor(md/2),band:inp('pitch')||'mid',wave:'square',fx:md?['fm']:[]}];break}
+    case'kick':case'snare':r=inp('gate')?[{key:m,dmg:d.base+up+(has('cracked')?2:0)+(inp('gate')===2?1:0),band:d.band,wave:d.wave,fx:[]}]:[];break;
+    case'comb':r=map(inp('in'),v=>{v.dmg+=2+(v.band==='high'?2:0);v.fx.push('comb');return v});break;
+    case'logic':{const A=inp('a'),B=inp('b');r=A===2||B===2?2:!!(A||B);break}
+    case'boost':r=map(inp('in'),v=>{v.dmg*=1.5;v.fx.push('boost');return v});break;
+    case'sat':{const a=inp('in')||[];let bi=-1,bd=-1;a.forEach((v,i)=>{if(v.dmg>bd){bd=v.dmg;bi=i}});r=a.map((v,i)=>i===bi?{...v,fx:[...v.fx,'sat'],dmg:v.dmg+3}:v);break}
+    case'side':r=map(inp('in'),v=>{v.dmg+=s===gates()[0]?6:1;v.fx.push('side');return v});break;
+    case'phaser':{const a=inp('in')||[],b=1+Math.floor(a.length/2);r=map(a,v=>{v.dmg+=b;v.fx.push('phaser');return v});break}
     case'pulse':{if(!inp('gate')){r=[];break}let n=0;for(let q=0;q<s;q++)if(inp('gate',q))n++;r=[{key:m,dmg:2+n+up+(has('cracked')?2:0)+(inp('cv')||0)+(inp('gate')===2?1:0),band:inp('pitch')||'high',wave:'square',fx:[]}];break}
     case'harm':{const a=inp('in')||[],u={low:'mid',mid:'high',high:'high',noise:'noise'};r=a.concat(map(a,v=>{v.dmg*=.5;v.band=u[v.band];v.key+='h';v.fx.push('harm');return v}));break}
     case'expand':r=map(inp('in'),v=>{v.dmg=Math.max(5,v.dmg)+1;v.fx.push('expand');return v});break;
@@ -1339,7 +1362,7 @@ function computeSteps(){
     const groups=[];
     if(S.foes&&S.foes.length){const al=alive();voices.forEach(v=>{const f=(S.foes[v.tgt]&&S.foes[v.tgt].hp>0)?S.foes[v.tgt]:(al[0]||S.foes[0]);let g=groups.find(x=>x.f===f);if(!g){g={f,v:[]};groups.push(g)}g.v.push(v)})}
     else groups.push({f:S.enemy,v:voices});
-    const per=groups.map(G=>withFoe(G.f,()=>{const vv=G.v;
+    const per=groups.map(G=>withFoe(G.f,()=>{const vv=S.tf&&S.tf.tune?G.v.map(v=>({...v,band:S.enemy&&S.enemy.weak&&v.band!=='noise'?S.enemy.weak:v.band,dmg:v.dmg+1})):G.v;
     const rz=S.enemy&&S.enemy.reso?S.enemy.reso.find(z=>z.st===s):null;
     const mk=S.char==='monk';
     const B=bio();
@@ -1350,6 +1373,8 @@ function computeSteps(){
     if(s===0&&vv.length&&has('preamp')&&G.f===PR)base+=5;
     if(S.tf&&S.tf.accent&&s===fg)base*=2;
     if(S.tf&&S.tf.gain&&vv.length)base+=S.tf.gain;
+    if(S.tf&&S.tf.chain&&vv.length)base+=gates().filter(g=>g<s).length*S.tf.chain;
+    if(S.tf&&S.tf.ol&&vv.length)base=Math.floor(base*1.5);
     let dmg=passive(base,s);
     if(S.mute===s&&B===5)dmg=0;
     if(S.jam&&S.jam.includes(s))dmg=0;
@@ -1419,6 +1444,12 @@ function playCard(i){
     if(c.key==='feedback'){S.tf.fb=(S.tf.fb||0)+(c.up?.75:.5);S.heat=(S.heat||0)+1;shimmer()}
     if(c.key==='sink'){S.heat=Math.max(0,(S.heat||0)-(c.up?6:4));shimmer()}
     if(c.key==='accentn'){S.tf.accent=1;shimmer()}
+    if(c.key==='tune'){S.tf.tune=1;shimmer()}
+    if(c.key==='overload'){S.tf.ol=1;S.heat=(S.heat||0)+2;zap()}
+    if(c.key==='chain'){S.tf.chain=(S.tf.chain||0)+2;shimmer()}
+    if(c.key==='recharge'){S.nextE=(S.nextE||0)+2;swish()}
+    if(c.key==='reboot'){S.fried=[];S.jam=[];S.shield+=3;shimmer()}
+    if(c.key==='siphon'){S.hp=Math.min(S.maxHp,S.hp+4);const f=primary();if(f&&f.hp>0){zap();hurtEnemy(4,f)}if(!alive().length){S.discard.push(...S.hand);S.hand=[];render();checkEnd();return}}
     if(c.key==='gain'){S.tf.gain=(S.tf.gain||0)+3;shimmer()}
     if(c.key==='bypass'){S.tf.bypass=1;S.tf.swell=(S.tf.swell||0)+1;shimmer()}
     if(c.key==='cells'){S.energy+=1;S.heat=(S.heat||0)+1;swish()}
@@ -1648,7 +1679,7 @@ const CHARS={
 const isPurist=()=>S&&S.char==='purist';
 
 /* ---------- module upgrades ---------- */
-const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse'];
+const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse','fm','kick','snare'];
 function canUp(c){const d=CARDS[c.key];if(!d||c.up||d.type==='curse')return false;if(UPOSC.includes(c.key)||['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key))return true;return d.cost>0}
 const costOf=c=>{const d=CARDS[c.key];if(d.cost==null)return null;return c.up&&!UPOSC.includes(c.key)&&!['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key)?Math.max(0,d.cost-1):d.cost};
 function upNote(c){const k=c.key;if(UPOSC.includes(k))return'+1 dmg per voice.';if(k==='lfo'||k==='sh')return'+1 CV.';if(k==='limiter')return'+4 more armor.';if(k==='subdrop')return'+5 instead of +3.';if(k==='tapestop')return'+3 instead of +2.';if(k==='swell')return'+3 instead of +2.';if(k==='feedback')return'+75% instead of +50%.';if(k==='brickwall')return'+6 more armor.';if(k==='fuse'||k==='softclip')return'+3 more armor.';if(k==='surge')return'+2 more armor.';if(k==='trimpot')return'+2 armor, +2 headroom.';if(k==='patchbay')return'Draws 3.';if(k==='sink')return'Cools 6.';return'Costs 1 less.'}
