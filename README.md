@@ -14,7 +14,7 @@ Then open the address it prints. Opening `index.html` straight from disk also wo
 
 ## Deploy to Cloudflare
 
-The site deploys as a static-assets Worker named `patch-crawler` (the name comes from `package.json`).
+The site deploys as a static-assets Worker named `patchcrawler` (the name comes from `package.json`).
 
 ### From your computer
 
@@ -24,7 +24,7 @@ cf auth login
 cf deploy public
 ```
 
-`cf deploy` prints the live URL, which looks like `https://patch-crawler.<your-subdomain>.workers.dev`.
+The live site is https://patchcrawler.app (custom domain on the Worker).
 
 ### Automatically on every push
 

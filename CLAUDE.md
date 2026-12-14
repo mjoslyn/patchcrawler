@@ -6,7 +6,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 ## Deploy
 - Use the `cf` CLI (Cloudflare CLI 1.x), not Wrangler. Do not add a Wrangler config file.
 - Deploy: `cf deploy public`. Check first with `cf deploy public --dry-run`.
-- The Worker name comes from `package.json` (`patch-crawler`).
+- The Worker name comes from `package.json` (`patchcrawler`). Live at https://patchcrawler.app.
 - Pushing to `main` also deploys, through Cloudflare's Git integration. There is no GitHub Actions workflow.
 
 ## Code map (all inside the one script block in index.html)

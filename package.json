@@ -1,5 +1,5 @@
 {
-  "name": "patch-crawler",
+  "name": "patchcrawler",
   "private": true,
   "version": "1.0.0",
   "description": "A roguelike deckbuilder where every card is a modular synth module.",
