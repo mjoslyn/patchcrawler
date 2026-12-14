@@ -247,6 +247,8 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .opt:active{border-style:inset}
 .evtext{font-size:16px}
 .snd{width:auto;padding:0 10px;font-size:12px}
+.hudaw{display:none;width:auto;min-height:0;padding:0 12px;font-size:12px;line-height:1.2}
+@media(min-width:1000px){.hud .in{grid-template-columns:auto auto minmax(0,1fr) auto auto auto}.hudaw{display:block}.uiaw{display:none}}
 .float{position:fixed;z-index:30;font-family:VT323;font-size:34px;pointer-events:none;animation:fl .9s forwards;text-shadow:2px 2px 0 #000}
 @keyframes fl{to{transform:translateY(-46px);opacity:0}}
 .toast{pointer-events:none;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#000;border:1px solid #5a4d40;padding:8px 14px;font-size:14px;z-index:40;font-family:Silkscreen;white-space:nowrap}
@@ -255,6 +257,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
   <div class="cell"><b class="num" id="hp">50</b><span>HEADROOM</span></div>
   <div class="cell"><b class="num" id="arm" style="color:var(--cv)">0</b><span>ARMOR</span></div>
   <canvas id="scope" width="120" height="40" aria-label="Oscilloscope"></canvas>
+  <button class="ghost hudaw" id="aw2" data-act="autowire">AUTO-WIRE<br>ON</button>
   <div class="cell"><div class="pips" id="pips"></div><span>POWER</span></div>
   <button class="run" id="run" data-act="run">FIRE<br>PATCH</button>
 </div></div>
@@ -2401,6 +2404,7 @@ function render(){
   $('#arm').textContent=S.shield;
   $('#pips').innerHTML=Array.from({length:S.maxEnergy},(_,i)=>`<span class="pip ${i<S.energy?'on':''}"></span>`).join('');
   $('#run').disabled=$('#run2').disabled=S.phase!=='play';
+  {const b=$('#aw2');b.className=`ghost hudaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}`;b.innerHTML=`AUTO-WIRE<br>${autoOn?(S.autoPause?'PAUSED':'ON'):'OFF'}`;b.setAttribute('aria-pressed',autoOn?'true':'false');b.title=autoOn&&S.autoPause?'Tap to rewire':''}
   const slots=[];for(let i=used();i<S.slots;i++)slots.push('<div class="mod empty">empty</div>');
   let hint=S.rack.length?`Your rack carries through the whole run (${used()}/${S.slots} slots${railUsed()?`, ${railUsed()}/${RAIL_MAX} rail`:''}). Add, re-patch, or tap × to unmount.`:'Tap a card to mount it. Then tap an output jack and an input jack to patch.';
   if(S.sel)hint=`Now tap a glowing ${S.sel.t} ${S.sel.dir==='out'?'input':'output'} jack.`;
@@ -2410,7 +2414,7 @@ function render(){
   $('#ui').innerHTML=`
   <div class="plabel"><span>Patch preview · clip ${S.ceil}/step</span><span class="heat ${(S.heat||0)>=7?'hot':''}" aria-label="Heat ${S.heat||0} of 10">HEAT&nbsp;${Array.from({length:HEATMAX},(_,i)=>`<i class="${i<(S.heat||0)?'on':''}"></i>`).join('')}</span></div>
   <div class="preview ${LEN()>4?'long':''}">${steps.map((s,i)=>`<div class="step ${s.hit?'rzhit':''} ${S.mute===i&&bio()===5||S.jam&&S.jam.includes(i)?'muted':''} ${gates().includes(i)?'g':''} ${S.runStep===i?'on':''}" ${e&&e.key==='conductor'&&e.mark===i?'style="border-color:#ff3a3a;box-shadow:0 0 10px #ff3a3a"':''}><div class="sn"><span class="led"></span>${i+1}</div><div class="sd">${s.dmg}</div>${s.rz?`<div class="rz" style="color:${BANDCOL[s.rz.b]}">◆${NOTEL[s.rz.b]}×2${s.hit?' ✓':''}</div>`:''}${s.clip?`<div class="clip">CLIP ${s.clip}</div>`:''}</div>`).join('')}<div class="total">TOTAL<b>${total}</b></div></div>
-  <button class="ghost ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" style="margin-top:8px;min-height:44px" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button>
+  <button class="ghost uiaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" style="margin-top:8px;min-height:44px" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button>
   <div class="rackwrap" id="wrap"><div class="rack">${modHTML({uid:'seq',key:'seq'})}${S.rack.filter(m=>!CARDS[m.key].fx&&!CARDS[m.key].rail).map(modHTML).join('')}${slots.join('')}${modHTML({uid:'out',key:'out'})}</div><div class="fxlabel raillabel"><span>UTILITY RAIL</span><span>${railUsed()}/${RAIL_MAX} · no slot cost</span></div><div class="rack railrack">${S.rack.filter(m=>CARDS[m.key].rail).map(modHTML).join('')}${Array.from({length:Math.max(0,RAIL_MAX-railUsed())},()=>'<div class="mod empty">rail</div>').join('')}</div><div class="fxlabel"><span>FX RACK</span><span>${fxUsed()}/${S.fxSlots??2}</span></div><div class="rack fxrack">${S.rack.filter(m=>CARDS[m.key].fx).map(modHTML).join('')}${Array.from({length:Math.max(0,(S.fxSlots??2)-fxUsed())},()=>'<div class="mod empty">fx slot</div>').join('')}</div><svg class="cables" id="cab"></svg></div>
   <p class="hint">${hint}</p>`;
   S.fresh=null;
@@ -2514,7 +2518,7 @@ function act(ds){
   else if(a==='closehelp'){S.help=false;render()}
   else if(a==='node')enterNode(+b.dataset.r,+b.dataset.c);
   else if(a==='sgate')seqGate(+b.dataset.i);
-  else if(a==='autowire'){if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}if(autoOn&&S.autoPause){S.autoPause=0;if(S.phase==='play')autoWire();else render();return}setAuto(!autoOn);if(autoOn){if(S.phase==='play')autoWire()}else{tick();render()}}
+  else if(a==='autowire'){if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}if(autoOn&&S.autoPause){S.autoPause=0;if(S.phase==='play')autoWire();else render();return}setAuto(!autoOn);if(autoOn){if(S.phase==='play')autoWire();if(S.phase!=='play'||!S.rack.length)render()}else{tick();render()}}
   else if(a==='snote')seqNote(+b.dataset.i);
   else if(a==='newrun'){clearSave();startNew()}
   else if(a==='tutnext'){S.tut++;if(S.tut>=TUT.length)endTut();render()}
