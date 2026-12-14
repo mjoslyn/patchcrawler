@@ -1349,7 +1349,7 @@ function evalPort(m,p,s,memo){
     case'tube':r=map(inp('in'),v=>{v.dmg+=2+(v.band==='low'?2:0);v.fx.push('tube');return v});break;
     case'fold':r=map(inp('in'),v=>{v.dmg+=4;v.fx.push('fold');return v});break;
     case'delay':{const now=inp('in')||[],prev=s>0?(inp('in',s-1)||[]):[];r=now.concat(map(prev,v=>{v.dmg*=(bio()===9?1:.5)*(has('bbd')?1.5:1);v.echo=1;v.key+='d';return v}));break}
-    case'mixer':r=map((inp('a')||[]).concat(inp('b')||[],inp('c')||[]),v=>{v.dmg+=1;return v});break;
+    case'mixer':r=map((inp('a')||[]).concat(inp('b')||[],inp('c')||[],inp('d')||[]),v=>{v.dmg+=1;return v});break;
   }
   memo[k]=r;return r;
 }
@@ -1701,9 +1701,10 @@ const isPurist=()=>S&&S.char==='purist';
 
 /* ---------- module upgrades ---------- */
 const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse','fm','kick','snare','drone','chord','hat','acid','string'];
-function canUp(c){const d=CARDS[c.key];if(!d||c.up||d.type==='curse')return false;if(UPOSC.includes(c.key)||['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key))return true;return d.cost>0}
+const insOf=m=>{const d=CARDS[m.key];return m.key==='mixer'&&m.card&&m.card.up?[...d.ins,['d','audio']]:d.ins};
+function canUp(c){const d=CARDS[c.key];if(!d||c.up||d.type==='curse')return false;if(UPOSC.includes(c.key)||['mixer','lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key))return true;return d.cost>0}
 const costOf=c=>{const d=CARDS[c.key];if(d.cost==null)return null;return c.up&&!UPOSC.includes(c.key)&&!['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key)?Math.max(0,d.cost-1):d.cost};
-function upNote(c){const k=c.key;if(UPOSC.includes(k))return'+1 dmg per voice.';if(k==='lfo'||k==='sh')return'+1 CV.';if(k==='limiter')return'+4 more armor.';if(k==='subdrop')return'+5 instead of +3.';if(k==='tapestop')return'+3 instead of +2.';if(k==='swell')return'+3 instead of +2.';if(k==='feedback')return'+75% instead of +50%.';if(k==='brickwall')return'+6 more armor.';if(k==='fuse'||k==='softclip')return'+3 more armor.';if(k==='surge')return'+2 more armor.';if(k==='trimpot')return'+2 armor, +2 headroom.';if(k==='patchbay')return'Draws 3.';if(k==='sink')return'Cools 6.';return'Costs 1 less.'}
+function upNote(c){const k=c.key;if(k==='mixer')return'Gets a 4th input.';if(UPOSC.includes(k))return'+1 dmg per voice.';if(k==='lfo'||k==='sh')return'+1 CV.';if(k==='limiter')return'+4 more armor.';if(k==='subdrop')return'+5 instead of +3.';if(k==='tapestop')return'+3 instead of +2.';if(k==='swell')return'+3 instead of +2.';if(k==='feedback')return'+75% instead of +50%.';if(k==='brickwall')return'+6 more armor.';if(k==='fuse'||k==='softclip')return'+3 more armor.';if(k==='surge')return'+2 more armor.';if(k==='trimpot')return'+2 armor, +2 headroom.';if(k==='patchbay')return'Draws 3.';if(k==='sink')return'Cools 6.';return'Costs 1 less.'}
 function upgradeCard(i){const c=S.deck[i];if(!c||!canUp(c))return;c.up=1;const m=S.rack.find(x=>x.card.id===c.id);if(m)m.card.up=1;fanfare();toast(CARDS[c.key].name.toUpperCase()+'+ SOLDERED')}
 
 /* ---------- guided first run ---------- */
@@ -2476,7 +2477,7 @@ function autoWire(silent){
   if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}
   if(!S.rack.length){toast('MOUNT SOME MODULES FIRST');return}
   const lockG=!!(S.enemy&&S.enemy.gates),L=LEN(),all=mods(),ins=[];
-  all.forEach(m=>CARDS[m.key].ins.forEach(([p,t])=>{if(isFried(m.uid,p))return;const outs=[];all.forEach(o=>{if(o.uid!==m.uid)CARDS[o.key].outs.forEach(([op,ot])=>{if(ot===t)outs.push([o.uid,op])})});if(outs.length)ins.push({m:m.uid,p,t,outs})}));
+  all.forEach(m=>insOf(m).forEach(([p,t])=>{if(isFried(m.uid,p))return;const outs=[];all.forEach(o=>{if(o.uid!==m.uid)CARDS[o.key].outs.forEach(([op,ot])=>{if(ot===t)outs.push([o.uid,op])})});if(outs.length)ins.push({m:m.uid,p,t,outs})}));
   if(!ins.length){if(!silent)toast('NOTHING TO PATCH YET');return}
   const save={c:S.cables,g:S.seq.gates,n:S.seq.notes.slice()};
   const build=a=>a.map((k,i)=>k<0?null:{fm:ins[i].outs[k][0],fp:ins[i].outs[k][1],tm:ins[i].m,tp:ins[i].p,t:ins[i].t}).filter(Boolean);
@@ -2485,7 +2486,7 @@ function autoWire(silent){
   const fromCur=()=>({a:ins.map(x=>{const c=cableInto(x.m,x.p);return c?x.outs.findIndex(o=>o[0]===c.fm&&o[1]===c.fp):-1}),g:[...save.g],n:save.n.slice()});
   const greedy=()=>{const st={a:ins.map(()=>-1),g:[...save.g],n:save.n.slice()};const used=new Set();
     ins.forEach((x,i)=>{if(x.t==='gate'&&x.p==='gate')st.a[i]=x.outs.findIndex(o=>o[0]==='seq'&&o[1]==='gate');if(x.t==='pitch')st.a[i]=x.outs.findIndex(o=>o[0]==='seq');if(x.t==='cv'&&x.outs.length)st.a[i]=0});
-    ins.forEach((x,i)=>{if(x.m==='out'){const k=x.outs.findIndex(o=>!used.has(o[0])&&!CARDS[modBy(o[0]).key].ins.some(q=>q[1]==='audio'));if(k>=0){st.a[i]=k;used.add(x.outs[k][0])}}});
+    ins.forEach((x,i)=>{if(x.m==='out'){const k=x.outs.findIndex(o=>!used.has(o[0])&&!insOf(modBy(o[0])).some(q=>q[1]==='audio'));if(k>=0){st.a[i]=k;used.add(x.outs[k][0])}}});
     if(!lockG){const g=[];for(let i=0;i<L&&g.length<S.seq.max;i+=Math.max(1,Math.floor(L/S.seq.max)))g.push(i);st.g=g}
     const w=S.enemy&&S.enemy.weak;for(let i=0;i<L;i++){const z=S.enemy&&S.enemy.reso&&S.enemy.reso.find(q=>q.st===i);st.n[i]=z?z.b:(w||st.n[i])}
     return st};
@@ -2561,7 +2562,7 @@ function seqNote(i){
 function modHTML(m){
   if(m.key==='seq')return seqHTML();
   const d=CARDS[m.key],own=m.uid!=='seq'&&m.uid!=='out';
-  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':''}" style="--c:${d.color}">${S.enemy&&((d.ins.length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}">×</button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${d.short||''}</div><div class="jacks">${d.ins.map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
+  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}">×</button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&m.card&&m.card.up?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
 }
 function cardHTML(c,i,act){
   const d=CARDS[c.key],afford=d.type!=='curse'&&costOf(c)<=S.energy;
