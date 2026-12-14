@@ -5,6 +5,7 @@
   "description": "A roguelike deckbuilder where every card is a modular synth module.",
   "scripts": {
     "dev": "npx serve public",
-    "deploy": "cf deploy public"
+    "build": "node scripts/build.mjs",
+    "deploy": "node scripts/build.mjs && cf deploy --prebuilt"
   }
 }

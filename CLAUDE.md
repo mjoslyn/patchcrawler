@@ -5,9 +5,11 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 
 ## Deploy
 - Use the `cf` CLI (Cloudflare CLI 1.x), not Wrangler. Do not add a Wrangler config file.
-- Deploy: `cf deploy public`. Check first with `cf deploy public --dry-run`.
+- The site is static files in `public/` plus a small Worker in `worker/index.js` that serves the daily leaderboard under `/api/` from the D1 database `patchcrawler` (schema in `migrations/`, apply with `cf d1 migrations apply <id>`).
+- Build and deploy: `npm run deploy` (runs `node scripts/build.mjs`, which writes Build Output to `.cloudflare/output/v1`, then `cf deploy --prebuilt`). Check first with `node scripts/build.mjs && cf deploy --prebuilt --dry-run`.
 - The Worker name comes from `package.json` (`patchcrawler`). Live at https://patchcrawler.app.
-- Pushing to `main` also deploys, through Cloudflare's Git integration. There is no GitHub Actions workflow.
+- Pushing to `main` also deploys, through Cloudflare's Git integration (deploy command: `node scripts/build.mjs && npx cf@latest deploy --prebuilt`). There is no GitHub Actions workflow.
+- The service worker (`public/sw.js`) must never cache `/api/`. Bump its cache name when its behavior changes.
 
 ## Code map (all inside the one script block in index.html)
 - `CARDS`: every card. Modules have `ins`/`outs` jacks; skills have `type:'skill'`. `POOL`, `UNC` and `RARES` control reward rarity.
