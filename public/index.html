@@ -211,6 +211,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .heat i.on{background:linear-gradient(#ffcc33,#ff3a1a)}
 .heat.hot i.on{animation:hot .5s infinite}
 @keyframes hot{50%{opacity:.5}}
+.awrow{display:flex;gap:8px;margin-top:8px}.awrow button{min-height:44px;width:auto;margin:0}.awrow .uiaw{flex:1 1 60%;min-width:0}.awrow .clipbtn{flex:1 1 40%;padding:0 10px}
 .board{list-style:none;padding:0;margin:8px 0;text-align:left}.board li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #2a221d;min-height:44px}.board li b{width:22px;color:var(--mute)}.board li span{flex:1}.board li small{display:block;color:var(--mute);font-size:12px}.board li em{font-style:normal;font-weight:700;color:#ffd27a}.board li.me{background:#2a1a10;outline:1px solid #ff5a3a}
 .daily small{display:block;font-size:12px;opacity:.8;margin-top:3px;text-transform:none;letter-spacing:0;font-family:inherit}
 .mod.short.lockd::after{content:"LOCKED"}
@@ -269,7 +270,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .evtext{font-size:16px}
 .snd{width:auto;padding:0 10px;font-size:12px}
 .hudaw{display:none;width:auto;min-height:0;padding:0 12px;font-size:12px;line-height:1.2}
-@media(min-width:1000px){.hud .in{grid-template-columns:auto auto auto minmax(0,1fr) auto auto}.hudaw{display:block;order:-1}.uiaw{display:none}}
+@media(min-width:1000px){.hud .in{grid-template-columns:auto auto auto minmax(0,1fr) auto auto}.hudaw{display:block;order:-1}.uiaw{display:none}.awrow{justify-content:flex-end}.awrow .clipbtn{flex:0 0 auto;padding:0 18px}}
 .float{position:fixed;z-index:30;font-family:VT323;font-size:34px;pointer-events:none;animation:fl .9s forwards;text-shadow:2px 2px 0 #000}
 @keyframes fl{to{transform:translateY(-46px);opacity:0}}
 .toast{pointer-events:none;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#000;border:1px solid #5a4d40;padding:8px 14px;font-size:14px;z-index:40;font-family:Silkscreen;white-space:nowrap}
@@ -2576,6 +2577,8 @@ function seqHTML(){
 }
 const WIDE=matchMedia('(min-width:1000px)');WIDE.addEventListener('change',()=>{if(typeof S!=='undefined'&&S)render()});
 let autoOn=1;try{const v=localStorage.getItem('patchcrawler-autowire-v3');if(v!==null)autoOn=+v}catch(e){}
+let clipOK=0;try{clipOK=+(localStorage.getItem('patchcrawler-awclip')||0)}catch(e){}
+function setClipOK(v){clipOK=v?1:0;try{localStorage.setItem('patchcrawler-awclip',clipOK)}catch(e){}}
 function setAuto(v,why){autoOn=v?1:0;try{localStorage.setItem('patchcrawler-autowire-v3',autoOn)}catch(e){}if(why)toast(why)}
 function autoMaybe(mounted){if(autoOn&&S&&S.phase==='play'&&S.tut==null&&S.rack.length){if(S.autoPause){if(mounted)toast('AUTO-WIRE IS PAUSED. TAP IT TO PATCH THIS IN.');return}autoWire(1)}}
 function heatUp(steps){
@@ -2597,7 +2600,7 @@ function rackIntents(it){
   if(msgs.length){zap();toast(msgs.join(' · '))}
 }
 const isFried=(m,p)=>(S.fried||[]).some(f=>f.m===m&&f.p===p);
-function patchScore(){const st=computeSteps();let rc=0,sc=0;st.forEach(x=>{const c=(has('strap')?Math.ceil(x.clip/2):x.clip)*(bio()===12?2:1)*(has('loop')?.5:1)*(S.tf&&S.tf.soft?.5:1)+(S.enemy&&S.enemy.key==='sentinel'&&x.dmg?2:0);rc+=c;sc+=x.dmg-c*3.5+x.arm*.6});if((S.heat||0)+heatGain(st)>=HEATMAX)sc+=has('exchanger')?8:-12;const room=Math.max(0,S.shield)+S.hp/5;if(rc>room)sc-=200+(rc-room)*20;return sc}
+function patchScore(){const st=computeSteps();let rc=0,sc=0;st.forEach(x=>{const c=(has('strap')?Math.ceil(x.clip/2):x.clip)*(bio()===12?2:1)*(has('loop')?.5:1)*(S.tf&&S.tf.soft?.5:1)+(S.enemy&&S.enemy.key==='sentinel'&&x.dmg?2:0);rc+=c;sc+=x.dmg-(clipOK?0:c*3.5)+x.arm*.6});if((S.heat||0)+heatGain(st)>=HEATMAX)sc+=has('exchanger')?8:-12;const room=clipOK?Math.max(0,S.shield)+S.hp-1:Math.max(0,S.shield)+S.hp/5;if(rc>room)sc-=200+(rc-room)*20;return sc}
 function autoWire(silent){
   if(S.phase!=='play')return;
   if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}
@@ -2737,7 +2740,7 @@ function render(){
   $('#ui').innerHTML=(wideV?handH:'')+`
   <div class="plabel"><span>Patch preview · clip ${ceilNow()}/step</span><span class="heat ${(S.heat||0)>=7?'hot':''}" aria-label="Heat ${S.heat||0} of 10">HEAT&nbsp;${Array.from({length:HEATMAX},(_,i)=>`<i class="${i<(S.heat||0)?'on':''}"></i>`).join('')}</span></div>
   <div class="preview ${LEN()>4?'long':''}">${steps.map((s,i)=>`<div class="step ${s.hit?'rzhit':''} ${S.mute===i&&bio()===5||S.jam&&S.jam.includes(i)?'muted':''} ${gates().includes(i)?'g':''} ${S.runStep===i?'on':''}" ${e&&e.key==='conductor'&&e.mark===i?'style="border-color:#ff3a3a;box-shadow:0 0 10px #ff3a3a"':''}><div class="sn"><span class="led"></span>${i+1}</div><div class="sd">${s.dmg}</div>${s.rz?`<div class="rz" style="color:${BANDCOL[s.rz.b]}">◆${NOTEL[s.rz.b]}×2${s.hit?' ✓':''}</div>`:''}${s.clip?`<div class="clip">CLIP ${s.clip}</div>`:''}</div>`).join('')}<div class="total">TOTAL<b>${total}</b></div></div>
-  <button class="ghost uiaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" style="margin-top:8px;min-height:44px" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button>
+  <div class="awrow"><button class="ghost uiaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button><button class="ghost clipbtn ${clipOK?'awon':''}" data-act="clipmode" aria-pressed="${clipOK?'true':'false'}" title="When on, auto-wire goes for damage and accepts clipping recoil, as long as it cannot knock you out.">CLIPPING: ${clipOK?'ALLOWED':'AVOID'}</button></div>
   <div class="rackwrap" id="wrap"><div class="rack">${modHTML({uid:'seq',key:'seq'})}${S.rack.filter(m=>!CARDS[m.key].fx&&!CARDS[m.key].rail).map(modHTML).join('')}${slots.join('')}${modHTML({uid:'out',key:'out'})}</div><div class="fxlabel raillabel"><span>UTILITY RAIL</span><span>${railUsed()}/${RAIL_MAX} · no slot cost</span></div><div class="rack railrack">${S.rack.filter(m=>CARDS[m.key].rail).map(modHTML).join('')}${Array.from({length:Math.max(0,RAIL_MAX-railUsed())},()=>'<div class="mod empty">rail</div>').join('')}</div><div class="fxlabel"><span>FX RACK</span><span>${fxUsed()}/${S.fxSlots??2}</span></div><div class="rack fxrack">${S.rack.filter(m=>CARDS[m.key].fx).map(modHTML).join('')}${Array.from({length:Math.max(0,(S.fxSlots??2)-fxUsed())},()=>'<div class="mod empty">fx slot</div>').join('')}</div><svg class="cables" id="cab"></svg></div>
   <p class="hint">${hint}</p>`;
   S.fresh=null;
@@ -2843,6 +2846,7 @@ function act(ds){
   else if(a==='closehelp'){S.help=false;render()}
   else if(a==='node')enterNode(+b.dataset.r,+b.dataset.c);
   else if(a==='sgate')seqGate(+b.dataset.i);
+  else if(a==='clipmode'){setClipOK(!clipOK);toast(clipOK?'AUTO-WIRE WILL ALLOW CLIPPING':'AUTO-WIRE WILL AVOID CLIPPING');if(autoOn&&S.phase==='play'&&!S.autoPause&&S.rack.length)autoWire();else render()}
   else if(a==='autowire'){if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}if(autoOn&&S.autoPause){S.autoPause=0;if(S.phase==='play')autoWire();else render();return}setAuto(!autoOn);if(autoOn){if(S.phase==='play')autoWire();if(S.phase!=='play'||!S.rack.length)render()}else{tick();render()}}
   else if(a==='snote')seqNote(+b.dataset.i);
   else if(a==='newrun'){clearSave();startNew()}
