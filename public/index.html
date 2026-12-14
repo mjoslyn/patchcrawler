@@ -1351,8 +1351,12 @@ function evalPort(m,p,s,memo){
     case'delay':{const now=inp('in')||[],prev=s>0?(inp('in',s-1)||[]):[];r=now.concat(map(prev,v=>{v.dmg*=(bio()===9?1:.5)*(has('bbd')?1.5:1);v.echo=1;v.key+='d';return v}));break}
     case'mixer':r=map((inp('a')||[]).concat(inp('b')||[],inp('c')||[],inp('d')||[]),v=>{v.dmg+=1;return v});break;
   }
+  if(Array.isArray(r)&&r.length>VCAP)r=capVoices(r,m);
   memo[k]=r;return r;
 }
+const VCAP=12;
+function capVoices(a,m){const o=a.slice().sort((x,y)=>y.dmg*(y.loud||1)-x.dmg*(x.loud||1)),keep=o.slice(0,VCAP-1),rest=o.slice(VCAP-1),t=rest[0];
+  keep.push({...t,fx:[...t.fx],key:m+'#rest',dmg:rest.reduce((x,v)=>x+v.dmg*(v.loud||1),0)/(t.loud||1)});return keep}
 const mult=b=>!S.enemy||b==='noise'?1:b===S.enemy.resist?(S.tf&&S.tf.bypass?1:.5):b===S.enemy.weak?1.5:1;
 const swarmCap=()=>10+(S.depth||0)*5;
 function passive(dmg,s){
@@ -2479,6 +2483,7 @@ function autoWire(silent){
   const lockG=!!(S.enemy&&S.enemy.gates),L=LEN(),all=mods(),ins=[];
   all.forEach(m=>insOf(m).forEach(([p,t])=>{if(isFried(m.uid,p))return;const outs=[];all.forEach(o=>{if(o.uid!==m.uid)CARDS[o.key].outs.forEach(([op,ot])=>{if(ot===t)outs.push([o.uid,op])})});if(outs.length)ins.push({m:m.uid,p,t,outs})}));
   if(!ins.length){if(!silent)toast('NOTHING TO PATCH YET');return}
+  const AW0=performance.now(),AWMAX=700;
   const save={c:S.cables,g:S.seq.gates,n:S.seq.notes.slice()};
   const build=a=>a.map((k,i)=>k<0?null:{fm:ins[i].outs[k][0],fp:ins[i].outs[k][1],tm:ins[i].m,tp:ins[i].p,t:ins[i].t}).filter(Boolean);
   const apply=st=>{S.cables=build(st.a);S.seq.gates=st.g;S.seq.notes=st.n};
@@ -2498,16 +2503,16 @@ function autoWire(silent){
   let best=null,bs=-1e9;
   [fromCur(),greedy(),greedy()].forEach((start,ri)=>{
     let cur=ri===2?mutate(mutate(start)):start,cs=score(cur);
-    for(let it=0;it<1800;it++){const T=4*(1-it/1800)+.05,nx=mutate(cur),ns=score(nx);if(ns>=cs||Math.random()<Math.exp((ns-cs)/T)){cur=nx;cs=ns}if(cs>bs){bs=cs;best={a:cur.a.slice(),g:cur.g.slice(),n:cur.n.slice()}}}
+    for(let it=0;it<1800;it++){if((it&63)===0&&performance.now()-AW0>AWMAX*(ri+1)/3)break;const T=4*(1-it/1800)+.05,nx=mutate(cur),ns=score(nx);if(ns>=cs||Math.random()<Math.exp((ns-cs)/T)){cur=nx;cs=ns}if(cs>bs){bs=cs;best={a:cur.a.slice(),g:cur.g.slice(),n:cur.n.slice()}}}
   });
   for(let i=0;i<best.a.length;i++){if(best.a[i]<0)continue;const k=best.a[i];best.a[i]=-1;if(score(best)<bs-1e-6)best.a[i]=k}
   /* second pass: force each idle module in (inputs fed, outputs spliced) and keep it if the patch scores better; otherwise note why */
   const meas=st=>{apply(st);const x=computeSteps();return{sc:patchScore(),dmg:x.reduce((a,q)=>a+q.dmg,0),rc:x.reduce((a,q)=>a+q.clip,0),hot:(S.heat||0)+heatGain(x)>=HEATMAX}};
   const idleOf=st=>{const used=new Set();st.a.forEach((k,i)=>{if(k>=0){used.add(ins[i].m);used.add(ins[i].outs[k][0])}});return S.rack.filter(m=>!used.has(m.uid))};
   S.idle={};
-  for(let pass=0;pass<4;pass++){
+  for(let pass=0;pass<4&&performance.now()-AW0<AWMAX*1.6;pass++){
     let improved=false;const base=meas(best);
-    for(const m of idleOf(best)){
+    for(const m of idleOf(best)){if(performance.now()-AW0>AWMAX*1.6)break;
       const mi=ins.map((x,i)=>x.m===m.uid?i:-1).filter(i=>i>=0);
       const fed={a:best.a.slice(),g:best.g.slice(),n:best.n.slice()};
       mi.forEach(i=>{let bk=-1,bd=-1e9;ins[i].outs.forEach((o,k)=>{if(o[0]===m.uid)return;const t={...fed,a:fed.a.slice()};t.a[i]=k;const v=meas(t);if(v.dmg>bd){bd=v.dmg;bk=k}});fed.a[i]=bk});
@@ -2622,7 +2627,7 @@ function overlay(){
   if(S.help)return HELP();
   if(S.phase==='choice')return `<div class="ov story"><div class="box"><p class="kick">END OF ACT I</p><h2>GO HOME, OR GO DOWN?</h2><p class="evtext">Your rack is warm. Your hands are shaking. Below, something enormous is turning over in its sleep.</p><button class="wide" data-act="actchoice" data-k="down">DESCEND INTO THE UNDERCORE</button><p style="font-size:13px;margin:4px 0 8px">Keep your rack and continue into Act II. The Undercore restores your headroom, adds 15 max headroom and a rack slot.</p><button class="ghost" data-act="actchoice" data-k="surface">RETURN TO THE SURFACE</button><p style="font-size:13px;margin:4px 0 0">End the run here as a win.</p></div></div>`;
   if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
-  if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small><br><small style="color:var(--mute)">${C.deck.map(x=>CARDS[x].name).join(', ')}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
+  if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
   if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
   if(S.phase==='title'){const sv=loadSave();return `<div class="ov"><div class="box title"><p style="margin:0">A MODULAR SYNTH DECKBUILDER</p><h1>PATCH CRAWLER</h1><p>Build a rack. Patch it. Descend.</p>${PROF.runs?`<p style="font-size:13px;margin:-8px 0 12px">${PROF.runs} run${PROF.runs===1?'':'s'} · ${PROF.wins} win${PROF.wins===1?'':'s'} · best floor ${PROF.best}${PROF.maxVolt?` · Voltage ${PROF.maxVolt} unlocked`:''}<br><span class="scrap">Signal ${PROF.signal}</span>${nextUnlock()?` · next unlock: ${CARDS[nextUnlock().k].name} at ${nextUnlock().at}`:' · all modules unlocked'}</p>`:''}${sv?`<button class="wide" data-act="continue">CONTINUE · FLOOR ${(sv.S.act===2?8:0)+(sv.S.at?sv.S.at.r+1:0)+1}</button>`:''}<button class="${sv?'ghost':'wide'}" style="margin-top:8px" data-act="newrun">NEW RUN</button><button class="ghost" style="margin-top:8px" data-act="help">HOW TO PLAY</button><button class="ghost" style="margin-top:8px" data-act="replaytut">NEW RUN WITH GUIDE</button>${canInstall()?`<button class="ghost" style="margin-top:8px" data-act="install">INSTALL APP</button>`:''}</div></div>`}
   if(S.phase==='shop'){const sh=S.shop;return `<div class="ov"><div class="box"><h2>MODULE MERCHANT</h2><p class="evtext">"I used to work for the Hush. Now I sell their loot back to Patchers. Call it penance. Everything works. Mostly." You have <b class="scrap">${S.scrap} volts</b> to spend.</p>
