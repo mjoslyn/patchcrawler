@@ -326,6 +326,12 @@ const CARDS={
   quant:{name:'Quantizer',cost:0,type:'module',rail:1,color:'#4fb3e8',ins:[['in','cv']],outs:[['out','cv']],short:'even CV · rail',desc:'Rail: takes no rack slot. Rounds CV up to the next even number, minimum 2.'},
   reverb:{name:'Spring Reverb',cost:1,type:'module',fx:1,color:'#a8e0d0',ins:[['in','audio']],outs:[['out','audio']],short:'tail 30% ×2',desc:'Each voice also hits the next 2 steps at 30% dmg.'},
   super:{name:'Supersaw',cost:2,type:'module',color:'#ffd27a',band:'high',wave:'sawtooth',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'3 voices × 2',lore:"Seven voices once. The Core took four.",desc:'Three detuned voices of 2 HIGH dmg on each gated step. CV adds to every voice.'},
+  pulse:{name:'Pulse VCO',cost:1,type:'module',color:'#ff7ad0',base:2,band:'high',wave:'square',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'2 HIGH, builds',lore:'Each hit winds it tighter.',desc:'Deals 2 HIGH dmg on each gated step, +1 for every earlier gated step this turn. CV adds dmg.'},
+  harm:{name:'Harmonizer',cost:1,type:'module',color:'#c58bff',ins:[['in','audio']],outs:[['out','audio']],short:'+50% one band up',desc:'Adds a copy of each voice one band higher (LOW→MID→HIGH) at 50% dmg.'},
+  expand:{name:'Expander',cost:1,type:'module',color:'#7ee08a',ins:[['in','audio']],outs:[['out','audio']],short:'min 5, +1',lore:'Nothing leaves this box quiet.',desc:'Lifts every voice to at least 5 dmg, then adds 1.'},
+  split:{name:'Mult',cost:0,type:'module',rail:1,color:'#8fd0ff',ins:[['in','audio']],outs:[['a','audio'],['b','audio']],short:'1 → 2 · rail',desc:'Rail: takes no rack slot. Splits one signal into two copies at 60% dmg each.'},
+  dc:{name:'DC Offset',cost:0,type:'module',rail:1,color:'#4fb3e8',ins:[],outs:[['cv','cv']],short:'CV 2 · rail',desc:'Rail: takes no rack slot. Sends a steady 2 CV on every step.'},
+  tube:{name:'Tube Warmth',cost:1,type:'module',fx:1,color:'#ffb060',ins:[['in','audio']],outs:[['out','audio']],short:'+2, LOW +4',lore:'Glass, glow and a little hum.',desc:'+2 dmg to every voice. LOW voices get +2 more.'},
   subosc:{name:'Sub Oscillator',cost:1,type:'module',color:'#4fb3e8',ins:[['in','audio']],outs:[['out','audio']],short:'+50% one band down',desc:'Adds a copy of each voice one band lower (HIGH→MID→LOW) at 50% dmg.'},
   bpf:{name:'Band-Pass',cost:1,type:'module',color:'#7ee08a',ins:[['in','audio'],['cv','cv']],outs:[['out','audio']],short:'→ MID',desc:'Shifts signal to MID with a resonant peak: +1 dmg per voice. CV adds more.'},
   vca:{name:'VCA',cost:1,type:'module',color:'#f5b942',ins:[['in','audio'],['cv','cv']],outs:[['out','audio']],short:'× (1 + CV/4)',desc:'Scales each voice by its CV: ×1 at 0, ×2 at 4.'},
@@ -363,7 +369,7 @@ const CARDS={
   patchbay:{name:'Patch Bay',cost:0,type:'skill',color:'#b8bcc8',desc:'Draw 2 cards.'},
   hum:{name:'60Hz Hum',cost:null,type:'curse',color:'#ff5a4e',desc:'Unplayable. Lose 2 headroom if held at end of turn.'}
 };
-const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant'];
+const POOL=['saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube'];
 
 const RELICS={
   fan:{n:'Case Fan',a:'CF',c:'#4fb3e8',d:'Clip ceiling +4.'},
@@ -381,13 +387,13 @@ const RELICS={
   vactrol:{n:'Vactrol',a:'VC',c:'#ff8fc8',d:'LFO and Sample & Hold output +1 CV.'}
 };
 const has=k=>S&&S.relics&&S.relics.includes(k);
-const UNC=['bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
+const UNC=['harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant'];
 const RARITY=k=>RARES.includes(k)?'rare':UNC.includes(k)?'unc':'com';
 function rollCards(n,elite){
   const ok=k=>!(isPurist()&&CARDS[k].fx)&&!locked(k);
   const by={com:POOL.filter(k=>ok(k)&&RARITY(k)==='com'),unc:[...POOL,...RARES].filter(k=>ok(k)&&RARITY(k)==='unc'),rare:RARES.filter(ok)};
   const out=[];
-  const CP={monk:['subdrop','tapestop','swell','feedback','sine','subosc','lpf','slew','vca','drive','delay']}[S.char],anti={monk:['octave','hpf','fshift']}[S.char]||[];
+  const CP={monk:['subdrop','tapestop','swell','feedback','sine','subosc','lpf','slew','vca','drive','delay','tube']}[S.char],anti={monk:['octave','hpf','fshift']}[S.char]||[];
   for(let i=0;i<n;i++){const x=Math.random(),t=elite&&i===0?'rare':x<.12?'rare':x<.42?'unc':'com';
     if(CP&&!(elite&&i===0)&&Math.random()<.4){const cp=CP.filter(k=>ok(k)&&!out.includes(k));if(cp.length){out.push(pickR(cp));continue}}
     const pool=(by[t].length?by[t]:by.com).filter(k=>!out.includes(k)&&!anti.includes(k));out.push(pickR(pool.length?pool:POOL))}
@@ -1271,6 +1277,12 @@ function evalPort(m,p,s,memo){
     case'saw':case'square':case'sine':case'ghost':case'noise':case'wt':r=inp('gate')?[{key:m,dmg:d.base+up+(has('cracked')?2:0)+(inp('cv')||0)+(inp('gate')===2?1:0),band:inp('pitch')||(d.band==='cycle'?['low','mid','high','mid'][s%4]:d.band),wave:d.wave,fx:[]}]:[];break;
     case'lpf':case'hpf':{const cv=inp('cv')||0;r=map(inp('in'),v=>{v.band=mod.key==='lpf'?'low':'high';v.dmg+=cv+1;v.fx.push(mod.key);return v});break}
     case'drive':r=map(inp('in'),v=>{v.dmg*=2;v.fx.push('drive');return v});break;
+    case'pulse':{if(!inp('gate')){r=[];break}let n=0;for(let q=0;q<s;q++)if(inp('gate',q))n++;r=[{key:m,dmg:2+n+up+(has('cracked')?2:0)+(inp('cv')||0)+(inp('gate')===2?1:0),band:inp('pitch')||'high',wave:'square',fx:[]}];break}
+    case'harm':{const a=inp('in')||[],u={low:'mid',mid:'high',high:'high',noise:'noise'};r=a.concat(map(a,v=>{v.dmg*=.5;v.band=u[v.band];v.key+='h';v.fx.push('harm');return v}));break}
+    case'expand':r=map(inp('in'),v=>{v.dmg=Math.max(5,v.dmg)+1;v.fx.push('expand');return v});break;
+    case'split':r=map(inp('in'),v=>{v.dmg*=.6;v.key+='m'+p;return v});break;
+    case'dc':r=2+up;break;
+    case'tube':r=map(inp('in'),v=>{v.dmg+=2+(v.band==='low'?2:0);v.fx.push('tube');return v});break;
     case'fold':r=map(inp('in'),v=>{v.dmg+=4;v.fx.push('fold');return v});break;
     case'delay':{const now=inp('in')||[],prev=s>0?(inp('in',s-1)||[]):[];r=now.concat(map(prev,v=>{v.dmg*=(bio()===9?1:.5)*(has('bbd')?1.5:1);v.echo=1;v.key+='d';return v}));break}
     case'mixer':r=map((inp('a')||[]).concat(inp('b')||[],inp('c')||[]),v=>{v.dmg+=1;return v});break;
@@ -1615,7 +1627,7 @@ const CHARS={
 const isPurist=()=>S&&S.char==='purist';
 
 /* ---------- module upgrades ---------- */
-const UPOSC=['saw','square','sine','ghost','wt','noise','super'];
+const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse'];
 function canUp(c){const d=CARDS[c.key];if(!d||c.up||d.type==='curse')return false;if(UPOSC.includes(c.key)||['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key))return true;return d.cost>0}
 const costOf=c=>{const d=CARDS[c.key];if(d.cost==null)return null;return c.up&&!UPOSC.includes(c.key)&&!['lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key)?Math.max(0,d.cost-1):d.cost};
 function upNote(c){const k=c.key;if(UPOSC.includes(k))return'+1 dmg per voice.';if(k==='lfo'||k==='sh')return'+1 CV.';if(k==='limiter')return'+4 more armor.';if(k==='subdrop')return'+5 instead of +3.';if(k==='tapestop')return'+3 instead of +2.';if(k==='swell')return'+3 instead of +2.';if(k==='feedback')return'+75% instead of +50%.';if(k==='brickwall')return'+6 more armor.';if(k==='fuse'||k==='softclip')return'+3 more armor.';if(k==='surge')return'+2 more armor.';if(k==='trimpot')return'+2 armor, +2 headroom.';if(k==='patchbay')return'Draws 3.';if(k==='sink')return'Cools 6.';return'Costs 1 less.'}
