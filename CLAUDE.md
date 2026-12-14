@@ -1,0 +1,31 @@
+# Patch Crawler: notes for Claude Code
+
+## What this is
+A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScript. There is no bundler, framework or dependency. Keep it that way unless asked.
+
+## Deploy
+- Use the `cf` CLI (Cloudflare CLI 1.x), not Wrangler. Do not add a Wrangler config file.
+- Deploy: `cf deploy public`. Check first with `cf deploy public --dry-run`.
+- The Worker name comes from `package.json` (`patch-crawler`).
+- Pushing to `main` also deploys through `.github/workflows/deploy.yml`.
+
+## Code map (all inside the one script block in index.html)
+- `CARDS`: every card. Modules have `ins`/`outs` jacks; skills have `type:'skill'`. `POOL`, `UNC` and `RARES` control reward rarity.
+- `BEST`: every enemy (stats, weak/resist bands, rule text, sprite `draw`). `REDRAW` overrides sprites with the detailed versions.
+- `computeSteps()`: turns the rack, cables and sequencer into per-step damage. `patchScore()` rates a patch.
+- `autoWire()`: simulated-annealing patch optimizer, plus a pass that tries to use idle modules and records why in `S.idle`.
+- `playCard()`, `startTurn()`, `checkEnd()`: core turn flow. `openShop()`: the merchant.
+- `CHARS`: playable characters and starting decks. `rollCards()` weights rewards per character.
+- Audio: Web Audio only. `FLOORS` are per-floor fight tracks, `SONGS` are the title, shop, rest, event, elite and boss themes, and `songTrack()` plays them.
+- `S` is the whole run state. Saves go to localStorage (`SAVEK`); the profile and unlocks to `PROF`.
+
+## Rules the owner set
+- Enemy names must not be musical terms, but enemy rules may use them.
+- No patch presets.
+- Auto-wire defaults to on. Hand patching pauses it for the current turn only.
+- Every card should help against most enemies; avoid cards that can end up doing nothing.
+- Keep it playable on iPhone: tap targets of 44px or more, no text-selection on taps, and audio unlocked on the first touch.
+- User-facing text: plain and short, no em dashes.
+
+## Checking changes
+Open the page and play a fight; watch the console for errors. A headless browser (Playwright) works well for smoke tests: start a new run, mount cards, fire a patch, and visit the shop.
