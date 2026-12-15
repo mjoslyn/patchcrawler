@@ -66,10 +66,9 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .mint{font-family:Silkscreen;font-size:9px;color:#ffb3ad;line-height:1.2}
 .spanel{width:100%;background:#16110e;border:1px solid #3a322b;padding:8px 10px}
 .sph{font-family:Silkscreen;font-size:11px;color:var(--audio);margin-bottom:6px}
-.sline{font-size:14px;line-height:1.35;padding:2px 0}.sline b.g{color:var(--good)}.sline b.r{color:#ff8a7a}.sline b.y{color:#ffd28a}
+.sgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;align-items:baseline}.sgrid+.sgrid{margin-top:6px}.sgrid .sv b.g{color:var(--good)}.sgrid .sv b.r{color:#ff8a7a}.sgrid .sv b.y{color:#ffd28a}.sgrid .sl.hot2{color:#ff8a7a}
 .sl{font-family:Silkscreen;font-size:10px;color:var(--mute);white-space:nowrap}
 .sv{font-size:14px;line-height:1.35}
-.sv.svw{grid-column:2/-1}
 .chip{display:inline-block;border:1px solid var(--b);color:var(--b);background:color-mix(in srgb,var(--b) 14%,transparent);font-family:Silkscreen;font-size:10px;padding:1px 5px;vertical-align:1px}
 .mx{font-family:VT323;font-size:18px}.mx.g{color:var(--good)}.mx.r{color:#ff8a7a}.mx.y{color:#ffd28a}
 .nil{color:#5a544c;font-size:12px}
@@ -1319,7 +1318,7 @@ function startFight(key,depth,extra){
 }
 function startTurn(){
   S.turn=(S.turn||0)+1;S.autoPause=0;S.idle={};
-  S.energy=S.maxEnergy+(S.turn===1&&has('battery')?1:0)+(has('psu')?1:0)+(S.nextE||0);S.nextE=0;S.shield=S.turn===1&&has('capacitor')?8:0;S.ceil=S.ceilBase-(has('psu')?3:0)+(S.enemy?((S.depth||0)>=8?Math.min(15,S.depth):Math.floor((S.depth||0)/2)):0)+(has('fan')?4:0)-(S.foes&&alive().some(f=>f.key==='warden')?4:0)+(bio()===7?4:0)-(bio()===11?3:0)+(bio()===12?5:0);S.sel=null;
+  S.energy=S.maxEnergy+(S.turn===1&&has('battery')?1:0)+(has('psu')?1:0)+(S.nextE||0);S.nextE=0;S.shield=(S.turn===1&&has('capacitor')?8:0)+(S.char==='patcher'?6:0);S.ceil=S.ceilBase-(has('psu')?3:0)+(S.enemy?((S.depth||0)>=8?Math.min(15,S.depth):Math.floor((S.depth||0)/2)):0)+(has('fan')?4:0)-(S.foes&&alive().some(f=>f.key==='warden')?4:0)+(bio()===7?4:0)-(bio()===11?3:0)+(bio()===12?5:0);S.sel=null;
   S.tf={trig:[],oct:0,accent:0};
   S.shorted=S.pendingShort||null;S.pendingShort=null;
   S.fried=S.pendFry||[];S.pendFry=null;S.cables=S.cables.filter(c=>!isFried(c.tm,c.tp));
@@ -1818,10 +1817,10 @@ const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return
 
 /* ---------- characters ---------- */
 const CHARS={
-  patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. The standard salvaged rack. 55 headroom.',hp:55,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer','kick','square','harm','tube','fuse','saw','chord','string','fm','snare','ladder','bpf','vca','env','sh','subosc','comb','expand','delay','grain']},
+  patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. Starts every turn with 6 armor. 62 headroom.',hp:62,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer','kick','square','harm','tube','fuse','saw','chord','string','fm','snare','ladder','bpf','vca','env','sh','subosc','comb','expand','delay','grain']},
   monk:{n:'Drone Monk',c:'#4fb3e8',d:'Low and slow. LOW voices deal +1 damage. 55 headroom.',hp:55,deck:['sine','sine','sine','lpf','vca','lfo','slew','comp','limiter','subdrop','kick','subosc','tube','dc','tapestop','drone','drone','kick','ladder','subosc','vca','env','follow','dc','expand','harm','reverb','acid','tube','swell']},
   kid:{n:'Glitch Kid',c:'#ff3af0',d:'Hard mode. Chaos: starts with a 6-step pattern, 3 gates and noise. Sample & Hold gives +2 CV, and its patches run cool (half heat). 55 headroom.',hp:55,deck:['noise','noise','saw','saw','square','sh','euclid','trig','limiter','mixer','snare','pulse','fm','logic','fuse','noise','hat','hat','acid','chord','sh','euclid','ratchet','logic','hpf','cvmix','formant','fold','phaser','grain'],len:6,gates:3},
-  purist:{n:'Modular Purist',c:'#7ee08a',d:'No effects, ever. No FX rack, but 6 rack slots from the start.',hp:50,deck:['saw','square','sine','ratchet','lfo','mixer','atten','lpf','limiter','limiter','saw','kick','comb','expand','dc','fuse','square','drone','pulse','fm','acid','chord','string','hat','ladder','formant','hpf','vca','env','follow','cvmix','harm'],slots:6,fx:0}
+  purist:{n:'Modular Purist',c:'#7ee08a',d:'No effects, ever. No FX rack, but 6 rack slots and 62 headroom.',hp:62,deck:['saw','square','sine','ratchet','lfo','mixer','atten','lpf','limiter','limiter','saw','kick','comb','expand','dc','fuse','square','drone','pulse','fm','acid','chord','string','hat','ladder','formant','hpf','vca','env','follow','cvmix','harm'],slots:6,fx:0}
 };
 const isPurist=()=>S&&S.char==='purist';
 
@@ -2584,12 +2583,12 @@ function floatView(f,txt,col){const el=$('#view');if(!el)return;const r=el.getBo
 function floatAt(sel,txt,col){const el=$(sel);if(!el)return;const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='float';f.textContent=txt;f.style.color=col;f.style.left=(r.left+r.width/2-20+(Math.random()*40-20))+'px';f.style.top=(r.top+Math.min(r.height/2,90)-14)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),900)}
 const chip=b=>b?`<span class="chip" style="--b:${BANDCOL[b]}">${BAND[b]}</span>`:'';
 function statPanel(f,letter){
-  const d=BEST[f.key],rows=[],rx=bio()===3||bio()===15?3:2;
-  if(f.weak||f.resist)rows.push('Takes '+[f.weak?`<b class="g">1.5×</b> from ${chip(f.weak)}`:'',f.resist?`<b class="r">half</b> from ${chip(f.resist)}`:''].filter(Boolean).join(', ')+'.');
-  if(f.reso&&f.reso.length)rows.push(`<b class="y">◆</b> ${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} hits <b class="y">${rx}×</b>.`);
-  if(d.passive){const k=d.passive.indexOf(':');rows.push(`<b class="rn">${d.passive.slice(0,k)}:</b>${d.passive.slice(k+1)}`)}
-  if(PHASES[f.key]&&f.key!=='sleeper')rows.push(`<span class="${f.p2?'hot2':''}"><b class="rn">${f.p2?'Now':'At half HP'}:</b> ${PHASES[f.key].d.replace(/^it /,'It ')}</span>`);
-  return `<div class="spanel">${letter?`<div class="sph">${letter} · ${d.name}</div>`:''}${rows.map(r=>`<div class="sline">${r}</div>`).join('')}</div>`;
+  const d=BEST[f.key],rows=[],rx=bio()===3||bio()===15?3:2,row=(l,v,c='')=>rows.push(`<span class="sl ${c}">${l}</span><span class="sv ${c}">${v}</span>`);
+  if(f.weak||f.resist)row('DAMAGE',[f.weak?`${chip(f.weak)} <b class="g">1.5×</b>`:'',f.resist?`${chip(f.resist)} <b class="r">half</b>`:''].filter(Boolean).join('&nbsp; '));
+  if(f.reso&&f.reso.length)row('◆ WEAK SPOT',`${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} for <b class="y">${rx}×</b>`);
+  if(d.passive){const k=d.passive.indexOf(':');{const t=d.passive.slice(k+1).trim();row(d.passive.slice(0,k).toUpperCase(),t[0].toUpperCase()+t.slice(1))}}
+  if(PHASES[f.key]&&f.key!=='sleeper')row(f.p2?'PHASE 2':'AT ½ HP',PHASES[f.key].d.replace(/^it /,'It '),f.p2?'hot2':'');
+  return `<div class="spanel">${letter?`<div class="sph">${letter} · ${d.name}</div>`:''}<div class="sgrid">${rows.join('')}</div></div>`;
 }
 function intentText(it,str){
   const p=[];
