@@ -150,7 +150,8 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .mod.rail .mdesc{color:#8fd0ff}
 .mod.empty{background:transparent;border:1px dashed #3a3530;align-items:center;justify-content:center;color:#5a544c;font-size:12px;font-family:Silkscreen}
 .mod.empty::before,.mod.empty::after{display:none}
-.unm{position:absolute;top:-2px;right:-2px;width:30px;height:30px;border:0;background:none;color:var(--mute);font-family:Silkscreen;font-size:14px;z-index:2}
+.unm{position:absolute;top:-12px;right:-12px;width:44px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;z-index:4;cursor:pointer}.unm span{width:24px;height:24px;border-radius:50%;background:#b8322a;color:#fff;font:700 17px/22px system-ui,sans-serif;border:1px solid #000;box-shadow:0 1px 3px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25);display:block;text-align:center}.unm:hover span,.unm:active span{background:#e0473d;transform:scale(1.1)}
+.handwrap{position:relative}.hscroll{position:absolute;top:16px;bottom:6px;width:44px;border:0;margin:0;padding:0;color:#fff;font-size:34px;line-height:1;z-index:3;opacity:0;pointer-events:none;transition:opacity .2s;text-shadow:0 1px 4px #000;min-height:0}.hscroll span{display:block;width:34px;height:34px;margin:auto;border-radius:50%;background:rgba(8,6,5,.85);border:1px solid #f5b942;color:#f5b942;font:700 24px/30px system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px #000}.hscroll:active span{background:#f5b942;color:#000}.hscroll.l{left:0;background:linear-gradient(to right,rgba(10,7,6,.95),rgba(10,7,6,0))}.hscroll.r{right:0;background:linear-gradient(to left,rgba(10,7,6,.95),rgba(10,7,6,0))}.handwrap.canl .hscroll.l,.handwrap.canr .hscroll.r{opacity:1;pointer-events:auto}
 .mname{font-family:Silkscreen;font-size:11px;text-align:center;line-height:1.15;margin-top:6px;padding:0 10px}
 .mdesc{font-size:11px;color:var(--mute);text-align:center;margin:2px 0 4px}
 .jacks{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
@@ -2613,6 +2614,9 @@ function jackHTML(m,p,dir,t){
   if(dir==='in'&&isFried(m,p))cls+=' fried';
   return `<button class="jack ${dir} ${t} ${sel?'sel':''} ${cls}" data-act="jack" data-m="${m}" data-p="${p}" data-dir="${dir}" data-t="${t}" aria-label="${dir} ${p} ${t}"><span class="hole"></span><span class="jl">${dir==='out'?lbl+' ›':lbl}</span></button>`;
 }
+function hsync(w){const h=w.querySelector('.hand');if(!h)return;w.classList.toggle('canl',h.scrollLeft>4);w.classList.toggle('canr',h.scrollLeft+h.clientWidth<h.scrollWidth-4)}
+function hsyncAll(){document.querySelectorAll('.handwrap').forEach(w=>{hsync(w);const h=w.querySelector('.hand');if(h&&!h._hs){h._hs=1;h.addEventListener('scroll',()=>hsync(w),{passive:true})}})}
+addEventListener('resize',()=>hsyncAll());
 const rzAt=i=>S.enemy&&S.enemy.reso?S.enemy.reso.find(z=>z.st===i):null;
 function seqHTML(){
   const g=gates(),lock=!!(S.enemy&&S.enemy.gates);
@@ -2739,7 +2743,7 @@ function seqNote(i){
 function modHTML(m){
   if(m.key==='seq')return seqHTML();
   const d=CARDS[m.key],own=m.uid!=='seq'&&m.uid!=='out';
-  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':(S.locked||[]).includes(m.uid)?'short lockd':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}">×</button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&upA(m.card)?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
+  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':(S.locked||[]).includes(m.uid)?'short lockd':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}" title="Unmount"><span>×</span></button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&upA(m.card)?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
 }
 function cardHTML(c,i,act){
   const d=CARDS[c.key],afford=d.type!=='curse'&&costOf(c)<=S.energy;
@@ -2784,7 +2788,7 @@ function render(){
   if(S.sel)hint=`Now tap a glowing ${S.sel.t} ${S.sel.dir==='out'?'input':'output'} jack.`;
   else if(S.rack.length&&!S.cables.length)hint='Patch Sequencer gate › to a VCO gate, then VCO out › to Output.';
   if(S.phase==='running')hint='Firing…';
-  const handH=`<div class="hand">${S.hand.map((c,i)=>cardHTML(c,i,'play')).join('')||'<p class="hint" style="width:100%">Hand empty</p>'}</div>`,wideV=WIDE.matches;
+  const handH=`<div class="handwrap"><div class="hand">${S.hand.map((c,i)=>cardHTML(c,i,'play')).join('')||'<p class="hint" style="width:100%">Hand empty</p>'}</div><button class="hscroll l" data-act="hscroll" data-d="-1" aria-label="Scroll cards left"><span>‹</span></button><button class="hscroll r" data-act="hscroll" data-d="1" aria-label="Scroll cards right"><span>›</span></button></div>`,wideV=WIDE.matches;
   $('#handbox').innerHTML=wideV?'':handH;
   $('#ui').innerHTML=(wideV?handH:'')+`
   <div class="plabel"><span>Patch preview · clip ${ceilNow()}/step</span><span class="heat ${(S.heat||0)>=7?'hot':''}" aria-label="Heat ${S.heat||0} of 10">HEAT&nbsp;${Array.from({length:HEATMAX},(_,i)=>`<i class="${i<(S.heat||0)?'on':''}"></i>`).join('')}</span></div>
@@ -2795,7 +2799,7 @@ function render(){
   S.fresh=null;
   $('#ov').innerHTML=overlay();
   tutCheck();
-  requestAnimationFrame(()=>{drawCables();coach();const n=document.querySelector('.node.can');if(n&&S.phase==='map')n.scrollIntoView({block:'center'})});
+  requestAnimationFrame(()=>{drawCables();coach();hsyncAll();const n=document.querySelector('.node.can');if(n&&S.phase==='map')n.scrollIntoView({block:'center'})});
 }
 function overlay(){
   if(S.help)return HELP();
@@ -2898,6 +2902,7 @@ function act(ds){
   if(a==='jack')tapJack({m:b.dataset.m,p:b.dataset.p,dir:b.dataset.dir,t:b.dataset.t});
   else if(a==='play')playCard(+b.dataset.i);
   else if(a==='unmount')unmount(b.dataset.m);
+  else if(a==='hscroll'){const h=document.querySelector('.handwrap .hand');if(h)h.scrollBy({left:+b.dataset.d*Math.max(160,h.clientWidth*.75),behavior:'smooth'})}
   else if(a==='run')runPatch();
   else if(a==='reward')takeReward(b.dataset.k);
   else if(a==='skip')takeReward(null);
