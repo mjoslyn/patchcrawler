@@ -66,7 +66,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .mint{font-family:Silkscreen;font-size:9px;color:#ffb3ad;line-height:1.2}
 .spanel{width:100%;background:#16110e;border:1px solid #3a322b;padding:8px 10px}
 .sph{font-family:Silkscreen;font-size:11px;color:var(--audio);margin-bottom:6px}
-.sgrid{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px 10px;align-items:center}
+.sline{font-size:14px;line-height:1.35;padding:2px 0}.sline b.g{color:var(--good)}.sline b.r{color:#ff8a7a}.sline b.y{color:#ffd28a}
 .sl{font-family:Silkscreen;font-size:10px;color:var(--mute);white-space:nowrap}
 .sv{font-size:14px;line-height:1.35}
 .sv.svw{grid-column:2/-1}
@@ -212,7 +212,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .heat.hot i.on{animation:hot .5s infinite}
 @keyframes hot{50%{opacity:.5}}
 .awrow{display:flex;gap:8px;margin-top:8px}.awrow button{min-height:44px;width:auto;margin:0}.awrow .uiaw{flex:1 1 60%;min-width:0}.awrow .clipbtn{flex:1 1 40%;padding:0 10px}
-.stats{margin:10px 0;text-align:left}.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sgrid span{background:#1a1411;border:1px solid #2a221d;padding:6px 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.sgrid b{display:block;font-size:18px;color:var(--ink);letter-spacing:0}@media(max-width:520px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats{margin:10px 0;text-align:left}.stgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stgrid span{background:#1a1411;border:1px solid #2a221d;padding:6px 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.stgrid b{display:block;font-size:18px;color:var(--ink);letter-spacing:0}@media(max-width:520px){.stgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .codex .tabs{display:flex;gap:6px;margin:8px 0}.codex .tabs button{flex:1;min-height:44px}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:55vh;overflow:auto;text-align:left}.cx{border:1px solid #2a221d;border-left:3px solid var(--c);background:#151110;padding:6px 8px;font-size:12px;color:var(--mute)}.cx b{display:block;color:var(--ink);font-size:13px}.cx.unk{border-left-color:#333;opacity:.55}
 .mast{display:block;color:#ffd27a;margin-top:3px}
 .board{list-style:none;padding:0;margin:8px 0;text-align:left}.board li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #2a221d;min-height:44px}.board li b{width:22px;color:var(--mute)}.board li span{flex:1}.board li small{display:block;color:var(--mute);font-size:12px}.board li em{font-style:normal;font-weight:700;color:#ffd27a}.board li.me{background:#2a1a10;outline:1px solid #ff5a3a}
@@ -1813,7 +1813,7 @@ function endRun(win){
   if(dl&&PROF.name)setTimeout(postScore,50);
 }
 function statsHTML(){const T=S.stats;if(!T)return'';const E=S.endInfo||{};
-  return `<div class="stats"><p class="kick">RUN STATS</p><div class="sgrid"><span>Damage fired<b>${T.dmg}</b></span><span>Best turn<b>${T.bestTurn}</b></span><span>Best step<b>${T.bestStep}</b></span><span>Enemies silenced<b>${T.kills}</b></span><span>Turns<b>${T.turns}</b></span><span>Cards played<b>${T.cards}</b></span><span>Recoil taken<b>${T.recoil}</b></span><span>Deck size<b>${S.deck.length}</b></span></div>${T.patch.length?`<p class="evtext" style="font-size:13px;margin:6px 0 0"><b>Best patch:</b> ${T.patch.join(', ')}</p>`:''}${E.recs&&E.recs.length?`<p class="evtext" style="font-size:13px;color:#ffd27a;margin:4px 0 0">New record: ${E.recs.join(', ')}.</p>`:''}</div>`}
+  return `<div class="stats"><p class="kick">RUN STATS</p><div class="stgrid"><span>Damage fired<b>${T.dmg}</b></span><span>Best turn<b>${T.bestTurn}</b></span><span>Best step<b>${T.bestStep}</b></span><span>Enemies silenced<b>${T.kills}</b></span><span>Turns<b>${T.turns}</b></span><span>Cards played<b>${T.cards}</b></span><span>Recoil taken<b>${T.recoil}</b></span><span>Deck size<b>${S.deck.length}</b></span></div>${T.patch.length?`<p class="evtext" style="font-size:13px;margin:6px 0 0"><b>Best patch:</b> ${T.patch.join(', ')}</p>`:''}${E.recs&&E.recs.length?`<p class="evtext" style="font-size:13px;color:#ffd27a;margin:4px 0 0">New record: ${E.recs.join(', ')}.</p>`:''}</div>`}
 const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return `${statsHTML()}${E.daily?`<p class="vox" style="border-color:var(--hot,#ff5a3a)"><b>DAILY RUN ${S.daily}</b><br>Score <b>${E.score}</b>${E.nb&&E.best===E.score?' · new best today':` · best today ${E.best}`}</p>${E.posted?boardHTML():`${BOARD.err&&BOARD.day===S.daily?`<p class="evtext">${BOARD.err}</p>`:''}<button class="wide" data-act="postscore" ${E.posting?'disabled':''}>${E.posting?'POSTING...':'POST TO LEADERBOARD'}</button>`}<button class="ghost" style="margin-top:8px" data-act="sharedaily">SHARE SCORE</button>`:''}<p class="vox" style="border-color:var(--audio);background:#1a160c;color:#ffe2a0!important"><b style="color:var(--audio)">SIGNAL +${E.earned}</b> · total ${PROF.signal}${E.got.length?`<br>Unlocked: ${E.got.join(', ')}`:''}${E.vmsg?`<br>${E.vmsg}`:''}${nu?`<br><small>Next: ${CARDS[nu.k].name} at ${nu.at}</small>`:''}</p>`};
 
 /* ---------- characters ---------- */
@@ -2585,11 +2585,11 @@ function floatAt(sel,txt,col){const el=$(sel);if(!el)return;const r=el.getBoundi
 const chip=b=>b?`<span class="chip" style="--b:${BANDCOL[b]}">${BAND[b]}</span>`:'';
 function statPanel(f,letter){
   const d=BEST[f.key],rows=[],rx=bio()===3||bio()===15?3:2;
-  if(f.weak||f.resist)rows.push(`<span class="sl">WEAK</span><span class="sv">${f.weak?chip(f.weak)+' <span class="mx g">×1.5</span>':'<span class="nil">none</span>'}</span><span class="sl">RESISTS</span><span class="sv">${f.resist?chip(f.resist)+' <span class="mx r">×½</span>':'<span class="nil">none</span>'}</span>`);
-  if(f.reso&&f.reso.length)rows.push(`<span class="sl">◆ RESO</span><span class="sv svw">${f.reso.map(z=>`step <b>${z.st+1}</b> ${chip(z.b)}`).join('  ')} <span class="mx y">×${rx}</span></span>`);
-  if(d.passive){const k=d.passive.indexOf(':');rows.push(`<span class="sl">RULE</span><span class="sv svw"><b class="rn">${d.passive.slice(0,k)}</b>${d.passive.slice(k+1)}</span>`)}
-  if(PHASES[f.key]&&f.key!=='sleeper')rows.push(`<span class="sl">${f.p2?'PHASE 2':'AT ½ HP'}</span><span class="sv svw ${f.p2?'hot2':''}"><b>${PHASES[f.key].n}</b>: ${PHASES[f.key].d}</span>`);
-  return `<div class="spanel">${letter?`<div class="sph">${letter} · ${d.name}</div>`:''}<div class="sgrid">${rows.join('')}</div></div>`;
+  if(f.weak||f.resist)rows.push('Takes '+[f.weak?`<b class="g">1.5×</b> from ${chip(f.weak)}`:'',f.resist?`<b class="r">half</b> from ${chip(f.resist)}`:''].filter(Boolean).join(', ')+'.');
+  if(f.reso&&f.reso.length)rows.push(`<b class="y">◆</b> ${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} hits <b class="y">${rx}×</b>.`);
+  if(d.passive){const k=d.passive.indexOf(':');rows.push(`<b class="rn">${d.passive.slice(0,k)}:</b>${d.passive.slice(k+1)}`)}
+  if(PHASES[f.key]&&f.key!=='sleeper')rows.push(`<span class="${f.p2?'hot2':''}"><b class="rn">${f.p2?'Now':'At half HP'}:</b> ${PHASES[f.key].d.replace(/^it /,'It ')}</span>`);
+  return `<div class="spanel">${letter?`<div class="sph">${letter} · ${d.name}</div>`:''}${rows.map(r=>`<div class="sline">${r}</div>`).join('')}</div>`;
 }
 function intentText(it,str){
   const p=[];
