@@ -2584,8 +2584,8 @@ function floatAt(sel,txt,col){const el=$(sel);if(!el)return;const r=el.getBoundi
 const chip=b=>b?`<span class="chip" style="--b:${BANDCOL[b]}">${BAND[b]}</span>`:'';
 function statPanel(f,letter){
   const d=BEST[f.key],rows=[],rx=bio()===3||bio()===15?3:2,row=(l,v,c='')=>rows.push(`<span class="sl ${c}">${l}</span><span class="sv ${c}">${v}</span>`);
-  if(f.weak||f.resist)row('DAMAGE',[f.weak?`${chip(f.weak)} <b class="g">1.5×</b>`:'',f.resist?`${chip(f.resist)} <b class="r">half</b>`:''].filter(Boolean).join('&nbsp; '));
-  if(f.reso&&f.reso.length)row('◆ WEAK SPOT',`${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} for <b class="y">${rx}×</b>`);
+  if(f.weak||f.resist)row('DAMAGE',[f.weak?`${chip(f.weak)} <b class="g">1.5×</b>`:'',f.resist?`${chip(f.resist)} <b class="r">0.5×</b>`:''].filter(Boolean).join('&nbsp; '));
+  if(f.reso&&f.reso.length)row('WEAK SPOT',`${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} for <b class="y">${rx}×</b>`);
   if(d.passive){const k=d.passive.indexOf(':');{const t=d.passive.slice(k+1).trim();row(d.passive.slice(0,k).toUpperCase(),t[0].toUpperCase()+t.slice(1))}}
   if(PHASES[f.key]&&f.key!=='sleeper')row(f.p2?'PHASE 2':'AT ½ HP',PHASES[f.key].d.replace(/^it /,'It '),f.p2?'hot2':'');
   return `<div class="spanel">${letter?`<div class="sph">${letter} · ${d.name}</div>`:''}<div class="sgrid">${rows.join('')}</div></div>`;
