@@ -1501,7 +1501,7 @@ function computeSteps(){
     if(S.foes)S.foes.forEach(f=>{prev[f.slot||0]=(per.find(p=>p.f===f)||{dmg:0}).dmg});
     const mainP=per.find(p=>p.f===PR)||per[0]||{};
     const prz=PR&&PR.reso?PR.reso.find(z=>z.st===s):null;
-    out.push({voices,raw,dmg:per.reduce((a,p)=>a+p.dmg,0),per,rz:prz,hit:!!mainP.hit,clip:Math.max(0,raw-ceilNow()),arm:voices.filter(v=>v.fx.includes('comp')).length});
+    out.push({voices,raw,dmg:per.reduce((a,p)=>a+p.dmg,0),per,rz:prz,hit:!!mainP.hit,clip:Math.ceil(Math.max(0,raw-ceilNow())/5),arm:voices.filter(v=>v.fx.includes('comp')).length});
   }
   S.enemy=P0;
   if(S.tf&&S.tf.fb&&out.length){let bi=0;out.forEach((x,i)=>{if(x.dmg>out[bi].dmg)bi=i});const o=out[bi],m=1+S.tf.fb;o.dmg=Math.floor(o.dmg*m);o.per.forEach(p=>p.dmg=Math.floor(p.dmg*m));o.fb=1}
@@ -1860,7 +1860,7 @@ const TUT=[
   {t:'Your patch is ready. Hit FIRE PATCH and watch it play.',tg:'#run2',run:1,done:()=>S.phase!=='play'},
   {t:'Your rack stays built between turns, and even between fights. This turn, tap the Ratchet to mount it.',tg:'.card[data-k=ratchet]',when:()=>S.phase==='play',done:()=>S.rack.some(m=>m.key==='ratchet')},
   {t:'Patch the Sequencer\'s gate › into the Ratchet, then the Ratchet\'s out › into the Saw\'s gate. A new cable into a used input replaces the old one.',tg:'.jack.out[data-m=seq][data-p=gate], .jack.in.gate, .jack.out.gate',done:()=>cab('seq','gate','ratchet','in')&&cab('ratchet','out','saw','gate')},
-  {t:'Now the Saw fires on all 4 steps. One warning: if a step\'s total goes over the clip ceiling, you take the extra as recoil. Fire!',tg:'#run2',run:1,done:()=>S.phase!=='play'},
+  {t:'Now the Saw fires on all 4 steps. One warning: if a step\'s total goes over the clip ceiling, you take 1 recoil for every 5 over. Fire!',tg:'#run2',run:1,done:()=>S.phase!=='play'},
   {t:'That\'s the core of it. Finish the golem, pick a reward, then choose your own path down. Tap ? any time for the full rules. Good luck.',tg:null,run:1,next:1,when:()=>S.phase==='play'}
 ];
 let coachShown=-1;
@@ -2859,7 +2859,7 @@ function HELP(){
   <li><b>Patch it.</b> Tap an output jack, then a matching input. Outputs can feed many cables. Tap a patched input to unplug it.</li>
   <li><b>Oscillators need a gate.</b> The Sequencer starts by gating steps 1 and 3. Route oscillators to Output to hurt the enemy.</li>
   <li><b>Fire patch</b> plays 4 steps. The preview shows damage after resistances and the enemy's rule.</li>
-  <li><b>Clipping:</b> raw signal above the ceiling hits you as recoil. The ceiling rises as you descend, faster in the Undercore.</li>
+  <li><b>Clipping:</b> raw signal above the ceiling hits you as recoil: 1 damage for every 5 over, rounded up. The ceiling rises as you descend, faster in the Undercore.</li>
   <li><b>Program the Sequencer.</b> Tap step numbers to choose which steps fire (2 gates to start; upgrades add more). Tap notes to set each step's pitch. Patch the purple note › jack into a VCO's pitch input to retune its band step by step.</li>
   <li><b>Resonance points (◆).</b> Each turn an enemy is vulnerable to one note on one step (elites and bosses have two). Voices of that band on that step deal double. Program your notes to hit them.</li>
   <li><b>Auto-wire</b> searches cable layouts, gates and notes for the most damaging patch, counting clip recoil against it. Once on, it stays on and re-wires whenever your rack or the turn changes. Patching or programming by hand switches it off.</li>
