@@ -1365,6 +1365,7 @@ function applyChar(k){
   if(C.slots)S.slots=C.slots;
   if(C.fx!=null)S.fxSlots=C.fx;
 }
+function seqHP(){const C=CHARS[S.char]||{},L=C.len||4,G=C.gates||2;return Math.max(1,(1+.5*(S.seq.len-L)/L)*(1+.5*(S.seq.max-G)/G))}
 function beginRun(k){applyChar(k);S.volt=Math.min(PROF.maxVolt,S.pendVolt||0);if(V()>=3)S.slots=Math.max(3,S.slots-1);S.chap=0;save();tell([...INTRO,chapterPage(0)],'map')}
 const alive=()=>(S&&S.foes||[]).filter(f=>f.hp>0);
 const primary=()=>alive()[0]||(S.foes&&S.foes[0])||S.enemy;
@@ -1373,7 +1374,7 @@ function withFoe(f,fn){const p=S.enemy;S.enemy=f;try{return fn()}finally{S.enemy
 function startFight(key,depth,extra){
   const d=BEST[key];S.depth=depth;
   const BAL=window.BAL||{hb:5.9,hd:1.2,hl:2.3,boss:.86,boss2:.51,el:.7,ab:.58,ad:.035,abo:.32,ael:.8};
-  const hp=Math.round(d.hp*({drone:.7,conductor:.8}[key]||1)*BAL.hb*(1+depth*BAL.hd)*(depth>=8?BAL.hl:1)*(d.boss?(depth>=8?BAL.boss2:BAL.boss):d.elite?BAL.el:1)*(BIOMES[Math.min(15,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1));const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1)*(key==='sleeper'?1.8:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1))*(V()>=2?1.1:1);
+  const hp=Math.round(d.hp*({drone:.7,conductor:.8}[key]||1)*BAL.hb*(1+depth*BAL.hd)*(depth>=8?BAL.hl:1)*(d.boss?(depth>=8?BAL.boss2:BAL.boss):d.elite?BAL.el:1)*(BIOMES[Math.min(15,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)*seqHP());const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1)*(key==='sleeper'?1.8:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1))*(V()>=2?1.1:1);
   if(S.stats)S.stats.fights++;
   S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;S.locked=[];S.pendLock=null;S.tax=0;S.pendTax=0;
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;keys.forEach(artLoad);
