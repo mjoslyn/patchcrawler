@@ -87,7 +87,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
   <div id="relics"></div>
   <div id="view"><canvas id="cv" width="800" height="480"></canvas><div id="vo"></div></div>
   <div id="tags" class="tagstrip"></div>
-  <div class="runrow"><button class="prev" id="prev" data-act="preview" aria-label="Hear the patch">HEAR ♪</button><button class="run big" id="run2" data-act="run">FIRE PATCH ▶</button></div>
+  <button class="run big" id="run2" data-act="run">FIRE PATCH ▶</button>
   <div id="handbox"></div>
   </div>
   <div id="ui"></div>
@@ -346,9 +346,7 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
 .mod .unptag{position:relative;left:auto;top:auto;transform:none;align-self:flex-start;max-width:calc(100% - 22px);margin:-2px 0 2px -2px;white-space:normal;line-height:1.25;font-size:9px;letter-spacing:.5px;text-align:left}
 .mod:has(.unm) .mname{padding:0 20px}
 /* preview button beside FIRE PATCH */
-.runrow{display:flex;gap:8px;margin-top:8px}
-.runrow .run.big{flex:1;margin-top:0}
-.prev{flex:0 0 auto;min-width:88px;min-height:52px;padding:0 12px;border:2px solid #000;background:linear-gradient(#3a332e,#1c1815);color:#efe6d8;font-family:'Black Ops One',Silkscreen,sans-serif;font-size:15px;letter-spacing:.06em;box-shadow:inset 0 1px 0 rgba(255,235,210,.2),0 2px 0 #000;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);cursor:pointer;-webkit-user-select:none;user-select:none}
+.prev{display:block;width:100%;margin-top:10px;min-height:48px;padding:0 12px;border:2px solid #000;background:linear-gradient(#3a332e,#1c1815);color:#efe6d8;font-family:'Black Ops One',Silkscreen,sans-serif;font-size:15px;letter-spacing:.06em;box-shadow:inset 0 1px 0 rgba(255,235,210,.2),0 2px 0 #000;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);cursor:pointer;-webkit-user-select:none;user-select:none}
 .prev:active{background:linear-gradient(#2a2420,#120f0d)}
 .prev:disabled{opacity:.4}
 @keyframes ihot{50%{box-shadow:inset 0 0 0 1px rgba(255,90,40,.45),inset 0 0 14px rgba(255,40,10,.25)}}
@@ -3156,7 +3154,7 @@ function render(){
   $('#hp').innerHTML=`${S.hp}<small>/${S.maxHp}</small>`;$('#hp').parentNode.classList.toggle('low',S.hp>0&&S.hp<=S.maxHp*.3);
   $('#arm').textContent=S.shield;
   $('#pips').innerHTML=Array.from({length:S.maxEnergy},(_,i)=>`<span class="pip ${i<S.energy?'on':''}"></span>`).join('');
-  $('#run').disabled=$('#run2').disabled=$('#prev').disabled=S.phase!=='play';
+  $('#run').disabled=$('#run2').disabled=S.phase!=='play';
   {const b=$('#aw2');b.className=`ghost hudaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}`;b.innerHTML=`AUTO-WIRE<br>${autoOn?(S.autoPause?'PAUSED':'ON'):'OFF'}`;b.setAttribute('aria-pressed',autoOn?'true':'false');b.title=autoOn&&S.autoPause?'Tap to rewire':''}
   const slots=[];for(let i=used();i<S.slots;i++)slots.push('<div class="mod empty">empty</div>');
   let hint=S.rack.length?`Your rack carries through the whole run (${used()}/${S.slots} slots${railUsed()?`, ${railUsed()}/${RAIL_MAX} rail`:''}). Add, re-patch, or tap × to unmount.`:'Tap a card to mount it. Then tap an output jack and an input jack to patch.';
@@ -3170,6 +3168,7 @@ function render(){
   <div class="preview ${LEN()>4?'long':''}">${steps.map((s,i)=>`<div class="step ${s.hit?'rzhit':''} ${S.mute===i&&bio()===5||S.jam&&S.jam.includes(i)?'muted':''} ${gates().includes(i)?'g':''} ${S.runStep===i?'on':''}" ${e&&e.key==='conductor'&&e.mark===i?'style="border-color:#ff3a3a;box-shadow:0 0 10px #ff3a3a"':''}><div class="sn"><span class="led"></span>${i+1}</div><div class="sd">${s.dmg}</div>${s.rz?`<div class="rz" style="color:${BANDCOL[s.rz.b]}">◆${NOTEL[s.rz.b]}×2${s.hit?' ✓':''}</div>`:''}</div>`).join('')}<div class="total">TOTAL<b>${total}</b></div></div>
   <div class="awrow"><button class="ghost uiaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button></div>
   <div class="rackwrap" id="wrap"><div class="rack">${modHTML({uid:'seq',key:'seq'})}${S.rack.filter(m=>!CARDS[m.key].fx&&!CARDS[m.key].rail).map(modHTML).join('')}${slots.join('')}${modHTML({uid:'out',key:'out'})}</div><div class="fxlabel raillabel"><span>UTILITY RAIL</span><span>${railUsed()}/${RAIL_MAX} · no slot cost</span></div><div class="rack railrack">${S.rack.filter(m=>CARDS[m.key].rail).map(modHTML).join('')}${Array.from({length:Math.max(0,RAIL_MAX-railUsed())},()=>'<div class="mod empty">rail</div>').join('')}</div><div class="fxlabel"><span>FX RACK</span><span>${fxUsed()}/${S.fxSlots??2}</span></div><div class="rack fxrack">${S.rack.filter(m=>CARDS[m.key].fx).map(modHTML).join('')}${Array.from({length:Math.max(0,(S.fxSlots??2)-fxUsed())},()=>'<div class="mod empty">fx slot</div>').join('')}</div><svg class="cables" id="cab"></svg></div>
+  ${e?`<button class="prev" id="prev" data-act="preview" aria-label="Hear the patch" ${S.phase!=='play'?'disabled':''}>HEAR THE PATCH ♪</button>`:''}
   <p class="hint">${hint}</p>`;
   S.fresh=null;
   $('#ov').innerHTML=overlay();
