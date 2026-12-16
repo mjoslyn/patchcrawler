@@ -1661,7 +1661,7 @@ function hurtPlayer(n){
 function hurtEnemy(n,f){
   const e=f||S.enemy;if(!e||e.hp<=0)return;const a=Math.min(e.block,n);e.block-=a;n-=a;e.hp=Math.max(0,e.hp-n);
   floatView(e,n?'-'+n:'BLOCKED',n?'#f5b942':'#a89c8a');
-  if(n){Scene.hit(e.slot||0,e.key);growl()}else ping();
+  if(n){Scene.hit(e.slot||0,e.key);growl(e.key)}else ping();
   if(e.hp<=0&&!e.dead){e.dead=1;if(S.stats)S.stats.kills++;Scene.die(e.slot||0,e.key);boom();deathCry();if(S.foes)S.enemy=primary()}
   if(PHASES[e.key]&&!e.p2&&e.hp>0&&e.hp<e.maxHp/2){e.p2=1;const P2=PHASES[e.key];setTimeout(()=>toast(P2.n+': '+P2.d.toUpperCase()),400);Scene.shake=10;roar()}
   if(e.key==='sleeper'&&!e.awake&&e.hp>0&&e.hp<e.maxHp/2){e.awake=1;e.reso=[];Scene.shake=10;roar();setTimeout(()=>toast('THE SLEEPER WAKES'),200)}
@@ -1710,9 +1710,9 @@ async function actOne(e){
   if(e.key==='ghoul'&&e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+6);floatView(e,'+6','#7ee08a');render()}
   if(it.block)e.block+=it.block;
   if(it.buff)e.str+=it.buff;
-  if(e.key==='hive'&&e.lastAtk&&S.hp>0){Scene.attack(e.slot||0);roar();await sleep(300);thud();toast('CANON: '+e.lastAtk);hurtPlayer(e.lastAtk);render();await sleep(300)}
+  if(e.key==='hive'&&e.lastAtk&&S.hp>0){Scene.attack(e.slot||0);rackAtk(e,0);await sleep(300);thud();toast('CANON: '+e.lastAtk);hurtPlayer(e.lastAtk);render();await sleep(300)}
   if(e.key==='hive')e.lastAtk=it.atk?Math.floor(atkVal(it,e)*(it.hits||1)/(e.p2?1:2)):0;
-  if(it.atk){for(let h=0;h<(it.hits||1)+(e.key==='conductor'&&e.p2?1:0);h++){Scene.attack(e.slot||0);roar();await sleep(360);thud();hurtPlayer(atkVal(it,e));render();await sleep(260);if(S.hp<=0)break}}
+  if(it.atk){for(let h=0;h<(it.hits||1)+(e.key==='conductor'&&e.p2?1:0);h++){Scene.attack(e.slot||0);rackAtk(e,h);await sleep(360);thud();hurtPlayer(atkVal(it,e));render();await sleep(260);if(S.hp<=0)break}}
   if(it.hum){for(let h=0;h<it.hum;h++)S.discard.push({id:id(),key:'hum'});humSfx();toast('HUM ADDED TO DISCARD')}
   if(e.key==='moloch'&&e.p2){e.str+=2;toast('OVERCLOCK: +2 POWER')}
   if(e.key==='drone'&&e.p2)rackIntents({fry:1});
@@ -2398,7 +2398,13 @@ const shimmer=()=>sfx((D,t)=>{[880,1320,1760].forEach((f,i)=>tone(D,'sine',f,t+i
 const ping=()=>sfx((D,t)=>{tone(D,'triangle',1800,t,.2,.12);tone(D,'sine',2700,t,.15,.06)});
 const zap=()=>sfx((D,t)=>{tone(D,'sawtooth',1400,t,.25,.18,{slide:70,drive:1});nz(D,t,.2,.25,'highpass',2000)});
 const oof=()=>sfx((D,t)=>tone(D,'square',200,t,.14,.12,{slide:110,lp:900}));
-const growl=()=>sfx((D,t)=>{const p={golem:70,wraith:180,hound:120,swarm:260,knight:95,drone:55,leech:150,crusher:110,tapehag:200,banshee:320,moloch:45,conductor:80,arp:240,gremlin:300,ghoul:130,sentinel:90,mite:380,husk:100,maw:70,warden:150,brute:65,hive:110,rootwyrm:75,lich:260,magnet:170,shade:420,colossus:50,sleeper:38}[S.enemy&&S.enemy.key]||100;tone(D,'sawtooth',p*1.3,t,.16,.16,{slide:p,drive:1,lp:1200});nz(D,t,.12,.15,'bandpass',p*4,4)});
+const growl=k=>sfx((D,t)=>{const p={golem:70,wraith:180,hound:120,swarm:260,knight:95,drone:55,leech:150,crusher:110,tapehag:200,banshee:320,moloch:45,conductor:80,arp:240,gremlin:300,ghoul:130,sentinel:90,mite:380,husk:100,maw:70,warden:150,brute:65,hive:110,rootwyrm:75,lich:260,magnet:170,shade:420,colossus:50,sleeper:38}[k||S.enemy&&S.enemy.key]||100;tone(D,'sawtooth',p*1.3,t,.16,.16,{slide:p,drive:1,lp:1200});nz(D,t,.12,.15,'bandpass',p*4,4)});
+// enemy attacks play through the same rig as your rack: a gate thump, then a voice in the enemy's resist band
+const GHOSTS=['wraith','shade','banshee','lich','tapehag','ghoul','sleeper'],GLITCH=['gremlin','swarm','mite','sentinel','drone','conductor'];
+function rackAtk(e,h=0){if(!AC||!e)return;const d=BEST[e.key],t=AC.currentTime+.01,band=e.resist||d.resist||'mid',gh=GHOSTS.includes(e.key),gl=GLITCH.includes(e.key);
+  const fx=['drive',gh?'bpf':gl?'decim':'lpf'];if(d.elite||d.boss)fx.push('fold');
+  const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(35,t+.14);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(master);o.start(t);o.stop(t+.25);
+  voice({band,wave:gh?'sine':gl?'square':'sawtooth',fx,dmg:d.boss?14:d.elite?10:6},(h*3+1)%8,t)}
 const roar=()=>sfx((D,t)=>{const p={golem:60,wraith:220,hound:140,swarm:330,knight:90,drone:45,leech:160,crusher:100,tapehag:240,banshee:400,moloch:40,conductor:70,arp:260,gremlin:340,ghoul:120,sentinel:85,mite:420,husk:90,maw:60,warden:140,brute:55,hive:95,rootwyrm:70,lich:280,magnet:160,shade:460,colossus:45,sleeper:32}[S.enemy&&S.enemy.key]||100;nz(D,t,.45,.35,'bandpass',p*5,3,p*2);tone(D,'sawtooth',p,t,.4,.18,{slide:p*.7,drive:1,lp:900,a:.06})});
 const deathCry=()=>sfx((D,t)=>{tone(D,'sawtooth',300,t,1,.2,{slide:30,drive:1,lp:1500,lpTo:100});tone(D,'square',450,t+.05,.8,.08,{slide:40,det:30})});
 const humSfx=()=>sfx((D,t)=>{tone(D,'sawtooth',60,t,.8,.18,{a:.05,lp:400});tone(D,'sawtooth',120,t,.8,.08,{a:.05,lp:500})});
