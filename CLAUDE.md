@@ -13,7 +13,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 
 ## Code map (all inside the one script block in index.html)
 - `CARDS`: every card. Modules have `ins`/`outs` jacks; skills have `type:'skill'`. `POOL`, `UNC` and `RARES` control reward rarity.
-- `BEST`: every enemy (stats, weak/resist bands, rule text, sprite `draw`). `REDRAW` overrides sprites with the detailed versions.
+- `BEST`: every enemy (stats, weak/resist bands, rule text, sprite `draw`). `REDRAW` overrides sprites with the detailed versions. These painted sprites are now only a fallback.
 - `computeSteps()`: turns the rack, cables and sequencer into per-step damage. `patchScore()` rates a patch.
 - `ARCH`: build archetypes (Drums, Drone, Harmony, Heat, Mod). Tags show on cards; `topArch()` biases `rollCards()` toward the deck's main archetype. Each has rare payoff cards and a relic.
 - Upgrades have two paths: `c.path` is 'a' or 'b'. Use `upA(c)`/`upB(c)`, not `c.up`, for effects. `upNoteA`/`upNoteB` hold the text; path B is applied generically at the end of `evalPort()`.
@@ -23,7 +23,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - `CHARS`: playable characters and starting decks. `rollCards()` weights rewards per character.
 - Audio: Web Audio only. `FLOORS` are per-floor fight tracks, `SONGS` are the title, shop, rest, event, elite and boss themes, and `songTrack()` plays them.
 - Daily run: `startDaily()` sets `S.seed`. Run-shaping code (map, node picks, rewards, shops, events) runs inside `withSeed(tag,fn)` so `pickR`/`shuffle`/`rr()` are seeded per node. Audio and auto-wire must use `pickM`/`shuffleM`/`Math.random` so they never consume the seeded stream. Scores go to `PROF.daily`.
-- Scene (first-person view): `buildBG()` ray-traces the corridor once (camera in `CAM`, `proj()` maps world to screen, props in `CY`/`BX`, lights in `LI`). `Scene.drawFoe()` handles every enemy's spawn, idle, attack, hurt and death animation; `paint()` also writes a bloom canvas (`cv._g`). `WEAPON` is the cannon sprite; recoil, muzzle flash and energy LEDs are in `Scene.drawWeapon()`.
+- Scene (first-person view): `buildBG()` ray-traces the corridor once (camera in `CAM`, `proj()` maps world to screen, props in `CY`/`BX`, lights in `LI`). Enemy art lives in `public/assets/enemies/{normal,elite,bosses,other}/<slug>/` as one horizontal strip per state (`idle`, `move`, `attack`, `hit`, `death`; the Sleeper also has `dormant-*` for before it wakes). `ART` in index.html mirrors `manifest.json` there (frame size, frames, fps, `k` = screen px per art px); bump `ART_V` when the files change. `artLoad()` loads a fight's strips in `startFight()`. `Scene.drawFoe()` picks the state and frame, copies it into the slot canvas, and adds spawn walk-in, knockback, tints, bloom and reflection; `paint()` also writes a bloom canvas (`cv._g`). `WEAPON` is the cannon sprite; recoil, muzzle flash and energy LEDs are in `Scene.drawWeapon()`.
 - `S` is the whole run state. Saves go to localStorage (`SAVEK`); the profile and unlocks to `PROF`.
 
 ## Rules the owner set

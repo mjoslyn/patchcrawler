@@ -1,0 +1,1063 @@
+{
+ "golem": {
+  "path": "normal/slag-golem",
+  "name": "Slag Golem",
+  "group": "normal",
+  "fw": 144,
+  "fh": 137,
+  "ax": 72.0,
+  "ay": 134,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "wraith": {
+  "path": "normal/hollow-wraith",
+  "name": "Hollow Wraith",
+  "group": "normal",
+  "fw": 110,
+  "fh": 165,
+  "ax": 55.0,
+  "ay": 162,
+  "k": 0.5576,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "hound": {
+  "path": "normal/gnasher-hound",
+  "name": "Gnasher Hound",
+  "group": "normal",
+  "fw": 139,
+  "fh": 77,
+  "ax": 69.5,
+  "ay": 74,
+  "k": 0.6924,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "swarm": {
+  "path": "normal/static-swarm",
+  "name": "Static Swarm",
+  "group": "normal",
+  "fw": 115,
+  "fh": 109,
+  "ax": 57.5,
+  "ay": 106,
+  "k": 0.5808,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "knight": {
+  "path": "elite/rust-knight",
+  "name": "Rust Knight",
+  "group": "elite",
+  "fw": 210,
+  "fh": 167,
+  "ax": 105.0,
+  "ay": 164,
+  "k": 0.6228,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "drone": {
+  "path": "bosses/the-unblinking",
+  "name": "The Unblinking",
+  "group": "bosses",
+  "fw": 183,
+  "fh": 179,
+  "ax": 91.5,
+  "ay": 176,
+  "k": 0.648,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "leech": {
+  "path": "normal/cable-leech",
+  "name": "Cable Leech",
+  "group": "normal",
+  "fw": 115,
+  "fh": 100,
+  "ax": 57.5,
+  "ay": 97,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "crusher": {
+  "path": "normal/block-fiend",
+  "name": "Block Fiend",
+  "group": "normal",
+  "fw": 151,
+  "fh": 99,
+  "ax": 75.5,
+  "ay": 96,
+  "k": 0.7354,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "tapehag": {
+  "path": "normal/spool-hag",
+  "name": "Spool Hag",
+  "group": "normal",
+  "fw": 155,
+  "fh": 106,
+  "ax": 77.5,
+  "ay": 103,
+  "k": 0.8173,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "banshee": {
+  "path": "elite/antenna-banshee",
+  "name": "Antenna Banshee",
+  "group": "elite",
+  "fw": 172,
+  "fh": 143,
+  "ax": 86.0,
+  "ay": 140,
+  "k": 0.66,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "moloch": {
+  "path": "bosses/mainframe-moloch",
+  "name": "Mainframe Moloch",
+  "group": "bosses",
+  "fw": 236,
+  "fh": 184,
+  "ax": 118.0,
+  "ay": 181,
+  "k": 0.5932,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "conductor": {
+  "path": "bosses/the-taskmaster",
+  "name": "The Taskmaster",
+  "group": "bosses",
+  "fw": 184,
+  "fh": 183,
+  "ax": 92.0,
+  "ay": 180,
+  "k": 0.6339,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "arp": {
+  "path": "normal/ivory-spider",
+  "name": "Ivory Spider",
+  "group": "normal",
+  "fw": 131,
+  "fh": 125,
+  "ax": 65.5,
+  "ay": 122,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "gremlin": {
+  "path": "normal/glitch-gremlin",
+  "name": "Glitch Gremlin",
+  "group": "normal",
+  "fw": 152,
+  "fh": 132,
+  "ax": 76.0,
+  "ay": 129,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "ghoul": {
+  "path": "normal/wailing-ghoul",
+  "name": "Wailing Ghoul",
+  "group": "normal",
+  "fw": 151,
+  "fh": 132,
+  "ax": 75.5,
+  "ay": 129,
+  "k": 0.6058,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "sentinel": {
+  "path": "elite/mirror-sentinel",
+  "name": "Mirror Sentinel",
+  "group": "elite",
+  "fw": 172,
+  "fh": 160,
+  "ax": 86.0,
+  "ay": 157,
+  "k": 0.65,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "mite": {
+  "path": "normal/solder-mites",
+  "name": "Solder Mites",
+  "group": "normal",
+  "fw": 129,
+  "fh": 65,
+  "ax": 64.5,
+  "ay": 62,
+  "k": 0.7689,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "husk": {
+  "path": "normal/coil-husk",
+  "name": "Coil Husk",
+  "group": "normal",
+  "fw": 138,
+  "fh": 128,
+  "ax": 69.0,
+  "ay": 125,
+  "k": 0.5779,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "maw": {
+  "path": "normal/rack-maw",
+  "name": "Rack Maw",
+  "group": "normal",
+  "fw": 148,
+  "fh": 119,
+  "ax": 74.0,
+  "ay": 116,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "warden": {
+  "path": "normal/fuse-warden",
+  "name": "Fuse Warden",
+  "group": "normal",
+  "fw": 152,
+  "fh": 125,
+  "ax": 76.0,
+  "ay": 122,
+  "k": 0.5998,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "brute": {
+  "path": "elite/bifurcated-brute",
+  "name": "Bifurcated Brute",
+  "group": "elite",
+  "fw": 196,
+  "fh": 157,
+  "ax": 98.0,
+  "ay": 154,
+  "k": 0.66,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "hive": {
+  "path": "bosses/the-hive-mother",
+  "name": "The Hive Mother",
+  "group": "bosses",
+  "fw": 241,
+  "fh": 183,
+  "ax": 120.5,
+  "ay": 180,
+  "k": 0.5809,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "rootwyrm": {
+  "path": "normal/root-wyrm",
+  "name": "Root Wyrm",
+  "group": "normal",
+  "fw": 151,
+  "fh": 118,
+  "ax": 75.5,
+  "ay": 115,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "lich": {
+  "path": "normal/wire-lich",
+  "name": "Wire Lich",
+  "group": "normal",
+  "fw": 155,
+  "fh": 137,
+  "ax": 77.5,
+  "ay": 134,
+  "k": 0.6324,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "magnet": {
+  "path": "normal/magnet-beast",
+  "name": "Magnet Beast",
+  "group": "normal",
+  "fw": 161,
+  "fh": 109,
+  "ax": 80.5,
+  "ay": 106,
+  "k": 0.56,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "shade": {
+  "path": "normal/glass-shade",
+  "name": "Glass Shade",
+  "group": "normal",
+  "fw": 171,
+  "fh": 138,
+  "ax": 85.5,
+  "ay": 135,
+  "k": 0.5795,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "colossus": {
+  "path": "elite/fossil-colossus",
+  "name": "Fossil Colossus",
+  "group": "elite",
+  "fw": 143,
+  "fh": 166,
+  "ax": 71.5,
+  "ay": 163,
+  "k": 0.6265,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "sleeper": {
+  "path": "other/the-sleeper",
+  "name": "The Sleeper",
+  "group": "other",
+  "fw": 164,
+  "fh": 174,
+  "ax": 82.0,
+  "ay": 171,
+  "k": 0.6322,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ],
+   "dormant-idle": [
+    6,
+    7,
+    1
+   ],
+   "dormant-move": [
+    6,
+    10,
+    1
+   ],
+   "dormant-attack": [
+    5,
+    12,
+    0
+   ],
+   "dormant-hit": [
+    3,
+    10,
+    0
+   ],
+   "dormant-death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ }
+}
