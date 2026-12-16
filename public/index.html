@@ -2699,7 +2699,7 @@ const Scene={
     cv._ar=art;
     // movement: walk in out of the fog
     const se=ease(sp),dep=.32+.68*se;
-    const cx=100+(cx0-100)*dep,sc=(art?art.m.k:def.scale/SK)*SC*dep,dw=cv.width*sc,dh=cv.height*sc;
+    const cx=100+(cx0-100)*dep,sc=(art?art.m.k*Math.min(nF>2?1.35:nF>1?1.15:1.25,122/(art.m.fh*art.m.k),175/(art.m.fw*art.m.k)):def.scale/SK)*SC*dep,dw=cv.width*sc,dh=cv.height*sc;
     let fy=def.float?60+(dh*.5)*(1-dep):60+44*dep,ox=0,oy=0,kx=1,ky=1,rot=0;
     if(sp<1&&!def.float)oy-=Math.abs(Math.sin(sp*Math.PI*5))*3*(1-sp);
     // idle: breathe, shift weight
