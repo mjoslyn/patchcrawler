@@ -87,7 +87,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
   <div id="relics"></div>
   <div id="view"><canvas id="cv" width="800" height="480"></canvas><div id="vo"></div></div>
   <div id="tags" class="tagstrip"></div>
-  <button class="run big" id="run2" data-act="run">FIRE PATCH ▶</button>
+  <div class="runrow"><button class="prev" id="prev" data-act="preview" aria-label="Hear the patch">HEAR ♪</button><button class="run big" id="run2" data-act="run">FIRE PATCH ▶</button></div>
   <div id="handbox"></div>
   </div>
   <div id="ui"></div>
@@ -346,6 +346,12 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
 /* module cards: status tag and name keep clear of the unmount button */
 .mod .unptag{position:relative;left:auto;top:auto;transform:none;align-self:flex-start;max-width:calc(100% - 22px);margin:-2px 0 2px -2px;white-space:normal;line-height:1.25;font-size:9px;letter-spacing:.5px;text-align:left}
 .mod:has(.unm) .mname{padding:0 20px}
+/* preview button beside FIRE PATCH */
+.runrow{display:flex;gap:8px;margin-top:8px}
+.runrow .run.big{flex:1;margin-top:0}
+.prev{flex:0 0 auto;min-width:88px;min-height:52px;padding:0 12px;border:2px solid #000;background:linear-gradient(#3a332e,#1c1815);color:#efe6d8;font-family:'Black Ops One',Silkscreen,sans-serif;font-size:15px;letter-spacing:.06em;box-shadow:inset 0 1px 0 rgba(255,235,210,.2),0 2px 0 #000;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);cursor:pointer;-webkit-user-select:none;user-select:none}
+.prev:active{background:linear-gradient(#2a2420,#120f0d)}
+.prev:disabled{opacity:.4}
 @keyframes ihot{50%{box-shadow:inset 0 0 0 1px rgba(255,90,40,.45),inset 0 0 14px rgba(255,40,10,.25)}}
 .mfoes{gap:5px}
 .mf{--cut:6px;padding:4px 7px 5px;border-top:2px solid #5a4a40}
@@ -1666,6 +1672,12 @@ function hurtEnemy(n,f){
   if(PHASES[e.key]&&!e.p2&&e.hp>0&&e.hp<e.maxHp/2){e.p2=1;const P2=PHASES[e.key];setTimeout(()=>toast(P2.n+': '+P2.d.toUpperCase()),400);Scene.shake=10;roar()}
   if(e.key==='sleeper'&&!e.awake&&e.hp>0&&e.hp<e.maxHp/2){e.awake=1;e.reso=[];Scene.shake=10;roar();setTimeout(()=>toast('THE SLEEPER WAKES'),200)}
 }
+// plays one hit of the patch through the rig: the voices of its first sounding step; nothing else happens
+function previewPatch(){
+  if(S.phase!=='play')return;audio();if(!AC)return;
+  const steps=computeSteps(),s=steps.findIndex(x=>x.voices&&x.voices.length);
+  if(s<0){toast('NOTHING PATCHED TO THE OUTPUT');return}
+  const t=AC.currentTime+.01;steps[s].voices.forEach(v=>voice(v,s,t))}
 async function runPatch(){
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
@@ -3105,7 +3117,7 @@ function render(){
   $('#hp').innerHTML=`${S.hp}<small>/${S.maxHp}</small>`;$('#hp').parentNode.classList.toggle('low',S.hp>0&&S.hp<=S.maxHp*.3);
   $('#arm').textContent=S.shield;
   $('#pips').innerHTML=Array.from({length:S.maxEnergy},(_,i)=>`<span class="pip ${i<S.energy?'on':''}"></span>`).join('');
-  $('#run').disabled=$('#run2').disabled=S.phase!=='play';
+  $('#run').disabled=$('#run2').disabled=$('#prev').disabled=S.phase!=='play';
   {const c=$('#clip2');if(c){c.className=`ghost hudaw ${clipOK?'awon':''}`;c.innerHTML=`CLIPPING<br>${clipOK?'ALLOWED':'AVOID'}`;c.setAttribute('aria-pressed',clipOK?'true':'false');c.title='When allowed, auto-wire goes for damage and accepts clipping recoil, as long as it cannot knock you out.'}}
   {const b=$('#aw2');b.className=`ghost hudaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}`;b.innerHTML=`AUTO-WIRE<br>${autoOn?(S.autoPause?'PAUSED':'ON'):'OFF'}`;b.setAttribute('aria-pressed',autoOn?'true':'false');b.title=autoOn&&S.autoPause?'Tap to rewire':''}
   const slots=[];for(let i=used();i<S.slots;i++)slots.push('<div class="mod empty">empty</div>');
@@ -3229,6 +3241,7 @@ function act(ds){
   else if(a==='unmount')unmount(b.dataset.m);
   else if(a==='hscroll'){const h=document.querySelector('.handwrap .hand');if(h)h.scrollBy({left:+b.dataset.d*Math.max(160,h.clientWidth*.75),behavior:'smooth'})}
   else if(a==='run')runPatch();
+  else if(a==='preview')previewPatch();
   else if(a==='reward')takeReward(b.dataset.k);
   else if(a==='skip')takeReward(null);
   else if(a==='help'){S.help=true;render()}
