@@ -1689,12 +1689,14 @@ function hurtEnemy(n,f){
   if(PHASES[e.key]&&!e.p2&&e.hp>0&&e.hp<e.maxHp/2){e.p2=1;const P2=PHASES[e.key];setTimeout(()=>toast(P2.n+': '+P2.d.toUpperCase()),400);Scene.shake=10;roar()}
   if(e.key==='sleeper'&&!e.awake&&e.hp>0&&e.hp<e.maxHp/2){e.awake=1;e.reso=[];Scene.shake=10;roar();setTimeout(()=>toast('THE SLEEPER WAKES'),200)}
 }
-// plays one hit of the patch through the rig: the voices of its first sounding step; nothing else happens
-function previewPatch(){
-  if(S.phase!=='play')return;audio();if(!AC)return;
-  const steps=computeSteps(),s=steps.findIndex(x=>x.voices&&x.voices.length);
-  if(s<0){toast('NOTHING PATCHED TO THE OUTPUT');return}
-  const t=AC.currentTime+.01;steps[s].voices.forEach(v=>voice(v,s,t))}
+// plays the patch's pattern through the rig at firing speed; nothing else happens
+let previewing=0;
+async function previewPatch(){
+  if(S.phase!=='play'||previewing)return;audio();if(!AC)return;
+  const steps=computeSteps();if(!steps.some(x=>x.voices&&x.voices.length)){toast('NOTHING PATCHED TO THE OUTPUT');return}
+  previewing=1;duck(1);const sd=Math.max(.6,4/LEN());
+  for(let s=0;s<steps.length&&S.phase==='play';s++){playStep(steps[s],s);await sleep(500*sd)}
+  duck(0);previewing=0}
 async function runPatch(){
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
