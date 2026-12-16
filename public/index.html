@@ -2539,8 +2539,16 @@ colossus:{p:'elite/fossil-colossus',fw:143,fh:166,k:0.6265,st:{'idle':[6,7,1],'m
 sleeper:{p:'other/the-sleeper',fw:164,fh:174,k:0.6322,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0],'dormant-idle':[6,7,1],'dormant-move':[6,10,1],'dormant-attack':[5,12,0],'dormant-hit':[3,10,0],'dormant-death':[8,7.3,0]}}};
 function artLoad(key){const m=ART[key];if(!m)return null;let o=ARTC[key];if(o)return o;
   o=ARTC[key]={m,img:{},glow:{},t0:performance.now(),bad:0};
-  for(const s in m.st){const im=new Image();im.onload=()=>{o.img[s]=im;try{o.glow[s]=artGlow(im)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.png?v=${ART_V}`}
+  for(const s in m.st){const im=new Image();im.onload=()=>{let c=im;try{c=epx(im)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.png?v=${ART_V}`}
   return o}
+// EPX 2x upscale: rounds the staircase edges of pixel art before it is filtered on screen
+const ARTU=2;
+function epx(im){const w=im.width,h=im.height,a=document.createElement('canvas');a.width=w;a.height=h;const x=a.getContext('2d');x.drawImage(im,0,0);
+  const src=new Uint32Array(x.getImageData(0,0,w,h).data.buffer),o=document.createElement('canvas');o.width=w*2;o.height=h*2;const y=o.getContext('2d'),D=y.createImageData(w*2,h*2),dst=new Uint32Array(D.data.buffer),W2=w*2;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const P=src[j*w+i],A=j?src[(j-1)*w+i]:0,B=i<w-1?src[j*w+i+1]:0,C=i?src[j*w+i-1]:0,E=j<h-1?src[(j+1)*w+i]:0;
+    let p1=P,p2=P,p3=P,p4=P;if(C===A&&C!==E&&A!==B)p1=A;if(A===B&&A!==C&&B!==E)p2=B;if(E===C&&E!==B&&C!==A)p3=C;if(B===E&&B!==A&&E!==C)p4=E;
+    const k=j*2*W2+i*2;dst[k]=p1;dst[k+1]=p2;dst[k+W2]=p3;dst[k+W2+1]=p4}
+  y.putImageData(D,0,0);return o}
 // a soft copy of the bright, saturated pixels, drawn additively for bloom
 function artGlow(im){const w=im.width,h=im.height,a=document.createElement('canvas');a.width=w;a.height=h;const x=a.getContext('2d');x.drawImage(im,0,0);
   const D=x.getImageData(0,0,w,h),d=D.data;let n=0;
@@ -2579,7 +2587,7 @@ const Scene={
     this.fx.push({k:'boom',x:e.x,y:e.y,st:n+60,d:650,r:(e.h||30)*.7},{k:'ring',x:e.x,y:e.y,st:n+60,d:420,c:'#ffe0a0',r:(e.h||30)});
     for(let k=0;k<10;k++)this.smk.push({x:e.x+(Math.random()-.5)*20,y:e.y+(Math.random()-.5)*16,vx:(Math.random()-.5)*.4,vy:-.15-Math.random()*.3,r:5+Math.random()*6,g:.1,a:.55,l:120+Math.random()*80});
     this.shake=Math.max(this.shake,9);this.flash=Math.max(this.flash,.5)},
-  frag(sl,e){let cv=this.sprs[sl];const ar=cv&&cv._ar,im=ar&&(ar.img['idle']);if(im){const t=this.tmp;t.width=ar.m.fw;t.height=ar.m.fh;const x=t.getContext('2d');x.clearRect(0,0,t.width,t.height);x.drawImage(im,0,0,t.width,t.height,0,0,t.width,t.height);cv=t}if(!cv||!cv.width||!e.dw)return;let d;try{d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data}catch(_){return}
+  frag(sl,e){let cv=this.sprs[sl];const ar=cv&&cv._ar,im=ar&&(ar.img['idle']);if(im){const t=this.tmp;t.width=ar.m.fw*ARTU;t.height=ar.m.fh*ARTU;const x=t.getContext('2d');x.clearRect(0,0,t.width,t.height);x.drawImage(im,0,0,t.width,t.height,0,0,t.width,t.height);cv=t}if(!cv||!cv.width||!e.dw)return;let d;try{d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data}catch(_){return}
     const sx=e.dw/cv.width,sy=e.dh/cv.height;
     for(let k=0,tries=0;k<170&&tries<4000;tries++){const px=Math.random()*cv.width|0,py=Math.random()*cv.height|0,i=(py*cv.width+px)*4;if(d[i+3]<200)continue;k++;
       const x=e.left+px*sx,y=e.top+py*sy,a=Math.atan2(y-e.y,x-e.x),v=.4+Math.random()*1.6;
@@ -2690,7 +2698,7 @@ const Scene={
       else if(ta<720){s='attack';f=ta<90?0:ta<170?1:ta<250?2:ta<330?3:4}
       else{s=sp<1?'move':'idle';const q=st(s);f=Math.floor(now/1000*q[1]+i*2.3)%q[0]}
       if(!ar.img[pre+s]){s='idle';f=0}
-      const K=pre+s,im=ar.img[K],fw=ar.m.fw,fh=ar.m.fh,ck='a|'+E.key+'|'+K+'|'+(f=Math.min(f,ar.m.st[K][0]-1));
+      const K=pre+s,im=ar.img[K],fw=ar.m.fw*ARTU,fh=ar.m.fh*ARTU,ck='a|'+E.key+'|'+K+'|'+(f=Math.min(f,ar.m.st[K][0]-1));
       if(cv._k!==ck){cv._k=ck;if(cv.width!==fw)cv.width=fw;if(cv.height!==fh)cv.height=fh;const x=cv.getContext('2d');x.clearRect(0,0,fw,fh);x.drawImage(im,f*fw,0,fw,fh,0,0,fw,fh);
         const gl=ar.glow[K];if(gl){const g=cv._gc||(cv._gc=document.createElement('canvas')),gw=Math.ceil(fw/3),gh=Math.ceil(fh/3);g.width=gw;g.height=gh;g.getContext('2d').drawImage(gl,f*fw/3,0,fw/3,fh/3,0,0,gw,gh);cv._g=g}else cv._g=null}
       art=ar}
@@ -2699,7 +2707,7 @@ const Scene={
     cv._ar=art;
     // movement: walk in out of the fog
     const se=ease(sp),dep=.32+.68*se;
-    const cx=100+(cx0-100)*dep,sc=(art?art.m.k*Math.min(nF>2?1.35:nF>1?1.15:1.25,122/(art.m.fh*art.m.k),175/(art.m.fw*art.m.k)):def.scale/SK)*SC*dep,dw=cv.width*sc,dh=cv.height*sc;
+    const cx=100+(cx0-100)*dep,sc=(art?art.m.k/ARTU*Math.min(nF>2?1.35:nF>1?1.15:1.25,122/(art.m.fh*art.m.k),175/(art.m.fw*art.m.k)):def.scale/SK)*SC*dep,dw=cv.width*sc,dh=cv.height*sc;
     let fy=def.float?60+(dh*.5)*(1-dep):60+44*dep,ox=0,oy=0,kx=1,ky=1,rot=0;
     if(sp<1&&!def.float)oy-=Math.abs(Math.sin(sp*Math.PI*5))*3*(1-sp);
     // idle: breathe, shift weight
@@ -2717,7 +2725,7 @@ const Scene={
     const al=(sp<1?.25+.75*sp:1)*(art?(dying>.8?1-(dying-.8)/.2:1):dying>.15?1-(dying-.15)/.85:1);
     // contact shadow
     {const sy=def.float?104:fy,sw=dw*.36*(def.float?.7:1),gr=c.createRadialGradient(cx,sy,0,cx,sy,sw);gr.addColorStop(0,`rgba(0,0,0,${.65*al})`);gr.addColorStop(1,'rgba(0,0,0,0)');c.save();c.translate(cx,sy);c.scale(1,.2);c.translate(-cx,-sy);c.fillStyle=gr;c.beginPath();c.arc(cx,sy,sw,0,6.283);c.fill();c.restore()}
-    c.imageSmoothingEnabled=!art;
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const put=(img,a,mode)=>{c.save();c.globalAlpha=a;if(mode)c.globalCompositeOperation=mode;c.translate(x,yb);c.rotate(rot);c.scale(kx,ky);c.drawImage(img,-dw/2,-dh,dw,dh);c.restore()};
     // reflection on the wet floor
     if(!def.float&&dying<.3){c.save();c.globalAlpha=.14*al;c.translate(x,yb);c.scale(kx,-ky*.6);c.drawImage(cv,-dw/2,-dh,dw,dh);c.restore()}
