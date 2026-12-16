@@ -15,6 +15,8 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - `CARDS`: every card. Modules have `ins`/`outs` jacks; skills have `type:'skill'`. `POOL`, `UNC` and `RARES` control reward rarity.
 - `BEST`: every enemy (stats, weak/resist bands, rule text, sprite `draw`). `REDRAW` overrides sprites with the detailed versions. These painted sprites are now only a fallback.
 - `computeSteps()`: turns the rack, cables and sequencer into per-step damage. `patchScore()` rates a patch.
+- There is no clipping or damage ceiling. Heat (`heatGain()`, `HEATDIV`) is the only brake on big patches. Damage must stay roughly linear in rack size, so keep these guards: cable loops are refused (`hasLoop()` for auto-wire, `reaches()` by hand); copy effects never copy a voice that is already a copy (`v.copy`), and echoes never echo echoes; each multiplier applies once per voice (checked through `v.fx`); CV output is capped at `CVMAX`. A new copier or multiplier needs the same guard.
+- Enemy HP and attack come from `BAL` in `startFight()`. They were tuned so that normal fights take 3 to 5 turns, bosses 7 to 10, and a simple bot wins about 7 runs in 12.
 - `ARCH`: build archetypes (Drums, Drone, Harmony, Heat, Mod). Tags show on cards; `topArch()` biases `rollCards()` toward the deck's main archetype. Each has rare payoff cards and a relic.
 - Upgrades have two paths: `c.path` is 'a' or 'b'. Use `upA(c)`/`upB(c)`, not `c.up`, for effects. `upNoteA`/`upNoteB` hold the text; path B is applied generically at the end of `evalPort()`.
 - Enemy rack attacks (intents): `fry`, `jam`, `drain`, `lock` (module off next turn), `flip` (weak/resist swap next turn), `tax` (modules cost more next turn), `eject` (module back to hand). See `rackIntents()`.
