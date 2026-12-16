@@ -2135,7 +2135,7 @@ const FREQ={low:55,mid:147,high:440},SCALE=[0,7,3,10,12,10,7,5],curves={};
 function curve(kind){
   if(curves[kind])return curves[kind];
   const n=1024,c=new Float32Array(n);
-  for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=kind==='drive'?Math.tanh(x*8):Math.sin(x*Math.PI*2.5)}
+  for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=kind==='drive'?Math.tanh(x*8):kind==='soft'?Math.tanh(x*2.2)/Math.tanh(2.2):kind==='crush3'?Math.round(x*3)/3:kind==='crush2'?Math.round(x*2)/2:Math.sin(x*Math.PI*2.5)}
   return curves[kind]=c;
 }
 let PRIG=null;
@@ -2158,24 +2158,38 @@ function prig(){
   PRIG={inp};return PRIG;
 }
 function voice(v,s,t){
-  let o;
+  let o;const fx=v.fx||[],has_=k=>fx.includes(k);
   const key=Math.pow(2,((typeof FLOORS!=='undefined'&&FLOORS[Math.min(15,S.depth||0)].root)||0)/12);
-  if(v.band==='noise'){o=AC.createBufferSource();o.buffer=nbuf()}
-  else{o=AC.createOscillator();o.type=v.wave==='sawtooth'||v.wave==='square'?v.wave:'sine';o.frequency.value=FREQ[v.band]*key*Math.pow(2,SCALE[s]/12);if(v.fx.includes('chorus'))o.detune.value=18}
-  if(v.band==='low'&&!v.echo){const sub=AC.createOscillator(),sg=AC.createGain();sub.frequency.value=FREQ.low*key/2*Math.pow(2,SCALE[s]/12);env(sg,t,.005,.35,.4);sub.connect(sg);sg.connect(master);sub.start(t);sub.stop(t+.5)}
-  let n=o;const add=x=>{n.connect(x);n=x};
-  if(v.fx.includes('lpf')){const b=AC.createBiquadFilter();b.type='lowpass';b.Q.value=8;b.frequency.setValueAtTime(2000,t);b.frequency.exponentialRampToValueAtTime(260,t+.3);add(b)}
-  if(v.fx.includes('hpf')){const b=AC.createBiquadFilter();b.type='highpass';b.Q.value=5;b.frequency.value=900;add(b)}
-  if(v.fx.includes('decim')){const w=AC.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++)c[i]=Math.round((i/255*2-1)*3)/3;w.curve=c;add(w)}
-  if(v.fx.includes('bpf')){const b=AC.createBiquadFilter();b.type='bandpass';b.Q.value=4;b.frequency.value=800;add(b)}
-  if(v.fx.includes('fold')){const w=AC.createWaveShaper();w.curve=curve('fold');add(w)}
-  if(v.fx.includes('drive')){const w=AC.createWaveShaper();w.curve=curve('drive');add(w)}
-  const g=AC.createGain(),lvl=Math.min(.32,.08+v.dmg*.015)*(v.echo?.4:1),st=t+(v.echo?.12:0);
-  const hold=v.rat?.04:.12,end=v.rat?.1:.42;
-  g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(lvl,st+.006);g.gain.setValueAtTime(lvl,st+hold);g.gain.exponentialRampToValueAtTime(.0001,st+end);
+  const gr=has_('grain')?+((v.key||'').match(/g(\d)$/)||[0,0])[1]:-1;  // grains: staggered short bursts
+  const st=t+(v.echo?.12:0)+(gr>0?gr*.045:0);
+  const isN=v.band==='noise'||v.wave==='noise',f0=FREQ[v.band==='noise'?'mid':v.band]*key*Math.pow(2,SCALE[s]/12);
+  if(isN){o=AC.createBufferSource();o.buffer=nbuf()}
+  else{o=AC.createOscillator();o.type=['sawtooth','square','triangle'].includes(v.wave)?v.wave:'sine';o.frequency.value=f0;
+    if(has_('chorus'))o.detune.value=18;if(has_('unison'))o.detune.value=(v.key||'').length%2?-14:14;
+    if(v.drum&&v.band==='low'){o.frequency.setValueAtTime(f0*3,st);o.frequency.exponentialRampToValueAtTime(f0*.8,st+.12)}  // kick
+    if(has_('fm')){const md=AC.createOscillator(),mg=AC.createGain();md.frequency.value=f0*2;mg.gain.value=f0*1.6;md.connect(mg);mg.connect(o.frequency);md.start(st);md.stop(st+.5)}}
+  if(v.band==='low'&&!v.echo&&!isN){const sub=AC.createOscillator(),sg=AC.createGain();sub.frequency.value=f0/2;env(sg,st,.005,.35,.4);sub.connect(sg);sg.connect(master);sub.start(st);sub.stop(st+.5)}
+  let n=o;const add=x=>{n.connect(x);n=x},bq=(type,f,q)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;add(b);return b},sh=c=>{const w=AC.createWaveShaper();w.curve=c;add(w)};
+  if(isN&&v.band!=='noise')bq(v.band==='low'?'lowpass':v.band==='mid'?'bandpass':'highpass',v.band==='low'?380:v.band==='mid'?1400:6000,v.band==='mid'?1.2:.8);  // pitched noise: hats and filtered noise
+  if(has_('lpf')){const b=bq('lowpass',2000,8);b.frequency.setValueAtTime(2000,st);b.frequency.exponentialRampToValueAtTime(260,st+.3)}
+  if(has_('ladder')){const b=bq('lowpass',2600,14);b.frequency.setValueAtTime(2600,st);b.frequency.exponentialRampToValueAtTime(160,st+.35)}
+  if(has_('hpf'))bq('highpass',900,5);
+  if(has_('bpf'))bq('bandpass',800,4);
+  if(has_('formant')){bq('peaking',700,5).gain.value=14;bq('peaking',1150,6).gain.value=12}
+  if(has_('phaser')){const b=bq('notch',400,3);b.frequency.setValueAtTime(400,st);b.frequency.exponentialRampToValueAtTime(2400,st+.4)}
+  if(has_('comb')){const d=AC.createDelay(.05),fb=AC.createGain(),mx=AC.createGain();d.delayTime.value=Math.min(.049,2/(f0||220));fb.gain.value=.65;n.connect(mx);n.connect(d);d.connect(fb);fb.connect(d);d.connect(mx);n=mx}
+  if(has_('ring')){const rm=AC.createGain(),ro=AC.createOscillator();rm.gain.value=0;ro.frequency.value=f0*2.73;ro.connect(rm.gain);ro.start(st);ro.stop(st+.5);add(rm)}
+  if(has_('decim'))sh(curve('crush3'));
+  if(has_('bitcrush'))sh(curve('crush2'));
+  if(has_('tube')||has_('sat')||has_('redline'))sh(curve('soft'));
+  if(has_('fold'))sh(curve('fold'));
+  if(has_('drive'))sh(curve('drive'));
+  const loud=Math.max(.35,Math.min(1.8,v.loud||1)),lvl=Math.min(.32,.08+v.dmg*.015)*(v.echo?.4:1)*loud;
+  const hold=v.rat?.04:gr>=0?.02:.12,end=v.rat?.1:gr>=0?.09:.42,atk=has_('side')?.07:.006;
+  const g=AC.createGain();g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(lvl,st+atk);g.gain.setValueAtTime(lvl,st+Math.max(atk,hold));g.gain.exponentialRampToValueAtTime(.0001,st+end);
   add(g);g.connect(prig().inp);o.start(st);o.stop(st+end+.04);
   if(v.rat)voice({...v,rat:0},s,t+.11);
-  if(!v.echo)nz(master,st,.06,.08,'bandpass',2600,1.2);
+  if(!v.echo&&gr<=0)nz(master,st,.06,.08,'bandpass',2600,1.2);
 }
 function playStep(step,s){
   if(!AC)return;const t=AC.currentTime+.01;
