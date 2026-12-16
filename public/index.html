@@ -1492,6 +1492,8 @@ function evalPort(m,p,s,memo){
     case'delay':{const now=inp('in')||[],prev=s>0?(inp('in',s-1)||[]):[];r=now.concat(map(prev,v=>{v.dmg*=(bio()===9?1:.5)*(has('bbd')?1.5:1);v.echo=1;v.key+='d';return v}));break}
     case'mixer':r=map((inp('a')||[]).concat(inp('b')||[],inp('c')||[],inp('d')||[]),v=>{v.dmg+=1;return v});break;
   }
+  // voices from a double-triggered gate (Ratchet) retrigger when played
+  if(Array.isArray(r)&&r.length&&d.ins&&d.ins.some(q=>q[0]==='gate')&&inp('gate')===2)r=r.map(v=>({...v,rat:1}));
   if(DRUMK.includes(mod.key)&&Array.isArray(r))r=r.map(v=>({...v,drum:1,dmg:v.dmg+(has('drumkey')?2:0)}));
   if(upB(mod.card)&&r!=null&&r!==false){
     if(UPOSC.includes(mod.key)&&Array.isArray(r))r=r.map(v=>({...v,loud:(v.loud||1)*.5}));
@@ -2169,8 +2171,10 @@ function voice(v,s,t){
   if(v.fx.includes('fold')){const w=AC.createWaveShaper();w.curve=curve('fold');add(w)}
   if(v.fx.includes('drive')){const w=AC.createWaveShaper();w.curve=curve('drive');add(w)}
   const g=AC.createGain(),lvl=Math.min(.32,.08+v.dmg*.015)*(v.echo?.4:1),st=t+(v.echo?.12:0);
-  g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(lvl,st+.006);g.gain.setValueAtTime(lvl,st+.12);g.gain.exponentialRampToValueAtTime(.0001,st+.42);
-  add(g);g.connect(prig().inp);o.start(st);o.stop(st+.46);
+  const hold=v.rat?.04:.12,end=v.rat?.1:.42;
+  g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(lvl,st+.006);g.gain.setValueAtTime(lvl,st+hold);g.gain.exponentialRampToValueAtTime(.0001,st+end);
+  add(g);g.connect(prig().inp);o.start(st);o.stop(st+end+.04);
+  if(v.rat)voice({...v,rat:0},s,t+.11);
   if(!v.echo)nz(master,st,.06,.08,'bandpass',2600,1.2);
 }
 function playStep(step,s){
