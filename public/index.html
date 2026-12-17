@@ -2006,8 +2006,14 @@ function storyKey(){const st=S.story,pg=st.pages[st.i];if(pg.art)return pg.art;i
   const a=S.act||1,pool=[[],NORMALS.concat(ELITES),NORMALS2.concat(ELITES2),NORMALS3.concat(ELITES3),NORMALS4.concat(ELITES4),NORMALS5.concat(ELITES5)][a].filter(k=>ART[k]);
   let h=0;for(const ch of pg.h+st.i)h=(h*31+ch.charCodeAt(0))>>>0;return pool[h%pool.length]}
 let SART=0;
+/* custom story art: assets/story/<id>.png, id = storyId(page). Only ids listed in STORY_ART are fetched; others use the corridor scene. */
+const STORY_ART=new Set([]),STORYIMG={};
+const storyId=pg=>pg.art||((pg.k||'')+' '+pg.h).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.src=`assets/story/${id}.png?v=${ART_V}`}return o.ok?o.im:null}
 function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)return;const id=++SART,key=storyKey(),ar=key&&artLoad(key),x=cv.getContext('2d'),W0=cv.width,H0=cv.height,tint=STORYTINT[S.act||1],t0=performance.now();
+  const sid=storyId(S.story.pages[S.story.i]);
   const frame=now=>{if(id!==SART||!cv.isConnected)return;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#0b0908';x.fillRect(0,0,W0,H0);
+    const cim=storyImg(sid);if(cim){const r=Math.max(W0/cim.width,H0/cim.height),w=cim.width*r,h=cim.height*r;x.imageSmoothingEnabled=false;x.drawImage(cim,(W0-w)/2,(H0-h)/2,w,h);requestAnimationFrame(frame);return}
     if(Scene.bg){x.imageSmoothingEnabled=true;x.drawImage(Scene.bg,0,Scene.bg.height*.1,Scene.bg.width,Scene.bg.height*.8,0,0,W0,H0)}
     if(tint){x.globalCompositeOperation='color';x.globalAlpha=.55;x.fillStyle=tint;x.fillRect(0,0,W0,H0);x.globalCompositeOperation='source-over';x.globalAlpha=1}
     const im=ar&&ar.img.idle;
