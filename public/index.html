@@ -1447,7 +1447,9 @@ function startFight(key,depth,extra){
   {const pat=d.pattern,avg=pat.reduce((a,it)=>a+(it.atk||0)*(it.hits||1),0)/pat.length||1,T=(d.boss?8.5:d.elite?5:4)*1.25,L=S.maxHp*(d.boss?BAL.lb:d.elite?BAL.le:BAL.ln);
    S.atkM=L/(T*avg*nF*atM)*(V()>=2?1.1:1)}
   /* health = your average fire so far (mostly recent turns) x target turns (4 normal, 5 elite, 8.5 boss), then up to 50% more so some fights run long. Before your first fire of the run it keeps the preset. */
-  if(S.lastDmg>0){const want=Math.max(20,S.lastDmg*(d.boss?8.5:d.elite?5:4)*(1+Math.random()*.5)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;S.foes.forEach(f=>{f.hp=f.maxHp=Math.max(5,Math.round(f.maxHp*r))})}
+  /* the patch you carry in is re-scored against this foe: if it beats your average (you mounted more since), that counts instead */
+  let base=S.lastDmg||0;if(base>0&&S.rack.length){try{base=Math.max(base,computeSteps().reduce((a,x)=>a+x.dmg,0))}catch(e){}}
+  if(base>0){const want=Math.max(20,base*(d.boss?8.5:d.elite?5:4)*(1+Math.random()*.5)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;S.foes.forEach(f=>{f.hp=f.maxHp=Math.max(5,Math.round(f.maxHp*r))})}
   const inRack=new Set(S.rack.map(m=>m.card.id));
   S.draw=shuffle(S.deck.filter(c=>!inRack.has(c.id)).map(c=>({...c})));S.discard=[];S.hand=[];
   if(S.tut!=null){const order=['limiter','lpf','square','saw','ratchet','mixer','limiter','sine','lfo','saw'],pool=[...S.draw];S.draw=[];order.forEach(k=>{const i=pool.findIndex(c=>c.key===k);if(i>=0)S.draw.push(pool.splice(i,1)[0])});S.draw=pool.concat(S.draw)}
