@@ -1443,38 +1443,14 @@ function startFight(key,depth,extra){
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;keys.forEach(artLoad);
   S.foes=keys.map((k,i)=>{const dd=BEST[k],h=Math.round(hp*(dd.hp/d.hp)*hpM);return{key:k,slot:i,pattern:dd.pattern,resist:dd.resist,weak:dd.weak,hp:h,maxHp:h,block:0,str:0,pi:Math.floor(Math.random()*dd.pattern.length*(i?1:0)),atkF:atM}});
   S.enemy=S.foes[0];
+  /* health = your average fire so far (mostly recent turns) x target turns (4 normal, 5 elite, 8.5 boss), then up to 50% more so some fights run long. Before your first fire of the run it keeps the preset. */
+  if(S.lastDmg>0){const want=Math.max(20,S.lastDmg*(d.boss?8.5:d.elite?5:4)*(1+Math.random()*.5)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;S.foes.forEach(f=>{f.hp=f.maxHp=Math.max(5,Math.round(f.maxHp*r))})}
   const inRack=new Set(S.rack.map(m=>m.card.id));
   S.draw=shuffle(S.deck.filter(c=>!inRack.has(c.id)).map(c=>({...c})));S.discard=[];S.hand=[];
   if(S.tut!=null){const order=['limiter','lpf','square','saw','ratchet','mixer','limiter','sine','lfo','saw'],pool=[...S.draw];S.draw=[];order.forEach(k=>{const i=pool.findIndex(c=>c.key===k);if(i>=0)S.draw.push(pool.splice(i,1)[0])});S.draw=pool.concat(S.draw)}
   Scene.reset();
   startTurn();
-  estStart(d,hp);
 }
-/* Enemy health follows your build. In the background, a few short simulated fights: draw 5 a turn from a shuffled copy of your deck, mount what you can afford (biggest first), auto-wire and fire once a turn. The enemy gets the average damage of the first T turns as health. */
-function estWire(rack){const sv={rack:S.rack,cables:S.cables,g:S.seq.gates,n:S.seq.notes.slice(),idle:S.idle,ph:S.phase};
-  try{S.rack=rack;S.cables=sv.cables.filter(c=>(c.fm==='seq'||rack.some(m=>m.uid===c.fm))&&(c.tm==='out'||rack.some(m=>m.uid===c.tm)));S.phase='play';autoWire(1,90);return Math.max(0,computeSteps().reduce((a,x)=>a+x.dmg,0))}
-  catch(e){return 0}
-  finally{S.rack=sv.rack;S.cables=sv.cables;S.seq.gates=sv.g;S.seq.notes=sv.n;S.idle=sv.idle;S.phase=sv.ph}}
-function* estGen(T){const inR=new Set(S.rack.map(m=>m.card.id)),base=S.rack.slice(),deck=S.deck.filter(c=>!inR.has(c.id)),memo={},N=3;let sum=0;
-  for(let smp=0;smp<N;smp++){const rack=base.slice();let draw=shuffleM(deck.slice()),disc=[],tot=0,last=0,lastN=-1;
-    for(let t=0;t<Math.ceil(T);t++){
-      const hand=[];for(let k=0;k<5;k++){if(!draw.length){draw=shuffleM(disc);disc=[]}if(draw.length)hand.push(draw.pop())}
-      let en=S.maxEnergy;const sv=S.rack;S.rack=rack;
-      hand.sort((a,b)=>(CARDS[b.key].base||0)-(CARDS[a.key].base||0)).forEach(c=>{const d=CARDS[c.key],co=d.cost||0;if(d.type==='module'&&co<=en&&canMount(c.key)){en-=co;rack.push({uid:'e'+id(),key:c.key,card:c})}else disc.push(c)});
-      S.rack=sv;
-      if(rack.length&&rack.length!==lastN){lastN=rack.length;const key=rack.map(m=>m.card.id).sort().join();if(memo[key]==null){memo[key]=estWire(rack.slice());yield}last=memo[key]}
-      tot+=last*Math.min(1,T-t)}
-    sum+=tot}
-  return sum/N}
-let EST=null;
-function estStart(d,hp){EST=null;if(S.tut!=null)return;
-  const g=estGen(d.boss?7.5:d.elite?4.5:3.6),foes=S.foes,job={g,foes,done:false};
-  job.fin=v=>{job.done=true;if(EST===job)EST=null;if(!(v>0)||S.foes!==foes)return;
-    const want=Math.max(20,v*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;
-    foes.forEach(f=>{const nm=Math.max(5,Math.round(f.maxHp*r));f.hp=Math.max(1,Math.round(f.hp*nm/f.maxHp));f.maxHp=nm});if(S.phase==='play')render()};
-  job.step=()=>{if(job.done)return;if(S.foes!==foes){job.done=true;return}const x=g.next();if(x.done)job.fin(x.value);else setTimeout(job.step,30)};
-  EST=job;setTimeout(job.step,400)}
-function estFinish(){const j=EST;if(!j||j.done)return;if(S.foes!==j.foes){j.done=true;return}let x;do x=j.g.next();while(!x.done);j.fin(x.value)}
 function startTurn(){
   S.turn=(S.turn||0)+1;S.autoPause=0;S.idle={};
   S.energy=S.maxEnergy+(S.turn===1&&has('battery')?1:0)+(has('psu')?1:0)+(S.nextE||0);S.nextE=0;S.shield=(S.turn===1&&has('capacitor')?8:0)+(has('strap')?3:0);S.sel=null;
@@ -1849,13 +1825,14 @@ function liveStart(steps){
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
     stop(){timers.forEach(clearTimeout);clearInterval(hl);cues.forEach(c=>{c.r=c.r??false;c.el&&c.el.remove()});cnt&&cnt.remove();LIVE.cb=null;btns.forEach(b=>b.classList.remove('want','nextn'));settle()}}}
 async function runPatch(){
-  estFinish();
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
   audio();S.phase='running';S.sel=null;duck(1);
   const vr=$('#view').getBoundingClientRect();
   if(vr.top<0||vr.bottom>innerHeight-80){window.scrollTo({top:Math.max(0,scrollY+vr.top-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});render();await sleep(380)}
   const steps=computeSteps();
+  /* running average of what your patch deals per fire: sets the next fight's enemy health */
+  if(S.tut==null){const t=steps.reduce((a,x)=>a+x.dmg,0);S.lastDmg=S.lastDmg>0?S.lastDmg*.65+t*.35:t}
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
   const live=S.act>=3&&steps.some(x=>x.dmg>0);let L=null;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};if(!PROF.liveSeen[S.act]){await liveHelp();PROF.liveSeen[S.act]=1;saveProf()}}L=liveStart(steps)}
@@ -3320,7 +3297,7 @@ function rackIntents(it){
 }
 const isFried=(m,p)=>(S.fried||[]).some(f=>f.m===m&&f.p===p);
 function patchScore(){const st=computeSteps();let rc=0,sc=0;st.forEach(x=>{const c=S.enemy&&S.enemy.key==='sentinel'&&x.dmg?1:0;rc+=c;sc+=x.dmg-c*3.5+x.arm*.6});if((S.heat||0)+heatGain(st)>=HEATMAX)sc+=has('exchanger')||bio()===12?8:-12;const room=Math.max(0,S.shield)+S.hp/5;if(rc>room)sc-=200+(rc-room)*20;return sc}
-function autoWire(silent,budget){
+function autoWire(silent){
   // auto-wire can block the main thread for about a second on big racks: queue music past it so it never runs dry
   if(typeof Music!=='undefined')Music.tick(2);
   if(S.phase!=='play')return;
@@ -3329,7 +3306,7 @@ function autoWire(silent,budget){
   const lockG=!!(S.enemy&&S.enemy.gates),L=LEN(),all=mods(),ins=[];
   all.forEach(m=>insOf(m).forEach(([p,t])=>{if(isFried(m.uid,p))return;const outs=[];all.forEach(o=>{if(o.uid!==m.uid)CARDS[o.key].outs.forEach(([op,ot])=>{if(ot===t)outs.push([o.uid,op])})});if(outs.length)ins.push({m:m.uid,p,t,outs})}));
   if(!ins.length){if(!silent)toast('NOTHING TO PATCH YET');return}
-  const AW0=performance.now(),AWMAX=budget||700;
+  const AW0=performance.now(),AWMAX=700;
   const save={c:S.cables,g:S.seq.gates,n:S.seq.notes.slice()};
   const build=a=>a.map((k,i)=>k<0?null:{fm:ins[i].outs[k][0],fp:ins[i].outs[k][1],tm:ins[i].m,tp:ins[i].p,t:ins[i].t}).filter(Boolean);
   const apply=st=>{S.cables=build(st.a);S.seq.gates=st.g;S.seq.notes=st.n};
