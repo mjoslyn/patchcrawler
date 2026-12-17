@@ -1348,24 +1348,24 @@ for(const k in REDRAW){const R=REDRAW[k];Object.assign(BEST[k],{w:R.w,h:R.h,draw
 /* ---------- act III: the dream. Echoes of earlier demons, recolored (hue) with new rules ---------- */
 {const E3=(base,o)=>{const b=BEST[base];return{w:b.w,h:b.h,scale:b.scale,float:b.float,draw:b.draw,pal:b.pal,art:base,...o}};
 Object.assign(BEST,{
-  mirage:E3('wraith',{name:'Mirage',hp:70,resist:'low',weak:'high',hue:170,passive:'Blur: one step each turn passes right through it.',pattern:[{atk:6,hits:2},{block:10,jam:1},{atk:13}]}),
-  sleepwalker:E3('golem',{name:'Sleepwalker',hp:72,resist:'high',weak:'low',hue:230,passive:'Heavy sleep: the first step that hits each turn deals double. Every step after deals half.',pattern:[{atk:12},{block:12,tax:1},{atk:7,hits:2}]}),
-  nighthound:E3('hound',{name:'Night Hound',hp:72,resist:'mid',weak:'low',hue:260,passive:'Restless: its weak and resist bands change every turn.',pattern:[{atk:5,hits:3},{atk:10,drain:1},{block:8,flip:1}]}),
-  palespider:E3('arp',{name:'Pale Spider',hp:78,resist:null,weak:'mid',hue:300,passive:'Web: steps with 3 or more voices deal +50%. Steps with 1 voice deal half.',pattern:[{atk:8,fry:1},{atk:4,hits:3},{block:10,lock:1}]}),
-  paleknight:E3('knight',{name:'Pale Knight',hp:100,elite:1,resist:'low',weak:'high',hue:200,passive:'Vigil: your biggest step each turn deals half.',pattern:[{atk:12,block:8},{atk:6,hits:3,jam:1},{block:16,buff:3},{atk:22}]}),
-  nightbanshee:E3('banshee',{name:'Night Banshee',hp:115,elite:1,resist:'high',weak:'mid',hue:150,passive:'Lullaby: most of its attacks also lock one of your modules for the next turn.',pattern:[{atk:10,lock:1},{atk:5,hits:3,lock:1},{block:12,flip:1},{atk:18,lock:1}]}),
-  nightmare:E3('sleeper',{name:'The Nightmare',hp:240,boss:1,resist:null,weak:null,hue:110,passive:'Lucid: each turn it resists the band your patch uses most and is weak to the one it uses least.',pattern:[{atk:10,lock:1},{atk:5,hits:3,flip:1},{block:18,tax:1},{atk:16,drain:1},{atk:8,hits:2,eject:1}]})
+  mirage:E3('wraith',{float:1,name:'Mirage',hp:70,resist:'low',weak:'high',hue:170,passive:'Blur: one step each turn passes right through it.',pattern:[{atk:6,hits:2},{block:10,jam:1},{atk:13}]}),
+  sleepwalker:E3('golem',{float:0,name:'Sleepwalker',hp:72,resist:'high',weak:'low',hue:230,passive:'Heavy sleep: the first step that hits each turn deals double. Every step after deals half.',pattern:[{atk:12},{block:12,tax:1},{atk:7,hits:2}]}),
+  nighthound:E3('hound',{float:0,name:'Night Hound',hp:72,resist:'mid',weak:'low',hue:260,passive:'Restless: its weak and resist bands change every turn.',pattern:[{atk:5,hits:3},{atk:10,drain:1},{block:8,flip:1}]}),
+  palespider:E3('arp',{float:0,name:'Pale Spider',hp:78,resist:null,weak:'mid',hue:300,passive:'Web: steps with 3 or more voices deal +50%. Steps with 1 voice deal half.',pattern:[{atk:8,fry:1},{atk:4,hits:3},{block:10,lock:1}]}),
+  paleknight:E3('knight',{float:0,name:'Pale Knight',hp:100,elite:1,resist:'low',weak:'high',hue:200,passive:'Vigil: your biggest step each turn deals half.',pattern:[{atk:12,block:8},{atk:6,hits:3,jam:1},{block:16,buff:3},{atk:22}]}),
+  nightbanshee:E3('banshee',{float:1,name:'Night Banshee',hp:115,elite:1,resist:'high',weak:'mid',hue:150,passive:'Lullaby: most of its attacks also lock one of your modules for the next turn.',pattern:[{atk:10,lock:1},{atk:5,hits:3,lock:1},{block:12,flip:1},{atk:18,lock:1}]}),
+  nightmare:E3('sleeper',{float:1,name:'The Nightmare',hp:240,boss:1,resist:null,weak:null,hue:110,passive:'Lucid: each turn it resists the band your patch uses most and is weak to the one it uses least.',pattern:[{atk:10,lock:1},{atk:5,hits:3,flip:1},{block:18,tax:1},{atk:16,drain:1},{atk:8,hits:2,eject:1}]})
 });
 PHASES.nightmare={n:'NIGHT TERROR',d:'every attack hits one extra time.'}
 /* act IV: double time. The waking world, more recolored echoes */
 Object.assign(BEST,{
-  hushghoul:E3('ghoul',{name:'Hush Ghoul',hp:74,resist:'high',weak:'mid',hue:200,passive:'Hush: each step that hits it deals 20% less than the one before.',pattern:[{atk:7,hits:2},{block:10,jam:1},{atk:14}]}),
-  clockmites:E3('mite',{name:'Clock Mites',hp:70,resist:'mid',weak:'high',hue:140,passive:'Swarming: one step can take at most 15% of its max health.',pattern:[{atk:3,hits:5},{atk:9,drain:1},{block:8,tax:1}]}),
-  statichusk:E3('husk',{name:'Static Husk',hp:80,resist:'low',weak:'mid',hue:280,passive:'Recharge: heals 4% of its max health at the start of each turn.',pattern:[{atk:12},{atk:6,hits:2,fry:1},{block:12,lock:1}]}),
-  ironmaw:E3('maw',{name:'Iron Maw',hp:78,resist:null,weak:'low',hue:60,passive:'Bite: your first step deals double and your last step deals nothing.',pattern:[{atk:13},{atk:5,hits:3,eject:1},{block:10,buff:2}]}),
-  brassbrute:E3('brute',{name:'Brass Brute',hp:110,elite:1,resist:'mid',weak:'high',hue:300,passive:'Thick hide: steps under 3% of its max health deal half.',pattern:[{atk:14,block:10},{atk:7,hits:3},{buff:4,block:14,tax:1},{atk:24}]}),
-  glasssentinel:E3('sentinel',{name:'Glass Sentinel',hp:100,elite:1,resist:'low',weak:'mid',hue:180,passive:'Mirror: every step that hits it reflects 2 to you.',pattern:[{atk:10,flip:1},{atk:5,hits:3,jam:1},{block:16,lock:1},{atk:20}]}),
-  hushprime:E3('conductor',{name:'Hush Prime',hp:230,boss:1,resist:null,weak:'high',hue:180,passive:'Silencer: every note you miss heals it 3% of its max health.',pattern:[{atk:11,tax:1},{atk:5,hits:4,jam:1},{block:20,lock:1},{atk:18,flip:1},{atk:9,hits:2,eject:1}]})
+  hushghoul:E3('ghoul',{float:0,name:'Hush Ghoul',hp:74,resist:'high',weak:'mid',hue:200,passive:'Hush: each step that hits it deals 20% less than the one before.',pattern:[{atk:7,hits:2},{block:10,jam:1},{atk:14}]}),
+  clockmites:E3('mite',{float:0,name:'Clock Mites',hp:70,resist:'mid',weak:'high',hue:140,passive:'Swarming: one step can take at most 15% of its max health.',pattern:[{atk:3,hits:5},{atk:9,drain:1},{block:8,tax:1}]}),
+  statichusk:E3('husk',{float:0,name:'Static Husk',hp:80,resist:'low',weak:'mid',hue:280,passive:'Recharge: heals 4% of its max health at the start of each turn.',pattern:[{atk:12},{atk:6,hits:2,fry:1},{block:12,lock:1}]}),
+  ironmaw:E3('maw',{float:0,name:'Iron Maw',hp:78,resist:null,weak:'low',hue:60,passive:'Bite: your first step deals double and your last step deals nothing.',pattern:[{atk:13},{atk:5,hits:3,eject:1},{block:10,buff:2}]}),
+  brassbrute:E3('brute',{float:0,name:'Brass Brute',hp:110,elite:1,resist:'mid',weak:'high',hue:300,passive:'Thick hide: steps under 3% of its max health deal half.',pattern:[{atk:14,block:10},{atk:7,hits:3},{buff:4,block:14,tax:1},{atk:24}]}),
+  glasssentinel:E3('sentinel',{float:0,name:'Glass Sentinel',hp:100,elite:1,resist:'low',weak:'mid',hue:180,passive:'Mirror: every step that hits it reflects 2 to you.',pattern:[{atk:10,flip:1},{atk:5,hits:3,jam:1},{block:16,lock:1},{atk:20}]}),
+  hushprime:E3('conductor',{float:0,name:'Hush Prime',hp:230,boss:1,resist:null,weak:'high',hue:180,passive:'Silencer: every note you miss heals it 3% of its max health.',pattern:[{atk:11,tax:1},{atk:5,hits:4,jam:1},{block:20,lock:1},{atk:18,flip:1},{atk:9,hits:2,eject:1}]})
 });
 PHASES.hushprime={n:'FULL STOP',d:'every attack hits one extra time.'}}
 const WEAPON={w:72,h:46,mx:36,my:2.5,ly:28.6,pal:{1:'#4a4e57',2:'#25272c',3:'#ffa020',4:'#a8aeb8',5:'#fff2c0',6:'#0c0d10',7:'#d8cdb5',8:'#8a1a14'},
@@ -2751,7 +2751,7 @@ const ease=p=>p<0?0:p>1?1:1-(1-p)*(1-p)*(1-p);
 const clamp01=v=>v<0?0:v>1?1:v;
 // Enemy art: frame strips per state in assets/enemies/<group>/<slug>/ (see manifest.json there).
 // st: frames, fps, loop. Frames are fw x fh, anchored at bottom center; k is screen px per art px.
-const ART_V=1,ARTC={};
+const ART_V=2,ARTC={};
 const ART={
 golem:{p:'normal/slag-golem',fw:144,fh:137,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
 wraith:{p:'normal/hollow-wraith',fw:110,fh:165,k:0.5576,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
@@ -2781,6 +2781,23 @@ magnet:{p:'normal/magnet-beast',fw:161,fh:109,k:0.56,st:{'idle':[6,7,1],'move':[
 shade:{p:'normal/glass-shade',fw:171,fh:138,k:0.5795,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
 colossus:{p:'elite/fossil-colossus',fw:143,fh:166,k:0.6265,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
 sleeper:{p:'other/the-sleeper',fw:164,fh:174,k:0.6322,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0],'dormant-idle':[6,7,1],'dormant-move':[6,10,1],'dormant-attack':[5,12,0],'dormant-hit':[3,10,0],'dormant-death':[8,7.3,0]}}};
+// Act III and IV enemies have their own art
+Object.assign(ART,{
+mirage:{p:'normal/mirage',fw:162,fh:195,k:0.4173,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+sleepwalker:{p:'normal/sleepwalker',fw:164,fh:165,k:0.4944,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+nighthound:{p:'normal/night-hound',fw:168,fh:135,k:0.606,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+palespider:{p:'normal/pale-spider',fw:172,fh:116,k:0.589,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+paleknight:{p:'elite/pale-knight',fw:184,fh:233,k:0.406,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+nightbanshee:{p:'elite/night-banshee',fw:172,fh:201,k:0.4717,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+nightmare:{p:'bosses/the-nightmare',fw:222,fh:176,k:0.6175,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+hushghoul:{p:'normal/hush-ghoul',fw:144,fh:180,k:0.4526,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+clockmites:{p:'normal/clock-mites',fw:166,fh:132,k:0.6105,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+statichusk:{p:'normal/static-husk',fw:170,fh:190,k:0.4276,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+ironmaw:{p:'normal/iron-maw',fw:174,fh:136,k:0.5849,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+brassbrute:{p:'elite/brass-brute',fw:184,fh:191,k:0.4976,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+glasssentinel:{p:'elite/glass-sentinel',fw:150,fh:193,k:0.4916,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
+hushprime:{p:'bosses/hush-prime',fw:164,fh:172,k:0.6476,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}}
+});
 for(const k in BEST){const b=BEST[k];if(b.art&&ART[b.art]&&!ART[k]){const m=ART[b.art];ART[k]={...m,hue:b.hue,st:Object.fromEntries(Object.entries(m.st).filter(([n])=>!n.startsWith('dormant')))}}}
 // rotate the hue of a sprite strip (act III recolors)
 function hueRot(c,deg){const w=c.width,h=c.height,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.drawImage(c,0,0);const D=x.getImageData(0,0,w,h),p=D.data,a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a);

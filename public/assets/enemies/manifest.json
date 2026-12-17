@@ -1059,5 +1059,523 @@
     0
    ]
   }
+ },
+ "mirage": {
+  "path": "normal/mirage",
+  "name": "Mirage",
+  "group": "normal",
+  "fw": 162,
+  "fh": 195,
+  "ax": 81.0,
+  "ay": 193,
+  "k": 0.4173,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "sleepwalker": {
+  "path": "normal/sleepwalker",
+  "name": "Sleepwalker",
+  "group": "normal",
+  "fw": 164,
+  "fh": 165,
+  "ax": 82.0,
+  "ay": 163,
+  "k": 0.4944,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "nighthound": {
+  "path": "normal/night-hound",
+  "name": "Night Hound",
+  "group": "normal",
+  "fw": 168,
+  "fh": 135,
+  "ax": 84.0,
+  "ay": 133,
+  "k": 0.606,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "palespider": {
+  "path": "normal/pale-spider",
+  "name": "Pale Spider",
+  "group": "normal",
+  "fw": 172,
+  "fh": 116,
+  "ax": 86.0,
+  "ay": 114,
+  "k": 0.589,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "paleknight": {
+  "path": "elite/pale-knight",
+  "name": "Pale Knight",
+  "group": "elite",
+  "fw": 184,
+  "fh": 233,
+  "ax": 92.0,
+  "ay": 231,
+  "k": 0.406,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "nightbanshee": {
+  "path": "elite/night-banshee",
+  "name": "Night Banshee",
+  "group": "elite",
+  "fw": 172,
+  "fh": 201,
+  "ax": 86.0,
+  "ay": 199,
+  "k": 0.4717,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "nightmare": {
+  "path": "bosses/the-nightmare",
+  "name": "The Nightmare",
+  "group": "boss",
+  "fw": 222,
+  "fh": 176,
+  "ax": 111.0,
+  "ay": 174,
+  "k": 0.6175,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "hushghoul": {
+  "path": "normal/hush-ghoul",
+  "name": "Hush Ghoul",
+  "group": "normal",
+  "fw": 144,
+  "fh": 180,
+  "ax": 72.0,
+  "ay": 178,
+  "k": 0.4526,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "clockmites": {
+  "path": "normal/clock-mites",
+  "name": "Clock Mites",
+  "group": "normal",
+  "fw": 166,
+  "fh": 132,
+  "ax": 83.0,
+  "ay": 130,
+  "k": 0.6105,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "statichusk": {
+  "path": "normal/static-husk",
+  "name": "Static Husk",
+  "group": "normal",
+  "fw": 170,
+  "fh": 190,
+  "ax": 85.0,
+  "ay": 188,
+  "k": 0.4276,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "ironmaw": {
+  "path": "normal/iron-maw",
+  "name": "Iron Maw",
+  "group": "normal",
+  "fw": 174,
+  "fh": 136,
+  "ax": 87.0,
+  "ay": 134,
+  "k": 0.5849,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "brassbrute": {
+  "path": "elite/brass-brute",
+  "name": "Brass Brute",
+  "group": "elite",
+  "fw": 184,
+  "fh": 191,
+  "ax": 92.0,
+  "ay": 189,
+  "k": 0.4976,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "glasssentinel": {
+  "path": "elite/glass-sentinel",
+  "name": "Glass Sentinel",
+  "group": "elite",
+  "fw": 150,
+  "fh": 193,
+  "ax": 75.0,
+  "ay": 191,
+  "k": 0.4916,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
+ },
+ "hushprime": {
+  "path": "bosses/hush-prime",
+  "name": "Hush Prime",
+  "group": "boss",
+  "fw": 164,
+  "fh": 172,
+  "ax": 82.0,
+  "ay": 170,
+  "k": 0.6476,
+  "states": {
+   "idle": [
+    6,
+    7,
+    1
+   ],
+   "move": [
+    6,
+    10,
+    1
+   ],
+   "attack": [
+    5,
+    12,
+    0
+   ],
+   "hit": [
+    3,
+    10,
+    0
+   ],
+   "death": [
+    8,
+    7.3,
+    0
+   ]
+  }
  }
 }
