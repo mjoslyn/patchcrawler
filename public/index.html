@@ -37,6 +37,20 @@ img,canvas,svg{-webkit-user-drag:none}
 button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .px{font-family:Silkscreen,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#livepad{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:rgba(8,6,5,.92);border-top:2px solid #000}
+#livepad.on{display:grid}
+#livepad button{min-height:72px;border:2px solid #000;background:linear-gradient(#2a2420,#14100e);color:var(--b);font:20px Silkscreen,monospace;box-shadow:inset 0 0 0 2px var(--b);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#livepad button small{font-size:11px;opacity:.5}
+#livepad button.tap{animation:ltap .18s}
+@keyframes ltap{0%{background:var(--b);color:#000}100%{}}
+.lcue{position:fixed;z-index:61;pointer-events:none;width:0;height:0}
+.lcue i,.lcue b{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;box-sizing:border-box}
+.lcue b{border:3px solid var(--b);opacity:.9;box-shadow:0 0 14px var(--b)}
+.lcue i{border:3px solid var(--b);animation:lring var(--d) linear forwards!important}
+@keyframes lring{from{transform:scale(2.6);opacity:.2}to{transform:scale(1);opacity:1}}
+.lcue span{position:absolute;left:-80px;width:160px;top:-10px;text-align:center;font:18px Silkscreen,monospace;color:var(--b);text-shadow:2px 2px 0 #000}
+.lcue.ok b{background:var(--b);opacity:.5}.lcue.ok span{color:#fff}
+.lcue.bad b{border-color:#ff3a2a}.lcue.bad span{color:#ff5a4e}
 </style>
 </head>
 <body>
@@ -1314,6 +1328,18 @@ Object.assign(REDRAW,{
 
 const RSCALE={warden:1.8,husk:1.85,conductor:1.75,colossus:1.8,knight:1.9,sentinel:1.9,crusher:1.9};
 for(const k in REDRAW){const R=REDRAW[k];Object.assign(BEST[k],{w:R.w,h:R.h,draw:R.draw});if(RSCALE[k])BEST[k].scale=RSCALE[k];BEST[k].pal={...BEST[k].pal,...R.pal}}
+/* ---------- act III: the dream. Echoes of earlier demons, recolored (hue) with new rules ---------- */
+{const E3=(base,o)=>{const b=BEST[base];return{w:b.w,h:b.h,scale:b.scale,float:b.float,draw:b.draw,pal:b.pal,art:base,...o}};
+Object.assign(BEST,{
+  mirage:E3('wraith',{name:'Mirage',hp:70,resist:'low',weak:'high',hue:170,passive:'Blur: one step each turn passes right through it.',pattern:[{atk:6,hits:2},{block:10,jam:1},{atk:13}]}),
+  sleepwalker:E3('golem',{name:'Sleepwalker',hp:72,resist:'high',weak:'low',hue:230,passive:'Heavy sleep: the first step that hits each turn deals double. Every step after deals half.',pattern:[{atk:12},{block:12,tax:1},{atk:7,hits:2}]}),
+  nighthound:E3('hound',{name:'Night Hound',hp:72,resist:'mid',weak:'low',hue:260,passive:'Restless: its weak and resist bands change every turn.',pattern:[{atk:5,hits:3},{atk:10,drain:1},{block:8,flip:1}]}),
+  palespider:E3('arp',{name:'Pale Spider',hp:78,resist:null,weak:'mid',hue:300,passive:'Web: steps with 3 or more voices deal +50%. Steps with 1 voice deal half.',pattern:[{atk:8,fry:1},{atk:4,hits:3},{block:10,lock:1}]}),
+  paleknight:E3('knight',{name:'Pale Knight',hp:100,elite:1,resist:'low',weak:'high',hue:200,passive:'Vigil: your biggest step each turn deals half.',pattern:[{atk:12,block:8},{atk:6,hits:3,jam:1},{block:16,buff:3},{atk:22}]}),
+  nightbanshee:E3('banshee',{name:'Night Banshee',hp:115,elite:1,resist:'high',weak:'mid',hue:150,passive:'Lullaby: most of its attacks also lock one of your modules for the next turn.',pattern:[{atk:10,lock:1},{atk:5,hits:3,lock:1},{block:12,flip:1},{atk:18,lock:1}]}),
+  nightmare:E3('sleeper',{name:'The Nightmare',hp:240,boss:1,resist:null,weak:null,hue:110,passive:'Lucid: each turn it resists the band your patch uses most and is weak to the one it uses least.',pattern:[{atk:10,lock:1},{atk:5,hits:3,flip:1},{block:18,tax:1},{atk:16,drain:1},{atk:8,hits:2,eject:1}]})
+});
+PHASES.nightmare={n:'NIGHT TERROR',d:'every attack hits one extra time.'}}
 const WEAPON={w:72,h:46,mx:36,my:2.5,ly:28.6,pal:{1:'#4a4e57',2:'#25272c',3:'#ffa020',4:'#a8aeb8',5:'#fff2c0',6:'#0c0d10',7:'#d8cdb5',8:'#8a1a14'},
   draw(P,f){
     for(let y=0;y<19;y++){const hw=7+y*.6;P.frect(36-hw,y,hw*2,1,y%4===3?2:1)}
@@ -1372,7 +1398,7 @@ function withFoe(f,fn){const p=S.enemy;S.enemy=f;try{return fn()}finally{S.enemy
 function startFight(key,depth,extra){
   const d=BEST[key];S.depth=depth;
   const BAL=window.BAL||{hb:5.9,hd:1.2,hl:2.3,boss:.86,boss2:.51,el:.7,ab:.58,ad:.035,abo:.32,ael:.8};
-  const hp=Math.round(d.hp*({drone:.7,conductor:.8}[key]||1)*BAL.hb*(1+depth*BAL.hd)*(depth>=8?BAL.hl:1)*(d.boss?(depth>=8?BAL.boss2:BAL.boss):d.elite?BAL.el:1)*(BIOMES[Math.min(15,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)*seqHP());const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1)*(key==='sleeper'?1.8:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1))*(V()>=2?1.1:1);
+  const hp=Math.round(d.hp*({drone:.7,conductor:.8}[key]||1)*BAL.hb*(1+depth*BAL.hd)*(depth>=8?BAL.hl:1)*(d.boss?(depth>=8?BAL.boss2:BAL.boss):d.elite?BAL.el:1)*(BIOMES[Math.min(BIOMES.length-1,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)*seqHP());const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1)*(key==='sleeper'?1.8:key==='nightmare'?2.6:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1)*(depth>=16?1.6:1))*(V()>=2?1.1:1);
   if(S.stats)S.stats.fights++;
   S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;S.locked=[];S.pendLock=null;S.tax=0;S.pendTax=0;
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;keys.forEach(artLoad);
@@ -1404,6 +1430,9 @@ function startTurn(){
   if(S.enemy&&S.enemy.key==='lich'){const cnt={};gates().forEach(g=>{const n=noteAt(g);cnt[n]=(cnt[n]||0)+1});S.enemy.resist=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0]||'mid'}
   if(S.enemy&&S.enemy.key==='colossus'){const sil=LEN()-Math.min(LEN(),S.seq.max);if(sil)S.enemy.block+=3*sil}
   if(S.enemy&&S.enemy.key==='conductor')S.enemy.mark=Math.floor(Math.random()*LEN());
+  if(S.enemy&&S.enemy.key==='mirage'){const b=S.enemy.blur=Math.floor(Math.random()*LEN());setTimeout(()=>toast('MIRAGE: STEP '+(b+1)+' PASSES THROUGH IT'),350)}
+  if(S.enemy&&S.enemy.key==='nighthound'){const sh=shuffle([...NOTES]);S.enemy.weak=sh[0];S.enemy.resist=sh[1]}
+  if(S.enemy&&S.enemy.key==='nightmare'){const c={low:0,mid:0,high:0};computeSteps().forEach(x=>x.voices.forEach(v=>{if(c[v.band]!=null)c[v.band]+=v.dmg}));const o=NOTES.slice().sort((a,b)=>c[b]-c[a]);if(c[o[0]]>0){S.enemy.resist=o[0];S.enemy.weak=o[2]}}
   if(S.enemy&&S.enemy.key==='gremlin'){const g=shuffle([...Array(LEN()).keys()]).slice(0,2).sort((x,y)=>x-y);S.enemy.gates=g;setTimeout(()=>toast('SEQUENCER SCRAMBLED: STEPS '+g.map(x=>x+1).join(' & ')),350)}
   if(S.enemy&&S.enemy.key==='moloch'){const g=3*Math.floor(used()/2);if(g){S.enemy.block+=g;setTimeout(()=>toast('FIREWALL +'+g+' ARMOR'),300)}}
   }));
@@ -1534,13 +1563,14 @@ function passive(dmg,s){
   if(k==='maw'&&s===LEN()-1)dmg=0;
   if(k==='shade')dmg=dmg<6?0:dmg>20?dmg*2:dmg;
   if(k==='knight')dmg=Math.max(0,dmg-3);
+  if(k==='mirage'&&s===S.enemy.blur)dmg=0;
   return dmg;
 }
 function computeSteps(){
   const memo={},out=[];
   const fg=gates()[0],P0=S.enemy;
   if(S.foes&&S.foes.length)S.enemy=primary();
-  const multi=S.foes&&S.foes.length>1,prev={};
+  const multi=S.foes&&S.foes.length>1,prev={},swk={};
   for(let s=0;s<LEN();s++){
     let voices=[];
     ['in1','in2','in3'].forEach((p,pi)=>{const c=cableInto('out',p);if(c)voices=voices.concat((evalPort(c.fm,c.fp,s,memo)||[]).map(v=>({...v,tgt:pi})))});
@@ -1574,12 +1604,15 @@ function computeSteps(){
     const pd=prev[(G.f&&G.f.slot)||0]||0;
     if(S.enemy&&S.enemy.key==='brute'&&pd>0)dmg=Math.floor(dmg/2);
     if(S.enemy&&S.enemy.key==='rootwyrm'&&!(pd>0))dmg=Math.floor(dmg/2);
+    if(S.enemy&&S.enemy.key==='palespider'&&dmg>0)dmg=vv.length>=3?Math.floor(dmg*1.5):vv.length<=1?Math.floor(dmg/2):dmg;
+    if(S.enemy&&S.enemy.key==='sleepwalker'&&dmg>0){const sk=(G.f&&G.f.slot)||0;dmg=swk[sk]?Math.floor(dmg/2):dmg*2;swk[sk]=1}
     return{f:G.f,v:vv,dmg,rz,hit:!!(rz&&vv.some(v=>v.band===rz.b))}}));
     if(S.foes)S.foes.forEach(f=>{prev[f.slot||0]=(per.find(p=>p.f===f)||{dmg:0}).dmg});
     const mainP=per.find(p=>p.f===PR)||per[0]||{};
     const prz=PR&&PR.reso?PR.reso.find(z=>z.st===s):null;
     out.push({voices,raw,dmg:per.reduce((a,p)=>a+p.dmg,0),per,rz:prz,hit:!!mainP.hit,arm:voices.filter(v=>v.fx.includes('comp')).length});
   }
+  if(S.foes)S.foes.forEach(f=>{if(f.key!=='paleknight'||f.hp<=0)return;let bi=-1,bd=0;out.forEach((x,i)=>{const p=x.per.find(q=>q.f===f);if(p&&p.dmg>bd){bd=p.dmg;bi=i}});if(bi>=0){const p=out[bi].per.find(q=>q.f===f),h=Math.ceil(p.dmg/2);p.dmg-=h;out[bi].dmg-=h;out[bi].vig=1}});
   S.enemy=P0;
   if(S.tf&&S.tf.fb&&out.length){let bi=0;out.forEach((x,i)=>{if(x.dmg>out[bi].dmg)bi=i});const o=out[bi],m=1+S.tf.fb;o.dmg=Math.floor(o.dmg*m);o.per.forEach(p=>p.dmg=Math.floor(p.dmg*m));o.fb=1}
   return out;
@@ -1696,6 +1729,21 @@ async function previewPatch(){
   previewing=1;duck(1);const sd=Math.max(.6,4/LEN());
   for(let s=0;s<steps.length&&S.phase==='play';s++){playStep(steps[s],s);await sleep(500*sd)}
   duck(0);previewing=0}
+/* ---------- act III: play live. Each damaging step must be matched with its note, in time ---------- */
+const LIVE={cb:null};
+const liveTap=b=>{const btn=document.querySelector(`#livepad button[data-b="${b}"]`);if(btn){btn.classList.remove('tap');void btn.offsetWidth;btn.classList.add('tap')}LIVE.cb&&LIVE.cb(b)};
+function livePad(on){let el=$('#livepad');if(!el){el=document.createElement('div');el.id='livepad';el.innerHTML=NOTES.map((b,i)=>`<button data-b="${b}" style="--b:${BANDCOL[b]}">${BAND[b]}<small>${i+1}</small></button>`).join('');document.body.appendChild(el);
+    el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();liveTap(b.dataset.b)})}
+  el.classList.toggle('on',!!on)}
+addEventListener('keydown',e=>{if(!LIVE.cb)return;const b={'1':'low','2':'mid','3':'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high'}[e.key];if(b){e.preventDefault();liveTap(b)}});
+function liveCue(b){return new Promise(res=>{
+  if(window.__autoLive)return res(true);
+  const A=780,t0=performance.now(),v=($('#cv')||$('#view')).getBoundingClientRect(),el=document.createElement('div');
+  el.className='lcue';el.style.left=(v.left+v.width/2)+'px';el.style.top=(v.top+v.height*.45)+'px';el.style.setProperty('--b',BANDCOL[b]);
+  el.innerHTML=`<i style="--d:${A}ms"></i><b></b><span>${BAND[b]}</span>`;document.body.appendChild(el);
+  let fin=0;const end=ok=>{if(fin)return;fin=1;LIVE.cb=null;el.classList.add(ok?'ok':'bad');el.querySelector('span').textContent=ok?'ON BEAT':'MISS';if(!ok)toast('MISSED: HALF DAMAGE');setTimeout(()=>el.remove(),380);res(ok)};
+  LIVE.cb=x=>{const dt=performance.now()-t0-A;end(x===b&&dt>-230&&dt<200)};
+  setTimeout(()=>end(0),A+200)})}
 async function runPatch(){
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
@@ -1705,8 +1753,10 @@ async function runPatch(){
   const steps=computeSteps();
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
+  const live=S.act===3&&steps.some(x=>x.dmg>0);if(live)livePad(1);
   for(let s=0;s<LEN();s++){
     const st=steps[s];
+    if(live&&st.dmg>0){S.runStep=s;render();const ok=await liveCue(noteAt(s));if(!ok){st.per.forEach(p=>p.dmg=Math.floor(p.dmg/2));st.dmg=Math.floor(st.dmg/2)}}
     S.runStep=s;render();playStep(st,s);Scene.fire(st);
     await sleep(210*sd);
     if(st.arm){S.shield+=st.arm;floatAt('.hud','+'+st.arm+' ARMOR','#4fb3e8')}
@@ -1715,7 +1765,7 @@ async function runPatch(){
     render();await sleep(290*sd);
     if(!alive().length||S.hp<=0)break;
   }
-  S.runStep=-1;duck(0);S.enemy=primary();
+  S.runStep=-1;duck(0);S.enemy=primary();if(live)livePad(0);
   if(alive().length)heatUp(steps);
   else{render();await sleep(1100)}
   const hums=S.hand.filter(c=>c.key==='hum').length;
@@ -1740,7 +1790,7 @@ async function actOne(e){
   if(it.buff)e.str+=it.buff;
   if(e.key==='hive'&&e.lastAtk&&S.hp>0){Scene.attack(e.slot||0);rackAtk(e,0);await sleep(300);thud();toast('CANON: '+e.lastAtk);hurtPlayer(e.lastAtk);render();await sleep(300)}
   if(e.key==='hive')e.lastAtk=it.atk?Math.floor(atkVal(it,e)*(it.hits||1)/(e.p2?1:2)):0;
-  if(it.atk){for(let h=0;h<(it.hits||1)+(e.key==='conductor'&&e.p2?1:0);h++){Scene.attack(e.slot||0);rackAtk(e,h);await sleep(360);thud();hurtPlayer(atkVal(it,e));render();await sleep(260);if(S.hp<=0)break}}
+  if(it.atk){for(let h=0;h<(it.hits||1)+((e.key==='conductor'||e.key==='nightmare')&&e.p2?1:0);h++){Scene.attack(e.slot||0);rackAtk(e,h);await sleep(360);thud();hurtPlayer(atkVal(it,e));render();await sleep(260);if(S.hp<=0)break}}
   if(it.hum){for(let h=0;h<it.hum;h++)S.discard.push({id:id(),key:'hum'});humSfx();toast('HUM ADDED TO DISCARD')}
   if(e.key==='moloch'&&e.p2){e.str+=2;toast('OVERCLOCK: +2 POWER')}
   if(e.key==='drone'&&e.p2)rackIntents({fry:1});
@@ -1754,6 +1804,8 @@ function checkEnd0(){
   if(S.hp<=0){S.phase='lose';clearSave();endRun(false);jingle(0);render();return true}
   if(S.foes&&!alive().length){S.enemy=S.foes.find(f=>BEST[f.key].boss)||S.foes.find(f=>BEST[f.key].elite)||S.foes[0]}
   if(S.enemy.hp<=0){
+    if(BEST[S.enemy.key].boss&&S.act===3){clearSave();jingle(1);setTimeout(()=>tell([
+      {k:'THE DREAM',h:'THE NIGHTMARE BREAKS',t:['It comes apart like fog in sunlight. Behind it there is only a small, warm room, and a sound like someone breathing in their sleep.','The Sleeper is not afraid anymore.'],vox:'Wake up, Patcher. It\'s morning.'}],'dawn'),900);return true}
     if(BEST[S.enemy.key].boss&&S.act===2){clearSave();jingle(1);setTimeout(()=>tell([
       {k:'THE LAST SIGNAL',h:'THE SLEEPER FALTERS',t:['Its eyes close again. The roots go still. For the first time, the Undercore is quiet because it wants to be.'],vox:'It is listening to you now. Only you. You decide what it hears next.'}],'ending'),900);return true}
     if(BEST[S.enemy.key].boss){jingle(1);const bn=BEST[S.enemy.key].name;setTimeout(()=>tell([
@@ -1809,12 +1861,21 @@ const CHAPTERS=[
   {t:['Corridors of black glass ring at every step. One wrong note and the walls splinter.'],vox:'Almost there. It is dreaming about you, Patcher. I can feel it.'},
   {t:['A single work lamp, a bench and a toolbox with your name on it. VOX left it for you.'],vox:'Rest. Solder what you can. Whatever happens next, thank you.'},
   {t:['The cavern is a skull. The roots are veins. In the center, something vast breathes slowly, and every breath is a sound you have never heard.','Its eyes are still closed.']}
+  ,{t:['Warm water to the ankles, and a sky that is really a ceiling. Shapes drift past under the surface, things you fought, gone pale.'],vox:'They are only memories. Memories still bite.'},
+  {t:['Hallways that bend when you are not looking at them. You know you are dreaming, and so does everything here.'],vox:'If you know it is a dream, you can push back. Hit the weak spots.'},
+  {t:['The floor tilts. Something under it pulls at your low end, like a tide made of bass.'],vox:'Let it pull. Low notes hit harder down here.'},
+  {t:['A lake as flat as glass. Every sound you make comes back a moment later, from the other side.'],vox:'Echoes double in here. Use them.'},
+  {t:['Heat and sweat and a racing pulse. The Sleeper is having a bad night.'],vox:'Careful. Your rack runs hot in a fever.'},
+  {t:['Snow on an old screen. Whole seconds go missing. Your sequencer stutters.'],vox:'It is trying to forget you. Keep playing.'},
+  {t:['A quiet bedroom, a lamp, a bench. Your own handwriting on a note: keep going.'],vox:'Rest here. The worst of it is behind that door.'},
+  {t:['The door opens on the oldest room in the dream. Something in the corner has your face, then the Core\'s, then the Sleeper\'s.','It has been waiting a thousand years for someone loud enough.']}
 ];
 const BOSSLORE={
   drone:'It was a listener once, the finest ear the city ever had. It heard everything, and then it could not stop.',
   moloch:'It archives every sound it devours, sorted and silenced forever. To Moloch, your rack is just more data.',
   conductor:'He kept perfect time for the Hush. Now time keeps him, and he demands you keep it too.',
   hive:'A thousand stolen voices in one body. She sings all of them at once, and none of them are hers.',
+  nightmare:'The bad dream the Sleeper had when the world was young. It never left. It wears the shapes of everything you fear and feeds on the quiet.',
   sleeper:'Older than the city, older than music. It sleeps in silence and dreams in sound. Half asleep, it is merely enormous.'
 };
 const chapterPage=n=>({k:`FLOOR ${n+1}`,h:FLOORS[n].name.toUpperCase(),t:CHAPTERS[n].t,vox:CHAPTERS[n].vox});
@@ -1824,14 +1885,19 @@ const ACT2=[
   {k:'ACT II',h:'WHO IS VOX',t:['VOX was never a rescuer. VOX built the Core.','It was never eating sound for the Hush. It was feeding silence to the thing below, to keep it dreaming.'],vox:'I am sorry. Every song we stole kept the Sleeper asleep. Now it is waking, and your music is the only thing loud enough to face it.'}];
 const ENDINGS={
   silence:{h:'SILENCE',t:'You patch one last cable: a loop of perfect silence, fed straight into its dreams. The Sleeper sinks back into the dark, and the city above keeps its music for as long as your patch holds.'},
+  dawn:{h:'DAYBREAK',t:'The Sleeper opens its eyes, and nothing ends. It listens to the morning instead: traffic, birds, a kettle, your rack still humming on the floor. For the first time in a thousand years it is awake, and it is not alone.'},
   retune:{h:'RETUNED',t:'You turn every speaker in the Core toward the Sleeper and play. It does not wake. It hums back. By morning the whole city can hear it: a new note, underneath everything, that was never there before.'}};
+const ACT3=[
+  {k:'ACT III',h:'THE DREAM',t:['You plug a cable into the Sleeper and the cavern folds away. The floor is soft. The walls breathe. Every demon you ever fought is here, pale and wrong, the way you remember them at night.'],vox:'I can barely reach you in there. Whatever it dreams is real until it wakes.'},
+  {k:'ACT III',h:'WHY IT CANNOT WAKE',t:['Deep in the dream, something holds the Sleeper down: a nightmare it had a thousand years ago and never shook off.','Silence fed it. Your music can starve it.','In the dream, your rack only plays what you play. When you fire, play the pattern: tap LOW, MID or HIGH to match each step\'s note as it lands. Miss, and that step deals half.'],vox:'Find it. Play louder than it can dream.'}];
+function startAct3(){S.act=3;S.map=withSeed('map3',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function startAct2(){S.act=2;S.map=withSeed('map2',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function chooseAct(k){
   if(k==='surface'){clearSave();endRun(true);S.phase='win';render()}
   else{S.enemy=null;S.brChoice=shuffle(Object.keys(RELICS).filter(k=>RELICS[k].boss&&!S.relics.includes(k))).slice(0,3);S.phase=S.brChoice.length?'bossrelic':'story';if(!S.brChoice.length)tell(ACT2,'act2');else render()}
 }
-function takeBossRelic(k){if(k){S.relics.push(k);if(k==='blackbox')S.slots=Math.min(MAX_SLOTS,S.slots+2);fanfare()}S.brChoice=null;tell(ACT2,'act2')}
-function chooseEnding(k){S.trueEnd=k;clearSave();endRun(true);S.phase='win';render()}
+function takeBossRelic(k){if(k){S.relics.push(k);if(k==='blackbox')S.slots=Math.min(MAX_SLOTS,S.slots+2);fanfare()}S.brChoice=null;if(S.act===2)tell(ACT3,'act3');else tell(ACT2,'act2')}
+function chooseEnding(k){if(k==='dream'){S.enemy=null;S.brChoice=shuffle(Object.keys(RELICS).filter(k=>RELICS[k].boss&&!S.relics.includes(k))).slice(0,3);S.phase=S.brChoice.length?'bossrelic':'story';if(!S.brChoice.length)tell(ACT3,'act3');else render();return}S.trueEnd=k;clearSave();endRun(true);S.phase='win';render()}
 function storyNext(){
   const st=S.story;st.i++;tick();
   if(st.i<st.pages.length){render();return}
@@ -1839,6 +1905,8 @@ function storyNext(){
   if(st.then==='boss')startFight(st.bk||S.boss||'drone',st.r);
   else if(st.then==='choice'||st.then==='ending'){S.phase=st.then;render()}
   else if(st.then==='act2')startAct2();
+  else if(st.then==='act3')startAct3();
+  else if(st.then==='dawn')chooseEnding('dawn');
   else if(st.then==='win'){S.phase='win';render()}
   else{S.phase='map';render()}
 }
@@ -1859,9 +1927,18 @@ const BIOMES=[null,
   {n:'Feedback',d:'When you overheat, every enemy takes 10.'},
   {n:'Brittle',d:'Everyone takes 25% more damage, you included.'},
   null,
-  {n:'Awakening',d:'Resonance points deal ×3.'}];
-const bio=()=>S&&S.enemy?Math.min(15,S.depth||0):-1;
-const OFF=()=>S&&S.act===2?8:0;
+  {n:'Awakening',d:'Resonance points deal ×3.'},
+  {n:'Drift',d:'Every voice deals +1 damage.',as:8},
+  {n:'Lucid',d:'Resonance points deal ×3 instead of ×2.',as:3},
+  {n:'Undertow',d:'LOW voices deal +50% damage.',as:2},
+  {n:'Mirror Lake',d:'Tape Delay and Spring Reverb tails deal double.',as:9},
+  {n:'Fever',d:'HIGH voices deal +50%, but firing adds 2 extra heat.',as:4},
+  {n:'Static Sleep',d:'One random step is muted each turn.',as:5},
+  null,
+  {n:'Daybreak',d:'Resonance points deal ×3.',as:15}];
+const biomeAt=()=>S&&S.enemy?BIOMES[Math.min(BIOMES.length-1,S.depth||0)]:null;
+const bio=()=>{if(!S||!S.enemy)return -1;const d=Math.min(BIOMES.length-1,S.depth||0),b=BIOMES[d];return b&&b.as!=null?b.as:d};
+const OFF=()=>S&&S.act===3?16:S&&S.act===2?8:0;
 const HEATMAX=10;
 const HEATDIV=16,CVMAX=12;
 const heatGain=st=>{if(S&&S.tf&&S.tf.soft)return 0;let g=Math.floor(st.reduce((a,x)=>a+x.raw,0)/HEATDIV)+(bio()===4?2:0)+(bio()===11?1:0)+(has('bbd')?1:0)+(has('psu')?1:0)+(has('loop')?1:0)+(S&&S.hotRun||0)+(alive().some(f=>f.key==='warden')?2:0)+(S&&S.rack?S.rack.filter(m=>m.key==='redline'||m.key==='bitcrush').length:0);if(S&&S.tf&&S.tf.half)g=Math.floor(g/2);return S&&S.char==='kid'?Math.floor(g/2):g};
@@ -2003,7 +2080,7 @@ const pickR=a=>a[Math.floor(rr()*a.length)],pickM=a=>a[Math.floor(Math.random()*
 function destroy(m){S.rack=S.rack.filter(x=>x!==m);S.cables=S.cables.filter(c=>c.fm!==m.uid&&c.tm!==m.uid);S.deck=S.deck.filter(c=>c.id!==m.card.id)}
 
 /* ---------- map & events ---------- */
-const NORMALS2=['rootwyrm','lich','magnet','shade'],ELITES2=['colossus'],NORMALS=['golem','wraith','hound','swarm','leech','crusher','tapehag','arp','gremlin','ghoul','mite','husk','maw','warden'],ELITES=['knight','banshee','sentinel','brute'],BOSSES=['drone','moloch','conductor','hive'],RARES=['fold','drive','delay','ghost','ring','env','wt','super','breakbeat','drumbus','monolith','undertow','cluster','unison','redline','matrix','wobble'];
+const NORMALS2=['rootwyrm','lich','magnet','shade'],ELITES2=['colossus'],NORMALS3=['mirage','sleepwalker','nighthound','palespider'],ELITES3=['paleknight','nightbanshee'],NORMALS=['golem','wraith','hound','swarm','leech','crusher','tapehag','arp','gremlin','ghoul','mite','husk','maw','warden'],ELITES=['knight','banshee','sentinel','brute'],BOSSES=['drone','moloch','conductor','hive'],RARES=['fold','drive','delay','ghost','ring','env','wt','super','breakbeat','drumbus','monolith','undertow','cluster','unison','redline','matrix','wobble'];
 function genMap(){
   const rows=[];
   for(let r=0;r<7;r++){
@@ -2025,13 +2102,14 @@ function genMap(){
   return rows;
 }
 const avail=()=>S.at?S.map[S.at.r][S.at.c].next:[0,1,2];
+const bossKey=()=>S.act===3?'nightmare':S.act===2?'sleeper':(S.boss||'drone');
 function enterNode(r,c){if(S.phase!=='map')return;S.at0=S.at;withSeed((S.act||1)+'-'+r+'-'+c,()=>enterNode0(r,c))}
 function enterNode0(r,c){
   if(S.phase!=='map'||r!==(S.at?S.at.r+1:0)||!avail().includes(c))return;
   const n=S.map[r][c];S.at={r,c};n.done=1;sfxSelect();toast(`FLOOR ${OFF()+r+1}: ${FLOORS[OFF()+r].name.toUpperCase()}`);
-  if(n.t==='fight'){const pool=S.act===2?NORMALS2:NORMALS;let k;do{k=pickR(pool)}while(k===S.lastKey);if(S.tut!=null)k='golem';S.lastKey=k;let ex=[];if(S.tut==null&&r>=1&&rr()<(r>=4?.4:.3)){const rest=shuffle(pool.filter(x=>x!==k));ex=rest.slice(0,r>=4&&rr()<.45?2:1)}startFight(k,OFF()+r,ex);if(S.tut!=null){S.enemy.hp=S.enemy.maxHp=45;render()}}
-  else if(n.t==='elite')startFight(pickR(S.act===2?ELITES2:ELITES),OFF()+r);
-  else if(n.t==='boss'){const bk=S.act===2?'sleeper':(S.boss||'drone');tell([{k:S.act===2?'THE UNDERCORE':'THE CORE',h:BEST[bk].name.toUpperCase(),t:[BOSSLORE[bk]],vox:S.act===2?'Wake it gently, or not at all. Your call, Patcher.':'This is it, Patcher. Everything you\'ve built, all at once.'}],'boss',{r:OFF()+r,bk})}
+  if(n.t==='fight'){const pool=S.act===3?NORMALS3:S.act===2?NORMALS2:NORMALS;let k;do{k=pickR(pool)}while(k===S.lastKey);if(S.tut!=null)k='golem';S.lastKey=k;let ex=[];if(S.tut==null&&r>=1&&rr()<(r>=4?.4:.3)){const rest=shuffle(pool.filter(x=>x!==k));ex=rest.slice(0,r>=4&&rr()<.45?2:1)}startFight(k,OFF()+r,ex);if(S.tut!=null){S.enemy.hp=S.enemy.maxHp=45;render()}}
+  else if(n.t==='elite')startFight(pickR(S.act===3?ELITES3:S.act===2?ELITES2:ELITES),OFF()+r);
+  else if(n.t==='boss'){const bk=bossKey();tell([{k:S.act===3?'THE DREAM':S.act===2?'THE UNDERCORE':'THE CORE',h:BEST[bk].name.toUpperCase(),t:[BOSSLORE[bk]],vox:S.act===3?'This is the thing that kept it asleep. Be the loudest thing it has ever heard.':S.act===2?'Wake it gently, or not at all. Your call, Patcher.':'This is it, Patcher. Everything you\'ve built, all at once.'}],'boss',{r:OFF()+r,bk})}
   else if(n.t==='rest'){S.phase='rest';chime(0);render()}
   else if(n.t==='shop'){if(has('blackbox')){tell([{k:'MODULE MERCHANT',h:'CLOSED TO YOU',t:['The Merchant sees the Black Box on your rack and pulls the shutter down.'],vox:'They know what that thing is. So do I.'}],'map');return}openShop();S.phase='shop';coin();render()}
   else{const all=Object.keys(EVENTS),pool=all.filter(k=>!S.seen.includes(k)),k=pickR(pool.length?pool:all);S.seen.push(k);S.ev={k,res:null};S.phase='event';chime(k==='haunt'||k==='altar'?1:0);render()}
@@ -2068,7 +2146,7 @@ const EVENTS={
     ['Duplicate a card in your deck.',()=>{S.pickMode='dup';S.phase='pick';return null}],
     ['Leave it.',()=>'Your reflection waves goodbye a second too late.']]},
   patrol:{t:'HUSH PATROL',d:'A Hush patrol blocks the corridor. Their leader carries something valuable.',o:[
-    ['Fight the leader. An elite fight that drops a relic.',()=>{startFight(pickR(S.act===2?ELITES2:ELITES),OFF()+(S.at?S.at.r:0));return null}],
+    ['Fight the leader. An elite fight that drops a relic.',()=>{startFight(pickR(S.act===3?ELITES3:S.act===2?ELITES2:ELITES),OFF()+(S.at?S.at.r:0));return null}],
     ['Sneak past. Lose 6 headroom.',()=>{S.hp=Math.max(1,S.hp-6);oof();return'A stray shot grazes you on the way through.'}]]},
   gamble:{t:'GAMBLER\'S PATCH',d:'A grinning stranger offers to rewire your rack blind. "Could be genius. Could be noise."',o:[
     ['Pay 30 volts. 60% chance to upgrade 2 random cards, otherwise gain a Hum.',()=>{if(S.scrap<30)return'"Come back with some volts."';S.scrap-=30;if(rr()<.6){const ups=shuffle(S.deck.filter(canUp)).slice(0,2);ups.forEach(c=>{c.up=1;const m=S.rack.find(x=>x.card.id===c.id);if(m)m.card.up=1});fanfare();return`Genius. Upgraded: ${ups.map(c=>CARDS[c.key].name+'+').join(', ')||'nothing'}.`}S.deck.push({id:id(),key:'hum'});humSfx();return'Noise. A 60Hz Hum joins your deck.'}],
@@ -2173,7 +2251,7 @@ function prig(){
 }
 function voice(v,s,t){
   let o;const fx=v.fx||[],has_=k=>fx.includes(k);
-  const key=Math.pow(2,((typeof FLOORS!=='undefined'&&FLOORS[Math.min(15,S.depth||0)].root)||0)/12);
+  const key=Math.pow(2,((typeof FLOORS!=='undefined'&&FLOORS[Math.min(FLOORS.length-1,S.depth||0)].root)||0)/12);
   const gr=has_('grain')?+((v.key||'').match(/g(\d)$/)||[0,0])[1]:-1;  // grains: staggered short bursts
   const st=t+(v.echo?.12:0)+(gr>0?gr*.045:0);
   const isN=v.band==='noise'||v.wave==='noise',f0=FREQ[v.band==='noise'?'mid':v.band]*key*Math.pow(2,SCALE[s]/12);
@@ -2303,6 +2381,14 @@ const FLOORS=[
   {name:'Glass Halls',bpm:104,root:-3,riff:[0,null,null,1,null,null,0,null,null,6,null,null,5,null,null,null],hold:3,kick:[0,6,9],snare:[4,12,14],hat:2,glitch:1,choir:[13,16,19]},
   {name:'Last Light',bpm:66,root:-5,riff:[0,null,null,null,null,null,null,null,-1,null,null,null,null,null,null,null],hold:8,kick:[0],snare:[8],hat:0,choir:[12,15,19]},
   {name:'The Sleeper',bpm:146,root:-4,riff:[0,0,0,6,0,0,1,0,0,0,0,6,7,6,1,0],hold:1,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:2,clang:1,choir:[12,13,18],siren:1},
+  {name:'The Shallows',bpm:80,root:-6,riff:[0,null,null,null,null,null,1,null,0,null,null,null,6,null,null,null],hold:6,kick:[0,10],snare:[8],hat:4,choir:[12,15,19]},
+  {name:'Lucid Halls',bpm:96,root:-5,riff:[0,null,null,0,null,null,1,null,null,0,null,null,6,null,5,null],hold:3,kick:[0,6,9],snare:[4,12],hat:2,glitch:1,choir:[13,16,20]},
+  {name:'Undertow',bpm:74,root:-7,riff:[0,null,null,null,null,null,null,null,-2,null,null,null,-1,null,null,null],hold:8,kick:[0,8],snare:[12],hat:0,clang:2,choir:[12,15,18]},
+  {name:'Mirror Lake',bpm:102,root:-6,riff:[0,null,0,null,6,null,null,null,0,null,0,null,5,null,null,null],hold:2,kick:[0,8],snare:[4,12],hat:4,choir:[12,16,19]},
+  {name:'Fever Ward',bpm:136,root:-5,riff:[0,0,0,0,1,0,0,0,0,0,0,0,6,0,7,0],hold:.6,kick:[0,4,8,12],snare:[4,12],hat:1,clang:4},
+  {name:'Static Sleep',bpm:110,root:-7,riff:[0,null,null,1,null,null,0,null,null,6,null,null,5,null,null,null],hold:3,kick:[0,6,9],snare:[4,12,14],hat:2,glitch:1,choir:[13,16,19]},
+  {name:'Night Bench',bpm:64,root:-6,riff:[0,null,null,null,null,null,null,null,1,null,null,null,null,null,null,null],hold:8,kick:[0],snare:[8],hat:0,choir:[12,15,19]},
+  {name:'The Nightmare',bpm:150,root:-6,riff:[0,0,0,6,0,0,1,0,0,0,0,6,7,6,5,1],hold:1,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:2,clang:1,choir:[12,13,18],siren:1},
 ];
 function fightTrack(F){const SH=[5,-2,3,7][Math.abs(F.root)%4];return{bpm:F.bpm,play(s,t,d,B){
   const i=s%16,b8=Math.floor(s/16)%12,bar=b8%4,brk=b8>=8&&b8<10,lift=b8>=10,R=F.root+(lift&&b8===10?SH:0);let n=F.riff[i];
@@ -2430,6 +2516,7 @@ const SONGS={
     {bars:2,riff:[0,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_],hold:16,kick:[0,4,8,12],snare:[],chords:[[0,6,12,13]],cv:.04,crash:1},
   ]},
 };
+SONGS.b_nightmare={...SONGS.b_sleeper2,bpm:132,root:-6};SONGS.b_nightmare2={...SONGS.b_sleeper2,bpm:160,root:-5};
 const TRACKS={};
 function getTrack(n){if(n==='boss')n='f7';if(SONGS[n]){if(!TRACKS[n])TRACKS[n]=songTrack(SONGS[n]);return TRACKS[n]}if(!TRACKS[n])TRACKS[n]=n[0]==='f'?fightTrack(FLOORS[+n.slice(1)]):mapTrack(FLOORS[+n.slice(1)].root);return TRACKS[n]}
 const Music={cur:null,step:0,next:0,
@@ -2449,7 +2536,7 @@ const zap=()=>sfx((D,t)=>{tone(D,'sawtooth',1400,t,.25,.18,{slide:70,drive:1});n
 const oof=()=>sfx((D,t)=>tone(D,'square',200,t,.14,.12,{slide:110,lp:900}));
 const growl=k=>sfx((D,t)=>{const p={golem:70,wraith:180,hound:120,swarm:260,knight:95,drone:55,leech:150,crusher:110,tapehag:200,banshee:320,moloch:45,conductor:80,arp:240,gremlin:300,ghoul:130,sentinel:90,mite:380,husk:100,maw:70,warden:150,brute:65,hive:110,rootwyrm:75,lich:260,magnet:170,shade:420,colossus:50,sleeper:38}[k||S.enemy&&S.enemy.key]||100;tone(D,'sawtooth',p*1.3,t,.16,.16,{slide:p,drive:1,lp:1200});nz(D,t,.12,.15,'bandpass',p*4,4)});
 // enemy attacks play through the same rig as your rack: a gate thump, then a voice in the enemy's resist band
-const GHOSTS=['wraith','shade','banshee','lich','tapehag','ghoul','sleeper'],GLITCH=['gremlin','swarm','mite','sentinel','drone','conductor'];
+const GHOSTS=['mirage','nightbanshee','nightmare','wraith','shade','banshee','lich','tapehag','ghoul','sleeper'],GLITCH=['gremlin','swarm','mite','sentinel','drone','conductor'];
 function rackAtk(e,h=0){if(!AC||!e)return;const d=BEST[e.key],t=AC.currentTime+.01,band=e.resist||d.resist||'mid',gh=GHOSTS.includes(e.key),gl=GLITCH.includes(e.key);
   const fx=['drive',gh?'bpf':gl?'decim':'lpf'];if(d.elite||d.boss)fx.push('fold');
   const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(35,t+.14);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(master);o.start(t);o.stop(t+.25);
@@ -2592,9 +2679,14 @@ magnet:{p:'normal/magnet-beast',fw:161,fh:109,k:0.56,st:{'idle':[6,7,1],'move':[
 shade:{p:'normal/glass-shade',fw:171,fh:138,k:0.5795,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
 colossus:{p:'elite/fossil-colossus',fw:143,fh:166,k:0.6265,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
 sleeper:{p:'other/the-sleeper',fw:164,fh:174,k:0.6322,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0],'dormant-idle':[6,7,1],'dormant-move':[6,10,1],'dormant-attack':[5,12,0],'dormant-hit':[3,10,0],'dormant-death':[8,7.3,0]}}};
+for(const k in BEST){const b=BEST[k];if(b.art&&ART[b.art]&&!ART[k]){const m=ART[b.art];ART[k]={...m,hue:b.hue,st:Object.fromEntries(Object.entries(m.st).filter(([n])=>!n.startsWith('dormant')))}}}
+// rotate the hue of a sprite strip (act III recolors)
+function hueRot(c,deg){const w=c.width,h=c.height,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.drawImage(c,0,0);const D=x.getImageData(0,0,w,h),p=D.data,a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+  const m=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,.213-co*.213+si*.143,.715+co*.285+si*.14,.072-co*.072-si*.283,.213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];
+  for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];p[i]=r*m[0]+g*m[1]+b*m[2];p[i+1]=r*m[3]+g*m[4]+b*m[5];p[i+2]=r*m[6]+g*m[7]+b*m[8]}x.putImageData(D,0,0);return o}
 function artLoad(key){const m=ART[key];if(!m)return null;let o=ARTC[key];if(o)return o;
   o=ARTC[key]={m,img:{},glow:{},t0:performance.now(),bad:0};
-  for(const s in m.st){const im=new Image();im.onload=()=>{let c=im;try{c=epx(im)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.png?v=${ART_V}`}
+  for(const s in m.st){const im=new Image();im.onload=()=>{let c=im;try{c=epx(im)}catch(_){}if(m.hue)try{c=hueRot(c,m.hue)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.png?v=${ART_V}`}
   return o}
 // EPX 2x upscale: rounds the staircase edges of pixel art before it is filtered on screen
 const ARTU=2;
@@ -2959,6 +3051,7 @@ const chip=b=>b?`<span class="chip" style="--b:${BANDCOL[b]}">${BAND[b]}</span>`
 function statPanel(f,letter){
   const d=BEST[f.key],rows=[],rx=bio()===3||bio()===15?3:2,row=(l,v,c='')=>rows.push(`<span class="sl ${c}">${l}</span><span class="sv ${c}">${v}</span>`);
   if(f.weak||f.resist)row('DAMAGE',[f.weak?`${chip(f.weak)} <b class="g">1.5×</b>`:'',f.resist?`${chip(f.resist)} <b class="r">0.5×</b>`:''].filter(Boolean).join('&nbsp; '));
+  if(S.act===3)row('PLAY LIVE','When you fire, play the pattern: tap LOW, MID or HIGH to match each step as it lands. A miss deals half.');
   if(f.reso&&f.reso.length)row('WEAK SPOT',`${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} for <b class="y">${rx}×</b>`);
   if(d.passive){const k=d.passive.indexOf(':');{const t=d.passive.slice(k+1).trim();row(d.passive.slice(0,k).toUpperCase(),t[0].toUpperCase()+t.slice(1))}}
   if(PHASES[f.key]&&f.key!=='sleeper')row(f.p2?'PHASE 2':'AT ½ HP',PHASES[f.key].d.replace(/^it /,'It '),f.p2?'hot2':'');
@@ -3133,16 +3226,16 @@ function render(){
   $('#snd').textContent=(AC&&AC.state==='running')||sndMode===2?SNDL[sndMode]:'♪ TAP';
   const ph=S.phase;
   const fl=Math.min(6,S.at?(ph==='map'?S.at.r+1:S.at.r):0);
-  Music.set(ph==='win'||ph==='lose'?null:(ph==='play'||ph==='running')&&e?(BEST[e.key].boss?('b_'+(SONGS['b_'+e.key]?e.key:'drone')+(e.p2||e.awake?'2':'')):BEST[e.key].elite?(S.act===2?'elite2':'elite'):'f'+S.depth):ph==='title'||ph==='chars'||(ph==='story'&&!S.at)?'title':ph==='shop'?'shop':ph==='rest'?'rest':ph==='event'?'event':'m'+(OFF()+fl));
+  Music.set(ph==='win'||ph==='lose'?null:(ph==='play'||ph==='running')&&e?(BEST[e.key].boss?('b_'+(SONGS['b_'+e.key]?e.key:'drone')+(e.p2||e.awake?'2':'')):BEST[e.key].elite?(S.act>=2?'elite2':'elite'):'f'+S.depth):ph==='title'||ph==='chars'||(ph==='story'&&!S.at)?'title':ph==='shop'?'shop':ph==='rest'?'rest':ph==='event'?'event':'m'+(OFF()+fl));
   if(!e){$('#vo').innerHTML='';$('#tags').innerHTML=''}
   else{
   const def=BEST[e.key],it=e.pattern[e.pi%e.pattern.length];
   const tags=[statPanel(e,null)];
-  const BI=BIOMES[bio()];if(BI)tags.unshift(`<div class="sbiome"><span class="sl">FLOOR RULE</span> <b>${BI.n}</b> · ${BI.d}</div>`);
+  const BI=biomeAt();if(BI)tags.unshift(`<div class="sbiome"><span class="sl">FLOOR RULE</span> <b>${BI.n}</b> · ${BI.d}</div>`);
   if(S.foes&&S.foes.length>1){
     $('#vo').innerHTML=`<div class="mfoes">${S.foes.map((f,i)=>{const dd=BEST[f.key],fi=f.pattern[f.pi%f.pattern.length];return `<div class="mf ${f.hp<=0?'dead':''}${f===S.enemy?' tgt':''}"><div class="ename" style="font-size:11px">${LET[i]} · ${dd.name.toUpperCase()}</div><div class="ebar"><i style="width:${f.hp/f.maxHp*100}%"></i></div><div class="enum" style="font-size:15px">${f.hp}/${f.maxHp}${f.block?' · ARM '+f.block:''}</div>${f.hp>0?`<div class="mint">${intentText(fi,f.str).replace(/<br>/g,' · ')}</div>`:''}</div>`}).join('')}</div>`;
     const mt=S.foes.map((f,i)=>f.hp>0?statPanel(f,LET[i]):'').filter(Boolean);
-    const BI2=BIOMES[bio()];if(BI2)mt.unshift(`<div class="sbiome"><span class="sl">FLOOR RULE</span> <b>${BI2.n}</b> · ${BI2.d}</div>`);
+    const BI2=biomeAt();if(BI2)mt.unshift(`<div class="sbiome"><span class="sl">FLOOR RULE</span> <b>${BI2.n}</b> · ${BI2.d}</div>`);
     mt.push(`<div class="sbiome" style="color:#c9b8a0"><span class="sl">AIMING</span> Output in1 hits A, in2 hits B, in3 hits C.</div>`);
     $('#tags').innerHTML=mt.join('');
   }else{
@@ -3178,7 +3271,7 @@ function render(){
 function overlay(){
   if(S.help)return HELP();
   if(S.phase==='choice')return `<div class="ov story"><div class="box"><p class="kick">END OF ACT I</p><h2>GO HOME, OR GO DOWN?</h2><p class="evtext">Your rack is warm. Your hands are shaking. Below, something enormous is turning over in its sleep.</p><button class="wide" data-act="actchoice" data-k="down">DESCEND INTO THE UNDERCORE</button><p style="font-size:13px;margin:4px 0 8px">Keep your rack and continue into Act II. The Undercore restores your headroom, adds 15 max headroom and a rack slot.</p><button class="ghost" data-act="actchoice" data-k="surface">RETURN TO THE SURFACE</button><p style="font-size:13px;margin:4px 0 0">End the run here as a win.</p></div></div>`;
-  if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
+  if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="dream">FOLLOW IT INTO THE DREAM</button><p style="font-size:13px;margin:4px 0 8px">Keep your rack and continue into Act III. Restores your headroom, adds 15 max headroom and a rack slot.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
   if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck. Reaching floors with a patcher builds its mastery and unlocks cards only it can find.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small>${(()=>{const L=CHAR_UNL[k]||[],m=mastery(k),nx=L.find(([n])=>m<n),have=L.filter(([n])=>m>=n).map(([,c])=>CARDS[c].name);return `<small class="mast">Mastery ${m}${have.length?` · has ${have.join(', ')}`:''}${nx?` · next card at ${nx[0]}`:' · all cards unlocked'}</small>`})()}</span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
   if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
   if(S.phase==='codex'){const C=codexOf(),tab=S.cxTab||'c';
@@ -3221,9 +3314,9 @@ function mapHTML(){
   const X=c=>(c+.5)*100/3,Y=r=>(rows-1-r)*RH+RH/2-8;
   let lines='';
   S.map.forEach((row,r)=>row.forEach(n=>{if(!n)return;n.next.forEach(c2=>{const on=S.at&&S.at.r===r&&S.at.c===n.c;lines+=`<line x1="${X(n.c)}" y1="${Y(r)}" x2="${X(c2)}" y2="${Y(r+1)}" stroke="${on?'#f5b942':'#5a4d40'}" stroke-width="${on?3:2}" vector-effect="non-scaling-stroke" ${on?'':'stroke-dasharray="4 4"'}/>`})}));
-  const G={fight:['D','#ff5a4e','Demon'],elite:['E','#c58bff','Elite'],event:['?','#f5b942','Event'],rest:['+','#7ee08a','Workbench'],shop:['M','#4fb3e8','Merchant'],boss:['◉','#ff2a2a',BEST[S.act===2?'sleeper':(S.boss||'drone')].name]};
+  const G={fight:['D','#ff5a4e','Demon'],elite:['E','#c58bff','Elite'],event:['?','#f5b942','Event'],rest:['+','#7ee08a','Workbench'],shop:['M','#4fb3e8','Merchant'],boss:['◉','#ff2a2a',BEST[bossKey()].name]};
   const nodes=S.map.flatMap((row,r)=>row.filter(Boolean).map(n=>{const g=G[n.t],here=S.at&&S.at.r===r&&S.at.c===n.c,can=r===nextR&&av.includes(n.c);return `<button class="node ${n.done&&!here?'done':''} ${here?'here':''} ${can?'can':''} ${n.t==='boss'?'boss':''}" style="left:${X(n.c)}%;top:${Y(r)}px;--g:${g[1]}" data-act="node" data-r="${r}" data-c="${n.c}" ${can?'':'disabled'} aria-label="${g[2]}"><b>${g[0]}</b><span>${g[2]}</span></button>`}));
-  return `<div class="ov"><div class="box mapbox"><h2>${S.act===2?'ACT II · ':''}FLOOR ${OFF()+nextR+1}/${S.act===2?16:8}</h2><p style="margin:0;color:var(--audio);font-family:Silkscreen;font-size:13px">${FLOORS[OFF()+Math.min(nextR,7)].name.toUpperCase()}${BIOMES[OFF()+Math.min(nextR,7)]?` · ${BIOMES[OFF()+Math.min(nextR,7)].n.toUpperCase()}`:''}</p>${BIOMES[OFF()+Math.min(nextR,7)]?`<p style="margin:2px 0 0;font-size:13px;color:#9fd7ff">${BIOMES[OFF()+Math.min(nextR,7)].d}</p>`:''}<p>Pick your next room. Rack ${used()}/${S.slots} · FX ${fxUsed()}/${S.fxSlots??2} · ${S.hp}/${S.maxHp} headroom · ${S.deck.length} cards · <span class="scrap">${S.scrap} volts</span>.</p><div class="map" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${lines}</svg>${nodes.join('')}</div></div></div>`;
+  return `<div class="ov"><div class="box mapbox"><h2>${['','','ACT II · ','ACT III · '][S.act||1]}FLOOR ${OFF()+nextR+1}/${(S.act||1)*8}</h2><p style="margin:0;color:var(--audio);font-family:Silkscreen;font-size:13px">${FLOORS[OFF()+Math.min(nextR,7)].name.toUpperCase()}${BIOMES[OFF()+Math.min(nextR,7)]?` · ${BIOMES[OFF()+Math.min(nextR,7)].n.toUpperCase()}`:''}</p>${BIOMES[OFF()+Math.min(nextR,7)]?`<p style="margin:2px 0 0;font-size:13px;color:#9fd7ff">${BIOMES[OFF()+Math.min(nextR,7)].d}</p>`:''}<p>Pick your next room. Rack ${used()}/${S.slots} · FX ${fxUsed()}/${S.fxSlots??2} · ${S.hp}/${S.maxHp} headroom · ${S.deck.length} cards · <span class="scrap">${S.scrap} volts</span>.</p><div class="map" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${lines}</svg>${nodes.join('')}</div></div></div>`;
 }
 function HELP(){
   return `<div class="ov"><div class="box"><h2>HOW TO PLAY</h2>
