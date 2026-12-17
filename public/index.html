@@ -42,6 +42,10 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 #livepad button{min-height:72px;border:2px solid #000;background:linear-gradient(#2a2420,#14100e);color:var(--b);font:20px Silkscreen,monospace;box-shadow:inset 0 0 0 2px var(--b);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #livepad button small{font-size:11px;opacity:.5}
 #livepad button.tap{animation:ltap .18s}
+#livepad button.nextn{animation:lnext .3s steps(2) infinite}
+@keyframes lnext{0%{box-shadow:inset 0 0 0 2px var(--b),0 0 0 3px var(--b)}100%{box-shadow:inset 0 0 0 2px var(--b)}}
+#livepad button.want.nextn{animation:lnext2 .3s steps(2) infinite}
+@keyframes lnext2{0%{outline:3px dashed #fff;outline-offset:3px}100%{outline:3px dashed transparent;outline-offset:3px}}
 #livepad button.want{background:var(--b);color:#000;box-shadow:0 0 18px var(--b),inset 0 0 0 2px #fff}
 @keyframes ltap{0%{background:var(--b);color:#000}100%{}}
 .lmodal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
@@ -1793,11 +1797,11 @@ function liveStart(steps){
       el.innerHTML=`<i style="--d:${lead}ms"></i><b></b><span>${c.and?'& ':''}${BAND[c.b]}</span>`;document.body.appendChild(el)});
     at(c.at+W[1],()=>fin(c,false))});
   LIVE.cb=auto?null:x=>{const now=performance.now(),c=cues.find(q=>q.r===null);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;fin(c,x===c.b&&dt>=W[0]&&dt<=W[1])};
-  const btns=[...document.querySelectorAll('#livepad button')],hl=auto?0:setInterval(()=>{const now=performance.now(),c=cues.find(q=>q.r===null&&q.at-now<=lead);btns.forEach(b=>b.classList.toggle('want',!!c&&b.dataset.b===c.b))},25);
+  const btns=[...document.querySelectorAll('#livepad button')],hl=auto?0:setInterval(()=>{const now=performance.now(),i=cues.findIndex(q=>q.r===null&&q.at-now<=lead),c=cues[i],nx=c?cues.slice(i+1).find(q=>q.r===null):cues.find(q=>q.r===null);btns.forEach(b=>{b.classList.toggle('want',!!c&&b.dataset.b===c.b);b.classList.toggle('nextn',!!nx&&b.dataset.b===nx.b)})},25);
   return{T,
     until:t=>sleep(Math.max(0,t-performance.now())),
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
-    stop(){timers.forEach(clearTimeout);clearInterval(hl);cues.forEach(c=>{c.r=c.r??false;c.el&&c.el.remove()});cnt&&cnt.remove();LIVE.cb=null;btns.forEach(b=>b.classList.remove('want'));settle()}}}
+    stop(){timers.forEach(clearTimeout);clearInterval(hl);cues.forEach(c=>{c.r=c.r??false;c.el&&c.el.remove()});cnt&&cnt.remove();LIVE.cb=null;btns.forEach(b=>b.classList.remove('want','nextn'));settle()}}}
 async function runPatch(){
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
