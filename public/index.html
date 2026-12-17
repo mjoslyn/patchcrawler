@@ -1436,13 +1436,16 @@ const LET=['A','B','C'];
 function withFoe(f,fn){const p=S.enemy;S.enemy=f;try{return fn()}finally{S.enemy=p}}
 function startFight(key,depth,extra){
   const d=BEST[key];S.depth=depth;
-  const BAL=window.BAL||{hb:5.9,hd:1.2,hl:2.3,boss:.86,boss2:.51,el:.7,ab:.58,ad:.035,abo:.32,ael:.8};
-  const hp=Math.round(d.hp*({drone:.7,conductor:.8}[key]||1)*BAL.hb*(1+depth*BAL.hd)*(depth>=8?BAL.hl:1)*(d.boss?(depth>=8?BAL.boss2:BAL.boss):d.elite?BAL.el:1)*(BIOMES[Math.min(BIOMES.length-1,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1));const ad=depth>=8?1+(depth-8)*.35:depth;S.atkM=(d.boss?BAL.abo*(depth>=8?.95:1)*(key==='sleeper'?1.8:key==='nightmare'?2.6:key==='hushprime'?3:key==='transmitter'?3.4:1):(BAL.ab+ad*BAL.ad)*(d.elite?BAL.ael:1)*(depth>=32?2.4:depth>=24?2:depth>=16?1.6:1))*(V()>=2?1.1:1);
+  const BAL=window.BAL||{hb:5.9,hd:1.2,hl:2.3,boss:.86,boss2:.51,el:.7,ln:.16,le:.3,lb:.55};
+  const hp=Math.round(d.hp*({drone:.7,conductor:.8}[key]||1)*BAL.hb*(1+depth*BAL.hd)*(depth>=8?BAL.hl:1)*(d.boss?(depth>=8?BAL.boss2:BAL.boss):d.elite?BAL.el:1)*(BIOMES[Math.min(BIOMES.length-1,depth)]?1.15:1)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1));S.atkM=1;
   if(S.stats)S.stats.fights++;
   S.turn=0;S.nextE=0;S.heat=0;S.shorted=null;S.pendingShort=null;S.fried=[];S.pendFry=null;S.jam=[];S.pendJam=null;S.pendDrain=0;S.locked=[];S.pendLock=null;S.tax=0;S.pendTax=0;
   const keys=[key,...(extra||[])],nF=keys.length,hpM=nF===1?1:nF===2?.6:.45,atM=nF===1?1:nF===2?.65:.5;keys.forEach(artLoad);
   S.foes=keys.map((k,i)=>{const dd=BEST[k],h=Math.round(hp*(dd.hp/d.hp)*hpM);return{key:k,slot:i,pattern:dd.pattern,resist:dd.resist,weak:dd.weak,hp:h,maxHp:h,block:0,str:0,pi:Math.floor(Math.random()*dd.pattern.length*(i?1:0)),atkF:atM}});
   S.enemy=S.foes[0];
+  /* enemy attack is set so a fight costs you a target share of your max headroom over its expected length (BAL.ln normal, BAL.le elite, BAL.lb boss). Tuned for about 7 wins in 12 runs. */
+  {const pat=d.pattern,avg=pat.reduce((a,it)=>a+(it.atk||0)*(it.hits||1),0)/pat.length||1,T=(d.boss?8.5:d.elite?5:4)*1.25,L=S.maxHp*(d.boss?BAL.lb:d.elite?BAL.le:BAL.ln);
+   S.atkM=L/(T*avg*nF*atM)*(V()>=2?1.1:1)}
   /* health = your average fire so far (mostly recent turns) x target turns (4 normal, 5 elite, 8.5 boss), then up to 50% more so some fights run long. Before your first fire of the run it keeps the preset. */
   if(S.lastDmg>0){const want=Math.max(20,S.lastDmg*(d.boss?8.5:d.elite?5:4)*(1+Math.random()*.5)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;S.foes.forEach(f=>{f.hp=f.maxHp=Math.max(5,Math.round(f.maxHp*r))})}
   const inRack=new Set(S.rack.map(m=>m.card.id));
