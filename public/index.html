@@ -3335,9 +3335,10 @@ function autoWire(silent){
       const mi=ins.map((x,i)=>x.m===m.uid?i:-1).filter(i=>i>=0);
       const fed={a:best.a.slice(),g:best.g.slice(),n:best.n.slice()};
       mi.forEach(i=>{let bk=-1,bd=-1e9;ins[i].outs.forEach((o,k)=>{if(o[0]===m.uid)return;const t={...fed,a:fed.a.slice()};t.a[i]=k;const v=meas(t);if(v.dmg>bd){bd=v.dmg;bk=k}});fed.a[i]=bk});
-      const cands=[];
+      const cands=[];let free=false;
       CARDS[m.key].outs.forEach(([op])=>{
         const T=ins.map((x,i)=>{const k=x.outs.findIndex(o=>o[0]===m.uid&&o[1]===op);return k>=0&&x.m!==m.uid?[i,k]:null}).filter(Boolean);
+        if(T.some(([i])=>fed.a[i]<0))free=true;
         T.forEach(([i,k])=>{const t={...fed,a:fed.a.slice()};t.a[i]=k;cands.push(t)});
         const groups={};T.forEach(([i,k])=>{const key=fed.a[i];(groups[key]=groups[key]||[]).push([i,k])});
         Object.values(groups).concat([T]).forEach(G=>{if(G.length<2)return;const t={...fed,a:fed.a.slice()};G.forEach(([i,k])=>t.a[i]=k);cands.push(t)});
@@ -3356,7 +3357,7 @@ function autoWire(silent){
       cands.forEach(t=>{const v=meas(t);if(!bv||v.sc>bv.sc){bv=v;bestC=t}if(!maxD||v.dmg>maxD.dmg)maxD=v});
       if(bestC&&bv.sc<=bs+1e-6){const t=retune(bestC),v=meas(t);if(v.sc>bv.sc){bv=v;bestC=t}if(v.dmg>maxD.dmg)maxD=v}
       if(bv&&bv.sc>bs+1e-6){best=bestC;bs=bv.sc;improved=true;break}
-      if(maxD)S.idle[m.uid]=maxD.dmg<=base.dmg?'NO GAIN HERE':maxD.hot&&!base.hot?'WOULD OVERHEAT':'NOT WORTH IT';
+      if(maxD)S.idle[m.uid]=maxD.dmg<=base.dmg?(CARDS[m.key].outs.length&&!free?'OUTPUT FULL':'NO GAIN HERE'):maxD.hot&&!base.hot?'WOULD OVERHEAT':'NOT WORTH IT';
     }
     if(!improved)break;
   }
