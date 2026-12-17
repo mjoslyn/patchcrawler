@@ -258,6 +258,7 @@ svg.cables{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .jack.fried .hole{border-color:#5a1a12!important;background:repeating-linear-gradient(45deg,#3a0d08 0 3px,#120403 3px 6px)}
 .jack.fried .jl{color:#ff5a3a}
 .ov.story .box{animation:sfade .5s}
+.sart{display:block;width:calc(100% + 32px);margin:-16px -16px 12px;aspect-ratio:400/190;height:auto;border-bottom:2px solid #000;background:#0b0908}
 @keyframes sfade{from{opacity:0;transform:translateY(8px)}}
 .kick{font-family:Silkscreen;font-size:11px;color:var(--audio);margin:0 0 4px}
 .vox{border-left:3px solid #7ee08a;padding:6px 10px;background:#0f1a0f;color:#bff0c4!important;font-size:15px}
@@ -1997,6 +1998,27 @@ const BOSSLORE={
   sleeper:'Older than the city, older than music. It sleeps in silence and dreams in sound. Half asleep, it is merely enormous.'
 };
 const chapterPage=n=>({k:`FLOOR ${n+1}`,h:FLOORS[n].name.toUpperCase(),t:CHAPTERS[n].t,vox:CHAPTERS[n].vox});
+/* story art: the corridor in the act's light, with the foe the page is about (named in its text, the boss it introduces, or one from the act's pool), idling. */
+const STORYTINT=['','','#2f63ff','#8a3dff','#ffe2a0','#ff1f4f'];
+function storyKey(){const st=S.story,pg=st.pages[st.i];if(pg.art)return pg.art;if(st.bk&&ART[st.bk])return st.bk;
+  const txt=(pg.h+' '+pg.t.join(' ')+' '+(pg.vox||'')).toLowerCase();let best=null;
+  for(const k in BEST){const n=BEST[k].name.toLowerCase();if(ART[k]&&txt.includes(n)&&(!best||n.length>BEST[best].name.length))best=k}if(best)return best;
+  const a=S.act||1,pool=[[],NORMALS.concat(ELITES),NORMALS2.concat(ELITES2),NORMALS3.concat(ELITES3),NORMALS4.concat(ELITES4),NORMALS5.concat(ELITES5)][a].filter(k=>ART[k]);
+  let h=0;for(const ch of pg.h+st.i)h=(h*31+ch.charCodeAt(0))>>>0;return pool[h%pool.length]}
+let SART=0;
+function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)return;const id=++SART,key=storyKey(),ar=key&&artLoad(key),x=cv.getContext('2d'),W0=cv.width,H0=cv.height,tint=STORYTINT[S.act||1],t0=performance.now();
+  const frame=now=>{if(id!==SART||!cv.isConnected)return;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#0b0908';x.fillRect(0,0,W0,H0);
+    if(Scene.bg){x.imageSmoothingEnabled=true;x.drawImage(Scene.bg,0,Scene.bg.height*.1,Scene.bg.width,Scene.bg.height*.8,0,0,W0,H0)}
+    if(tint){x.globalCompositeOperation='color';x.globalAlpha=.55;x.fillStyle=tint;x.fillRect(0,0,W0,H0);x.globalCompositeOperation='source-over';x.globalAlpha=1}
+    const im=ar&&ar.img.idle;
+    if(im){const st=ar.m.st.idle,n=st[0],f=Math.floor((now-t0)/1000*st[1])%n,fw=ar.m.fw*ARTU,fh=ar.m.fh*ARTU,dh=H0*.82,dw=dh*fw/fh,dx=(W0-dw)/2,dy=H0-dh-6+(BEST[key].float?Math.sin(now/600)*4:0);
+      x.imageSmoothingEnabled=false;x.save();x.globalAlpha=.22;x.translate(0,(H0-6)*2);x.scale(1,-1);x.drawImage(im,f*fw,0,fw,fh,dx,dy,dw,dh);x.restore();
+      x.drawImage(im,f*fw,0,fw,fh,dx,dy,dw,dh);
+      const g=ar.glow.idle;if(g){x.globalCompositeOperation='lighter';x.globalAlpha=.6;x.imageSmoothingEnabled=true;x.drawImage(g,f*g.width/n,0,g.width/n,g.height,dx-6,dy-6,dw+12,dh+12);x.globalCompositeOperation='source-over';x.globalAlpha=1}}
+    const v=x.createRadialGradient(W0/2,H0*.55,H0*.3,W0/2,H0*.55,W0*.62);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=v;x.fillRect(0,0,W0,H0);
+    x.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H0;y+=3)x.fillRect(0,y,W0,1);
+    requestAnimationFrame(frame)};
+  requestAnimationFrame(frame)}
 function tell(pages,then,extra){S.story={pages,i:0,then,...(extra||{})};S.phase='story';render()}
 const ACT2=[
   {k:'ACT II',h:'THE UNDERCORE',t:['Below the Core, the walls stop being metal. They are roots, bone and wire, grown together over centuries.','Your rack hums louder down here, as if it remembers something.'],vox:'I owe you the truth, Patcher.'},
@@ -3461,7 +3483,7 @@ function render(){
   ${e?`<button class="prev" id="prev" data-act="preview" aria-label="Hear the patch" ${S.phase!=='play'?'disabled':''}>HEAR THE PATCH ♪</button>`:''}
   <p class="hint">${hint}</p>`;
   S.fresh=null;
-  $('#ov').innerHTML=overlay();
+  $('#ov').innerHTML=overlay();if(S.phase==='story')paintStory();
   tutCheck();
   requestAnimationFrame(()=>{drawCables();coach();hsyncAll();const n=document.querySelector('.node.can');if(n&&S.phase==='map')n.scrollIntoView({block:'center'})});
 }
@@ -3472,7 +3494,7 @@ function overlay(){
   if(S.phase==='ending'&&S.act===3)return `<div class="ov story"><div class="box"><p class="kick">END OF ACT III</p><h2>WAKE UP, OR KEEP PLAYING?</h2><p class="evtext">The Sleeper stirs. The dream is ending, and the world outside is waiting.</p><button class="wide" data-act="endchoice" data-k="double">KEEP PLAYING: ACT IV</button><p style="font-size:13px;margin:4px 0 8px">Keep your rack and continue into Act IV, where you play the notes too. Restores your headroom, adds 15 max headroom and a rack slot.</p><button class="ghost" data-act="endchoice" data-k="dawn">WAKE UP</button><p style="font-size:13px;margin:4px 0 0">End the run here as a win.</p></div></div>`;
   if(S.phase==='ending')return `<div class="ov story"><div class="box"><p class="kick">THE LAST SIGNAL</p><h2>WHAT DOES IT HEAR?</h2><p class="evtext">One cable left in your hand. One jack left open.</p><button class="wide" data-act="endchoice" data-k="dream">FOLLOW IT INTO THE DREAM</button><p style="font-size:13px;margin:4px 0 8px">Keep your rack and continue into Act III. Restores your headroom, adds 15 max headroom and a rack slot.</p><button class="wide" data-act="endchoice" data-k="silence">SILENCE IT FOREVER</button><button class="wide" data-act="endchoice" data-k="retune">RETUNE IT</button></div></div>`;
   if(S.phase==='chars')return `<div class="ov"><div class="box"><h2>CHOOSE YOUR PATCHER</h2><p>Each starts with a different rack and deck. Reaching floors with a patcher builds its mastery and unlocks cards only it can find.</p>${PROF.maxVolt?`<div class="rbox" style="justify-content:space-between"><button class="iconbtn" data-act="volt" data-d="-1" aria-label="Lower voltage">−</button><span style="text-align:center"><b>VOLTAGE ${S.pendVolt||0}</b><br><small>${(S.pendVolt||0)?VOLTS.slice(1,(S.pendVolt||0)+1).join(' '):'Standard run.'}</small></span><button class="iconbtn" data-act="volt" data-d="1" aria-label="Raise voltage">+</button></div>`:''}${Object.entries(CHARS).map(([k,C])=>`<button class="rbox" data-act="char" data-k="${k}"><span class="relic" style="--g:${C.c}">${C.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><span><b>${C.n}</b> · ${C.hp} headroom<br><small>${C.d}</small>${(()=>{const L=CHAR_UNL[k]||[],m=mastery(k),nx=L.find(([n])=>m<n),have=L.filter(([n])=>m>=n).map(([,c])=>CARDS[c].name);return `<small class="mast">Mastery ${m}${have.length?` · has ${have.join(', ')}`:''}${nx?` · next card at ${nx[0]}`:' · all cards unlocked'}</small>`})()}</span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="tomenu">BACK</button></div></div>`;
-  if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
+  if(S.phase==='story'&&S.story){const pg=S.story.pages[S.story.i],last=S.story.i===S.story.pages.length-1;return `<div class="ov story"><div class="box"><canvas class="sart" width="400" height="190" aria-hidden="true"></canvas><p class="kick">${pg.k||''}</p><h2>${pg.h}</h2>${pg.t.map(x=>`<p class="evtext">${x}</p>`).join('')}${pg.vox?`<p class="vox"><b>VOX ▸</b> ${pg.vox}</p>`:''}<button class="wide" data-act="storynext">${last?(S.story.then==='boss'?'FIGHT':'CONTINUE'):'NEXT'}</button></div></div>`}
   if(S.phase==='codex'){const C=codexOf(),tab=S.cxTab||'c';
     const cards=Object.keys(CARDS).filter(k=>CARDS[k].type==='module'||CARDS[k].type==='skill'),foes=Object.keys(BEST),rel=Object.keys(RELICS);
     const n=(L,kd)=>L.filter(k=>C[kd][k]).length;
