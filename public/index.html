@@ -43,6 +43,14 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 #livepad button small{font-size:11px;opacity:.5}
 #livepad button.tap{animation:ltap .18s}
 @keyframes ltap{0%{background:var(--b);color:#000}100%{}}
+.lmodal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
+.lmodal .box{max-width:460px}.lhow{text-align:left;margin:8px 0 14px;padding-left:22px;line-height:1.45}.lhow li{margin:6px 0}
+.lmodal .wide{min-height:52px;width:100%}
+.lcount{position:fixed;z-index:61;pointer-events:none;width:0;height:0}
+.lcount b{position:absolute;left:-80px;width:160px;top:-44px;text-align:center;font:64px Silkscreen,monospace;color:#fff;text-shadow:3px 3px 0 #000,0 0 18px #ff5a3a}
+.lcount b.pop{animation:lpop .2s ease-out}
+@keyframes lpop{from{transform:scale(1.5);opacity:.4}to{transform:scale(1);opacity:1}}
+.lcount small{position:absolute;left:-140px;width:280px;top:34px;text-align:center;font:13px Silkscreen,monospace;color:#f5e6c8;text-shadow:2px 2px 0 #000}
 .lcue{position:fixed;z-index:61;pointer-events:none;width:0;height:0}
 .lcue i,.lcue b{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;box-sizing:border-box}
 .lcue b{border:3px solid var(--b);opacity:.9;box-shadow:0 0 14px var(--b)}
@@ -1752,6 +1760,25 @@ function livePad(on){let el=$('#livepad');if(!el){el=document.createElement('div
     el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();liveTap(b.dataset.b)})}
   el.classList.toggle('on',!!on)}
 addEventListener('keydown',e=>{if(!LIVE.cb)return;const b={'1':'low','2':'mid','3':'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high'}[e.key];if(b){e.preventDefault();liveTap(b)}});
+// before live play: a how-to modal the first time in each act, then a count-in every time you fire
+function liveHelp(){return new Promise(res=>{const e8=S.act>=4,el=document.createElement('div');el.className='lmodal';
+  el.innerHTML=`<div class="box"><p class="kick">${e8?'ACT IV · 8TH NOTES':'ACT III · PLAY LIVE'}</p><h2>PLAY THE PATTERN</h2>
+  <p class="evtext">Your rack only plays what you play. After a count-in, a ring closes in for each step that deals damage.</p>
+  <ol class="lhow"><li>Read the note in the ring: <b style="color:${BANDCOL.low}">LOW</b>, <b style="color:${BANDCOL.mid}">MID</b> or <b style="color:${BANDCOL.high}">HIGH</b>. It is the note on that step of your Sequencer.</li>
+  <li>Tap the matching button at the bottom just as the ring closes. On a keyboard, press 1, 2 or 3.</li>
+  ${e8?'<li>Each step is two notes: its own, then the next step\'s note on the off-beat, marked &amp;. Tap both.</li>':''}
+  <li>On beat: full damage. Wrong note, too early or too late: ${e8?'that half':'that step'} deals half.</li></ol>
+  <button class="wide">GOT IT, COUNT ME IN</button></div>`;document.body.appendChild(el);
+  const go=()=>{removeEventListener('keydown',kd);el.remove();res()},kd=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+  el.querySelector('button').addEventListener('click',go);addEventListener('keydown',kd)})}
+async function liveIntro(){
+  if(window.__autoLive)return;
+  PROF.liveSeen=PROF.liveSeen||{};if(!PROF.liveSeen[S.act]){await liveHelp();PROF.liveSeen[S.act]=1;saveProf()}
+  const e8=S.act>=4,beats=e8?['1','&','2','&','3','&','4','&']:['1','2','3','4'],B=e8?230:420,v=($('#cv')||$('#view')).getBoundingClientRect(),el=document.createElement('div');
+  el.className='lcount';el.style.left=(v.left+v.width/2)+'px';el.style.top=(v.top+v.height*.45)+'px';
+  el.innerHTML=`<b></b><small>${e8?'Tap each note, then the & note':'Tap each note as its ring closes'}</small>`;document.body.appendChild(el);
+  for(const x of beats){const b=el.querySelector('b');b.textContent=x;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(x!=='&')tick();await sleep(B)}
+  el.remove()}
 function liveCues(list,W){return new Promise(res=>{
   if(window.__autoLive)return res(list.map(()=>true));
   const t0=performance.now(),v=($('#cv')||$('#view')).getBoundingClientRect(),n=list.length,out=list.map(()=>null),els=[];
@@ -1769,7 +1796,7 @@ async function runPatch(){
   const steps=computeSteps();
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=S.act>=3&&steps.some(x=>x.dmg>0);if(live)livePad(1);
+  const live=S.act>=3&&steps.some(x=>x.dmg>0);if(live){livePad(1);await liveIntro()}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
     if(live&&st.dmg>0){S.runStep=s;render();
