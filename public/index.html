@@ -42,6 +42,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 #livepad button{min-height:72px;border:2px solid #000;background:linear-gradient(#2a2420,#14100e);color:var(--b);font:20px Silkscreen,monospace;box-shadow:inset 0 0 0 2px var(--b);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #livepad button small{font-size:11px;opacity:.5}
 #livepad button.tap{animation:ltap .18s}
+#livepad button.want{background:var(--b);color:#000;box-shadow:0 0 18px var(--b),inset 0 0 0 2px #fff}
 @keyframes ltap{0%{background:var(--b);color:#000}100%{}}
 .lmodal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
 .lmodal .box{max-width:460px}.lhow{text-align:left;margin:8px 0 14px;padding-left:22px;line-height:1.45}.lhow li{margin:6px 0}
@@ -1763,30 +1764,40 @@ addEventListener('keydown',e=>{if(!LIVE.cb)return;const b={'1':'low','2':'mid','
 // before live play: a how-to modal the first time in each act, then a count-in every time you fire
 function liveHelp(){return new Promise(res=>{const e8=S.act>=4,el=document.createElement('div');el.className='lmodal';
   el.innerHTML=`<div class="box"><p class="kick">${e8?'ACT IV · 8TH NOTES':'ACT III · PLAY LIVE'}</p><h2>PLAY THE PATTERN</h2>
-  <p class="evtext">Your rack only plays what you play. After a count-in, a ring closes in for each step that deals damage.</p>
+  <p class="evtext">Your rack only plays what you play. A click track counts you in, then a ring closes on the beat for each step that deals damage.</p>
   <ol class="lhow"><li>Read the note in the ring: <b style="color:${BANDCOL.low}">LOW</b>, <b style="color:${BANDCOL.mid}">MID</b> or <b style="color:${BANDCOL.high}">HIGH</b>. It is the note on that step of your Sequencer.</li>
-  <li>Tap the matching button at the bottom just as the ring closes. On a keyboard, press 1, 2 or 3.</li>
+  <li>The matching button at the bottom lights up. Tap it on the click, just as the ring closes. On a keyboard, press 1, 2 or 3.</li>
   ${e8?'<li>Each step is two notes: its own, then the next step\'s note on the off-beat, marked &amp;. Tap both.</li>':''}
   <li>On beat: full damage. Wrong note, too early or too late: ${e8?'that half':'that step'} deals half.</li></ol>
   <button class="wide">GOT IT, COUNT ME IN</button></div>`;document.body.appendChild(el);
   const go=()=>{removeEventListener('keydown',kd);el.remove();res()},kd=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
   el.querySelector('button').addEventListener('click',go);addEventListener('keydown',kd)})}
-async function liveIntro(){
-  if(window.__autoLive)return;
-  PROF.liveSeen=PROF.liveSeen||{};if(!PROF.liveSeen[S.act]){await liveHelp();PROF.liveSeen[S.act]=1;saveProf()}
-  const e8=S.act>=4,beats=e8?['1','&','2','&','3','&','4','&']:['1','2','3','4'],B=e8?230:420,v=($('#cv')||$('#view')).getBoundingClientRect(),el=document.createElement('div');
-  el.className='lcount';el.style.left=(v.left+v.width/2)+'px';el.style.top=(v.top+v.height*.45)+'px';
-  el.innerHTML=`<b></b><small>${e8?'Tap each note, then the & note':'Tap each note as its ring closes'}</small>`;document.body.appendChild(el);
-  for(const x of beats){const b=el.querySelector('b');b.textContent=x;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(x!=='&')tick();await sleep(B)}
-  el.remove()}
-function liveCues(list,W){return new Promise(res=>{
-  if(window.__autoLive)return res(list.map(()=>true));
-  const t0=performance.now(),v=($('#cv')||$('#view')).getBoundingClientRect(),n=list.length,out=list.map(()=>null),els=[];
-  const fin=(i,ok)=>{if(out[i]!==null)return;out[i]=ok;const el=els[i];el.classList.add(ok?'ok':'bad');el.querySelector('span').textContent=ok?'ON BEAT':'MISS';setTimeout(()=>el.remove(),380);
-    if(out.every(x=>x!==null)){LIVE.cb=null;if(out.some(x=>!x))toast('MISSED: HALF DAMAGE');res(out)}};
-  list.forEach((c,i)=>{const el=document.createElement('div');el.className='lcue';el.style.left=(v.left+v.width/2+(n>1?(i-(n-1)/2)*120:0))+'px';el.style.top=(v.top+v.height*.45)+'px';el.style.setProperty('--b',BANDCOL[c.b]);
-    el.innerHTML=`<i style="--d:${c.at}ms"></i><b></b><span>${c.and?'& ':''}${BAND[c.b]}</span>`;document.body.appendChild(el);els.push(el);setTimeout(()=>fin(i,false),c.at+W[1])});
-  LIVE.cb=x=>{const i=out.findIndex(o=>o===null);if(i<0)return;const dt=performance.now()-t0-list[i].at;if(dt<W[0]-150)return;fin(i,x===list[i].b&&dt>=W[0]&&dt<=W[1])}})}
+// live run on a fixed grid: a 4-beat count-in, then one beat per step (two 8ths in Act IV), with a click track.
+// Each damaging step gets a ring that closes on its beat; the pad button for the note due next lights up.
+function liveStart(steps){
+  const e8=S.act>=4,B=e8?560:520,W=e8?[-150,140]:[-200,180],n=LEN(),auto=!!window.__autoLive,CI=auto?0:4,lead=Math.round(B*.85);
+  const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
+  const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:noteAt(s),at:T(s),r:null});if(e8)cues.push({s,b:noteAt((s+1)%n),at:T(s)+B/2,and:1,r:null})}});
+  const waits=[],settle=()=>waits.forEach(w=>{if(!w.done&&cues.filter(c=>c.s===w.s).every(c=>c.r!==null)){w.done=1;w.res(cues.filter(c=>c.s===w.s).map(c=>c.r))}});
+  if(auto)cues.forEach(c=>c.r=true);
+  const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=v.left+v.width/2,cy=v.top+v.height*.45;
+  // click track, scheduled on the audio clock
+  if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
+    for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(e8)clk(T(s)+B/2,0,1)}}
+  // count-in
+  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(v.top+v.height*.2)+'px';cnt.innerHTML=`<b></b><small>${e8?'Tap the lit note on the beat, then on the &':'Tap the lit note on the beat'}</small>`;document.body.appendChild(cnt);
+    for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
+  const fin=(c,ok)=>{if(c.r!==null)return;c.r=ok;const el=c.el;if(el){el.classList.add(ok?'ok':'bad');el.querySelector('span').textContent=ok?'ON BEAT':'MISS';setTimeout(()=>el.remove(),260)}settle()};
+  if(!auto)cues.forEach(c=>{
+    at(c.at-lead,()=>{if(c.r!==null)return;const el=c.el=document.createElement('div');el.className='lcue';el.style.left=(cx+(e8?(c.and?60:-60):0))+'px';el.style.top=cy+'px';el.style.setProperty('--b',BANDCOL[c.b]);
+      el.innerHTML=`<i style="--d:${lead}ms"></i><b></b><span>${c.and?'& ':''}${BAND[c.b]}</span>`;document.body.appendChild(el)});
+    at(c.at+W[1],()=>fin(c,false))});
+  LIVE.cb=auto?null:x=>{const now=performance.now(),c=cues.find(q=>q.r===null);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;fin(c,x===c.b&&dt>=W[0]&&dt<=W[1])};
+  const btns=[...document.querySelectorAll('#livepad button')],hl=auto?0:setInterval(()=>{const now=performance.now(),c=cues.find(q=>q.r===null&&q.at-now<=lead);btns.forEach(b=>b.classList.toggle('want',!!c&&b.dataset.b===c.b))},25);
+  return{T,
+    until:t=>sleep(Math.max(0,t-performance.now())),
+    result:s=>new Promise(res=>{waits.push({s,res});settle()}),
+    stop(){timers.forEach(clearTimeout);clearInterval(hl);cues.forEach(c=>{c.r=c.r??false;c.el&&c.el.remove()});cnt&&cnt.remove();LIVE.cb=null;btns.forEach(b=>b.classList.remove('want'));settle()}}}
 async function runPatch(){
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
@@ -1796,22 +1807,22 @@ async function runPatch(){
   const steps=computeSteps();
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=S.act>=3&&steps.some(x=>x.dmg>0);if(live){livePad(1);await liveIntro()}
+  const live=S.act>=3&&steps.some(x=>x.dmg>0);let L=null;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};if(!PROF.liveSeen[S.act]){await liveHelp();PROF.liveSeen[S.act]=1;saveProf()}}L=liveStart(steps)}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
-    if(live&&st.dmg>0){S.runStep=s;render();
-      const e8=S.act>=4,res=await liveCues(e8?[{b:noteAt(s),at:620},{b:noteAt((s+1)%LEN()),at:930,and:1}]:[{b:noteAt(s),at:780}],e8?[-150,140]:[-230,200]);
-      const f=res.reduce((a,ok)=>a+(ok?1:.5),0)/res.length,miss=res.filter(x=>!x).length;
-      if(f<1){st.per.forEach(p=>p.dmg=Math.floor(p.dmg*f));st.dmg=Math.floor(st.dmg*f)}
-      if(miss)alive().forEach(fo=>{if(fo.key==='hushprime'){const h=Math.round(fo.maxHp*.03*miss);fo.hp=Math.min(fo.maxHp,fo.hp+h);floatView(fo,'+'+h,'#7ee08a')}})}
+    if(L)await L.until(L.T(s));
     S.runStep=s;render();playStep(st,s);Scene.fire(st);
-    await sleep(210*sd);
+    if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,ok)=>a+(ok?1:.5),0)/res.length,miss=res.filter(x=>!x).length;
+      if(f<1){st.per.forEach(p=>p.dmg=Math.floor(p.dmg*f));st.dmg=Math.floor(st.dmg*f)}
+      if(miss)alive().forEach(fo=>{if(fo.key==='hushprime'){const h=Math.round(fo.maxHp*.03*miss);fo.hp=Math.min(fo.maxHp,fo.hp+h);floatView(fo,'+'+h,'#7ee08a')}})}}
+    else await sleep(210*sd);
     if(st.arm){S.shield+=st.arm;floatAt('.hud','+'+st.arm+' ARMOR','#4fb3e8')}
     st.per.forEach(p=>{if(p.dmg&&p.f.hp>0){hurtEnemy(p.dmg,p.f);if(p.f.key==='sentinel'&&p.f.hp>0){setTimeout(()=>toast('MIRRORED 1'),100);hurtPlayer(1)}if(p.f.key==='glasssentinel'&&p.f.hp>0)hurtPlayer(2)}});
     alive().forEach(f=>{if(f.key==='banshee'&&!st.per.some(p=>p.f===f&&p.dmg)){f.hp=Math.min(f.maxHp,f.hp+2);floatView(f,'+2','#7ee08a')}});
-    render();await sleep(290*sd);
+    render();if(!L)await sleep(290*sd);
     if(!alive().length||S.hp<=0)break;
   }
+  if(L){L.stop();await sleep(250)}
   S.runStep=-1;duck(0);S.enemy=primary();if(live)livePad(0);
   if(alive().length)heatUp(steps);
   else{render();await sleep(1100)}
