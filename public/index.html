@@ -2452,7 +2452,8 @@ function voice(v,s,t){
     if(has_('vibrato')){const lf=AC.createOscillator(),lg=AC.createGain();lf.frequency.value=6.5;lg.gain.value=f0*.035;lf.connect(lg);lg.connect(o.frequency);lf.start(st);lf.stop(st+.5)}
     if(has_('fm')){const md=AC.createOscillator(),mg=AC.createGain();md.frequency.value=f0*2;mg.gain.value=f0*1.6;md.connect(mg);mg.connect(o.frequency);md.start(st);md.stop(st+.5)}}
   if(v.band==='low'&&!v.echo&&!isN){const sub=AC.createOscillator(),sg=AC.createGain();sub.frequency.value=f0/2;env(sg,st,.005,.35,.4);sub.connect(sg);sg.connect(master);sub.start(st);sub.stop(st+.5)}
-  let n=o;const add=x=>{n.connect(x);n=x},bq=(type,f,q)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;add(b);return b},sh=c=>{const w=AC.createWaveShaper();w.curve=c;add(w)};
+  // feedback loops (comb, flanger) are never freed by Safari unless broken by hand, so they are disconnected once the voice has died away
+  const loops=[];let n=o;const add=x=>{n.connect(x);n=x},bq=(type,f,q)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;add(b);return b},sh=c=>{const w=AC.createWaveShaper();w.curve=c;add(w)};
   if(isN&&v.band!=='noise')bq(v.band==='low'?'lowpass':v.band==='mid'?'bandpass':'highpass',v.band==='low'?380:v.band==='mid'?1400:6000,v.band==='mid'?1.2:.8);  // pitched noise: hats and filtered noise
   if(has_('lpf')){const b=bq('lowpass',2000,8);b.frequency.setValueAtTime(2000,st);b.frequency.exponentialRampToValueAtTime(260,st+.3)}
   if(has_('ladder')){const b=bq('lowpass',2600,14);b.frequency.setValueAtTime(2600,st);b.frequency.exponentialRampToValueAtTime(160,st+.35)}
@@ -2460,8 +2461,8 @@ function voice(v,s,t){
   if(has_('bpf'))bq('bandpass',800,4);
   if(has_('formant')){bq('peaking',700,5).gain.value=14;bq('peaking',1150,6).gain.value=12}
   if(has_('phaser')){const b=bq('notch',400,3);b.frequency.setValueAtTime(400,st);b.frequency.exponentialRampToValueAtTime(2400,st+.4)}
-  if(has_('comb')){const d=AC.createDelay(.05),fb=AC.createGain(),mx=AC.createGain();d.delayTime.value=Math.min(.049,2/(f0||220));fb.gain.value=.65;n.connect(mx);n.connect(d);d.connect(fb);fb.connect(d);d.connect(mx);n=mx}
-  if(has_('flanger')){const d=AC.createDelay(.02),fb=AC.createGain(),mx=AC.createGain();d.delayTime.setValueAtTime(.001,st);d.delayTime.linearRampToValueAtTime(.008,st+.4);fb.gain.value=.55;n.connect(mx);n.connect(d);d.connect(fb);fb.connect(d);d.connect(mx);n=mx}
+  if(has_('comb')){const d=AC.createDelay(.05),fb=AC.createGain(),mx=AC.createGain();d.delayTime.value=Math.min(.049,2/(f0||220));fb.gain.value=.65;n.connect(mx);n.connect(d);d.connect(fb);fb.connect(d);d.connect(mx);n=mx;loops.push(d,fb)}
+  if(has_('flanger')){const d=AC.createDelay(.02),fb=AC.createGain(),mx=AC.createGain();d.delayTime.setValueAtTime(.001,st);d.delayTime.linearRampToValueAtTime(.008,st+.4);fb.gain.value=.55;n.connect(mx);n.connect(d);d.connect(fb);fb.connect(d);d.connect(mx);n=mx;loops.push(d,fb)}
   if(has_('exciter')){const b=bq('highshelf',3000,1);b.gain.value=10}
   if(has_('shimmer')){const b=bq('highshelf',4500,1);b.gain.value=8}
   if(has_('ring')){const rm=AC.createGain(),ro=AC.createOscillator();rm.gain.value=0;ro.frequency.value=f0*2.73;ro.connect(rm.gain);ro.start(st);ro.stop(st+.5);add(rm)}
@@ -2475,6 +2476,7 @@ function voice(v,s,t){
   const hold=v.rat?.04:gr>=0?.02:.12,end=v.rat?.1:gr>=0?.09:has_('shimmer')?.7:.42,atk=has_('side')?.07:has_('transient')?.001:.006;
   const g=AC.createGain();g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(lvl,st+atk);g.gain.setValueAtTime(lvl,st+Math.max(atk,hold));g.gain.exponentialRampToValueAtTime(.0001,st+end);
   add(g);g.connect(prig().inp);o.start(st);o.stop(st+end+.04);
+  if(loops.length)setTimeout(()=>loops.forEach(x=>{try{x.disconnect()}catch(_){}}),(st-AC.currentTime+end+1)*1000);
   if(v.rat)voice({...v,rat:0},s,t+.11);
   if(!v.echo&&gr<=0)nz(master,st,.06,has_('transient')?.22:.08,'bandpass',has_('transient')?4200:2600,1.2);
 }
