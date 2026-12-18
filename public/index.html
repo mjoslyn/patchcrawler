@@ -1940,7 +1940,7 @@ function takeReward(k){
   if(k)fanfare();
   heal(V()>=4?4:8);toMap();
 }
-function toMap(){S.enemy=null;S.phase='map';S.hand=[];S.discard=[];S.draw=[];S.ev=null;S.shop=null;S.pickBack=null;save();const nr=S.at?S.at.r+1:0;if(nr<8&&nr>(S.chap==null?-1:S.chap)){S.chap=nr;tell([chapterPage(OFF()+nr)],'map');return}render()}
+function toMap(){dgLoad(OFF()+(S.at?S.at.r+1:0)+1);S.enemy=null;S.phase='map';S.hand=[];S.discard=[];S.draw=[];S.ev=null;S.shop=null;S.pickBack=null;save();const nr=S.at?S.at.r+1:0;if(nr<8&&nr>(S.chap==null?-1:S.chap)){S.chap=nr;tell([chapterPage(OFF()+nr)],'map');return}render()}
 /* ---------- story: The Last Signal ---------- */
 const INTRO=[
   {k:'THE LAST SIGNAL',h:'THE WORLD WENT QUIET',t:['Three years ago, a machine-cult called the Hush sank the Core beneath the city: a rack the size of a cathedral that eats sound.','Songs. Voices. Heartbeats. Everything it swallows feeds it, and every day the surface is a little more silent.']},
@@ -2010,11 +2010,11 @@ let SART=0;
 /* custom story art: assets/story/<id>.webp, id = storyId(page). Only ids listed in STORY_ART are fetched; others use the corridor scene. */
 const STORY_ART=new Set(['act-ii-the-undercore','act-ii-who-is-vox','act-iii-a-fried-sequencer','act-iii-the-dream','act-iii-why-it-cannot-wake','act-iv-play-the-notes','act-iv-the-surface','act-v-8th-notes','act-v-the-broadcast','floor-1-loading-dock','floor-10-fossil-choir','floor-11-magnet-wells','floor-12-the-vault','floor-13-black-signal','floor-14-glass-halls','floor-15-last-light','floor-16-the-sleeper','floor-17-the-shallows','floor-18-lucid-halls','floor-19-undertow','floor-2-cable-tunnels','floor-20-mirror-lake','floor-21-fever-ward','floor-22-static-sleep','floor-23-night-bench','floor-24-the-nightmare','floor-25-the-stairwell','floor-26-old-subway','floor-27-storm-drains','floor-28-street-market','floor-29-power-station','floor-3-coolant-vats','floor-30-live-wire','floor-31-rooftop','floor-32-broadcast-tower','floor-33-the-mast','floor-34-radio-room','floor-35-control-room','floor-36-hot-floor','floor-37-coil-hall','floor-38-glass-floor','floor-39-mast-bench','floor-4-server-crypt','floor-40-the-transmitter','floor-5-furnace-grid','floor-6-static-halls','floor-7-the-last-rack','floor-8-the-core','floor-9-the-roots','the-broadcast-the-transmitter','the-broadcast-the-whole-world-hears-it','the-core-mainframe-moloch','the-core-the-hive-mother','the-core-the-taskmaster','the-core-the-unblinking','the-dream-the-nightmare-breaks','the-dream-the-nightmare','the-last-signal-the-core-falls-silent','the-last-signal-the-sleeper-falters','the-last-signal-the-world-went-quiet','the-last-signal-wait','the-last-signal-you-are-a-patcher','the-surface-hush-prime-goes-quiet','the-surface-hush-prime','the-undercore-the-sleeper']),STORYIMG={};
 const storyId=pg=>pg.art||((pg.k||'')+' '+pg.h).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.src=`assets/story/${id}.webp?v=${ART_V}`}return o.ok?o.im:null}
+function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.onerror=()=>{o.ok=-1};o.im.src=`assets/story/${id}.webp?v=${ART_V}`}return o.ok>0?o.im:o.ok<0?null:'wait'}
 function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)return;const id=++SART,key=storyKey(),ar=key&&artLoad(key),x=cv.getContext('2d'),W0=cv.width,H0=cv.height,tint=STORYTINT[S.act||1],t0=performance.now();
-  const sid=storyId(S.story.pages[S.story.i]);
+  const sid=storyId(S.story.pages[S.story.i]);S.story.pages.forEach(p=>storyImg(storyId(p)));
   const frame=now=>{if(id!==SART||!cv.isConnected)return;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#0b0908';x.fillRect(0,0,W0,H0);
-    const cim=storyImg(sid);if(cim){if(cv.width!==960){cv.width=960;cv.height=456}const r=Math.max(960/cim.width,456/cim.height),w=cim.width*r,h=cim.height*r;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cim,(960-w)/2,(456-h)/2,w,h);return}
+    const cim=storyImg(sid);if(cim==='wait'){requestAnimationFrame(frame);return}if(cim){if(cv.width!==960){cv.width=960;cv.height=456}const r=Math.max(960/cim.width,456/cim.height),w=cim.width*r,h=cim.height*r;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cim,(960-w)/2,(456-h)/2,w,h);return}
     if(Scene.bg){x.imageSmoothingEnabled=true;x.drawImage(Scene.bg,0,Scene.bg.height*.1,Scene.bg.width,Scene.bg.height*.8,0,0,W0,H0)}
     if(tint){x.globalCompositeOperation='color';x.globalAlpha=.55;x.fillStyle=tint;x.fillRect(0,0,W0,H0);x.globalCompositeOperation='source-over';x.globalAlpha=1}
     const im=ar&&ar.img.idle;
@@ -3155,8 +3155,10 @@ function artGlow(im){const w=im.width,h=im.height,a=document.createElement('canv
   if(!n)return null;x.putImageData(D,0,0);const g=document.createElement('canvas');g.width=Math.ceil(w/3);g.height=Math.ceil(h/3);const y=g.getContext('2d');y.imageSmoothingEnabled=true;y.drawImage(a,0,0,g.width,g.height);return g}
 // per-floor painted backgrounds (assets/dungeons/floor-NN.webp, 800x480); the ray-traced corridor is the fallback
 const DGN={};
-function dungeon(){if(!S||!S.at)return null;const n=OFF()+S.at.r+1;if(n<1||n>40)return null;let o=DGN[n];
-  if(!o){o=DGN[n]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.src=`assets/dungeons/floor-${String(n).padStart(2,'0')}.webp?v=${ART_V}`}return o.ok?o.im:null}
+function dgLoad(n){if(n<1||n>40)return null;let o=DGN[n];
+  if(!o){o=DGN[n]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1;o.im._t=performance.now()};o.im.onerror=()=>{o.ok=-1};o.im.src=`assets/dungeons/floor-${String(n).padStart(2,'0')}.webp?v=${ART_V}`}return o}
+// the floor image, 'wait' while it loads (drawn dark, not the corridor), or null to use the corridor; also preloads the next floor
+function dungeon(){if(!S||!S.at)return null;const n=OFF()+S.at.r+1,o=dgLoad(n);if(!o)return null;dgLoad(n+1);return o.ok>0?o.im:o.ok<0?null:'wait'}
 const Scene={
   shots:[],parts:[],pa:0,shake:0,hitT:[],atkT:[],fireT:0,dieT:[],scopeV:[],scopeT:0,ec:[{x:100,y:60}],sprs:[],
   an:[],fx:[],smk:[],rec:0,recV:0,heatG:0,flash:0,fseed:0,mz:{x:100,y:84},
@@ -3207,7 +3209,7 @@ const Scene={
     let sx=0,sy=0;
     if(this.shake>0){sx=(Math.random()-.5)*this.shake;sy=(Math.random()-.5)*this.shake;this.shake*=.86;if(this.shake<.4)this.shake=0}
     c.setTransform(RES,0,0,RES,Math.round(sx*RES),Math.round(sy*RES));c.imageSmoothingEnabled=false;
-    const dg=dungeon();c.imageSmoothingEnabled=!!dg;c.drawImage(dg||this.bg,0,0,W,H);c.imageSmoothingEnabled=false;
+    const dg=dungeon();c.imageSmoothingEnabled=!!dg;if(dg==='wait'){c.fillStyle='#050404';c.fillRect(0,0,W,H)}else if(dg&&now-dg._t<350){c.fillStyle='#050404';c.fillRect(0,0,W,H);c.globalAlpha=Math.max(0,(now-dg._t)/350);c.drawImage(dg,0,0,W,H);c.globalAlpha=1}else c.drawImage(dg||this.bg,0,0,W,H);c.imageSmoothingEnabled=false;
     const alarm=.5+.5*Math.sin(t*2.6),door=.75+.25*Math.sin(t*9)*Math.sin(t*2.3)+.08*Math.sin(t*23);
     c.globalCompositeOperation='lighter';
     // corridor lights only match the ray-traced corridor
