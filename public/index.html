@@ -173,6 +173,9 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .fxlabel{display:flex;justify-content:space-between;font-family:Silkscreen;font-size:11px;color:#c58bff;margin:12px 2px 6px;padding-top:8px;border-top:2px dashed #3a3048}
 .raillabel{color:#8fd0ff;border-top-color:#22323a}
 .railrack .mod{min-height:96px}
+.card.swapping{outline:3px solid var(--audio);outline-offset:-3px}
+.mod.swapt .unm{animation:swp .8s ease-in-out infinite alternate;box-shadow:0 0 0 2px var(--audio),0 0 12px var(--audio)}
+@keyframes swp{to{transform:scale(1.15)}}
 .railrack .mod.empty{min-height:60px;border-color:#22323a;color:#4a6a7a}
 .fxrack .mod{background:linear-gradient(#2f2838,#211c28);min-height:104px}
 .fxrack .mod.empty{background:transparent;border-color:#3a3048;color:#5a4f6a}
@@ -1700,6 +1703,8 @@ function tapJack(j){
   }
   S.sel=j;tick();render();
 }
+// a module waiting to replace one in a full rack (tap its card again to cancel)
+let SWAP=null;
 function playCard(i){
   if(S.phase!=='play')return;
   const c=S.hand[i],d=CARDS[c.key];
@@ -1707,7 +1712,7 @@ function playCard(i){
   if(costOf(c)>S.energy){toast('Not enough power');return}
   if(d.type==='module'&&d.rail&&railUsed()>=RAIL_MAX){toast('Utility rail full ('+RAIL_MAX+')');return}
   if(d.type==='module'&&d.fx&&fxUsed()>=(S.fxSlots??2)){toast('FX rack full: unmount one');return}
-  if(d.type==='module'&&!d.rail&&!d.fx&&used()>=S.slots){toast('Rack full: unmount one');return}
+  if(d.type==='module'&&!d.rail&&!d.fx&&used()>=S.slots){SWAP=SWAP===c?null:c;if(SWAP)toast('Rack full: tap × on a module to swap');render();return}
   S.hand.splice(i,1);S.energy-=costOf(c);if(S.stats)S.stats.cards++;
   if(d.type==='module'){const uid='m'+id();S.rack.push({uid,key:c.key,card:c});S.fresh=uid}
   else{
@@ -1761,7 +1766,9 @@ function unmount(uid){
   const m=S.rack.find(x=>x.uid===uid);if(!m)return;
   S.rack=S.rack.filter(x=>x!==m);
   S.cables=S.cables.filter(c=>c.fm!==uid&&c.tm!==uid);
-  S.discard.push(m.card);S.sel=null;clunk(1);render();autoMaybe();
+  S.discard.push(m.card);S.sel=null;clunk(1);
+  const d=CARDS[m.key],k=SWAP?S.hand.indexOf(SWAP):-1;SWAP=null;if(k>=0&&!d.rail&&!d.fx){playCard(k);return}
+  render();autoMaybe();
 }
 function hurtPlayer(n){
   const a=Math.min(S.shield,n);S.shield-=a;n-=a;S.hp=Math.max(0,S.hp-n);
@@ -3692,13 +3699,13 @@ function seqNote(i){
 function modHTML(m){
   if(m.key==='seq')return seqHTML();
   const d=CARDS[m.key],own=m.uid!=='seq'&&m.uid!=='out';
-  return `<div class="mod ${m.uid===S.fresh?'new':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':(S.locked||[]).includes(m.uid)?'short lockd':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}" title="Unmount"><span>×</span></button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&upA(m.card)?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
+  return `<div class="mod ${m.uid===S.fresh?'new':''} ${SWAP&&!d.rail&&!d.fx?'swapt':''} ${d.rail?'rail':''} ${S.shorted===m.uid?'short':(S.locked||[]).includes(m.uid)?'short lockd':''}" style="--c:${d.color}">${S.enemy&&((insOf(m).length&&!S.cables.some(c=>c.tm===m.uid))||(d.outs.length&&!S.cables.some(c=>c.fm===m.uid)))?(autoOn&&!S.autoPause&&S.idle&&S.idle[m.uid]?`<span class="unptag idle">IDLE · ${S.idle[m.uid]}</span>`:'<span class="unptag">UNPATCHED</span>'):''}${own&&S.phase==='play'?`<button class="unm" data-act="unmount" data-m="${m.uid}" aria-label="Unmount ${d.name}" title="Unmount"><span>×</span></button>`:''}<div class="mname">${d.name}${m.card&&m.card.up?'+':''}</div><div class="mdesc">${m.key==='mixer'&&upA(m.card)?'4 → 1 · +1 · rail':d.short||''}</div><div class="jacks">${insOf(m).map(([p,t])=>jackHTML(m.uid,p,'in',t)).join('')}${d.outs.map(([p,t])=>jackHTML(m.uid,p,'out',t)).join('')}</div></div>`;
 }
 function cardHTML(c,i,act){
   const d=CARDS[c.key],afford=d.type!=='curse'&&costOf(c)<=S.energy;
   const ports=d.type==='module'?[...d.ins,...d.outs].map(([,t])=>`<span style="border-color:var(--${t})"></span>`).join(''):'';
   const rar=d.type!=='curse'&&act!=='play'&&CARDS[c.key]&&(POOL.includes(c.key)||RARES.includes(c.key))?RARITY(c.key):'';
-  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span><span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
+  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span><span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
 }
 function render(){
   if(typeof S!=='undefined'&&S)syncCodex();
@@ -3734,6 +3741,8 @@ function render(){
   {const b=$('#aw2');b.className=`ghost hudaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}`;b.innerHTML=`AUTO-WIRE<br>${autoOn?(S.autoPause?'PAUSED':'ON'):'OFF'}`;b.setAttribute('aria-pressed',autoOn?'true':'false');b.title=autoOn&&S.autoPause?'Tap to rewire':''}
   const slots=[];for(let i=used();i<S.slots;i++)slots.push('<div class="mod empty">empty</div>');
   let hint=S.rack.length?`Your rack carries through the whole run (${used()}/${S.slots} slots${railUsed()?`, ${railUsed()}/${RAIL_MAX} rail`:''}). Add, re-patch, or tap × to unmount.`:'Tap a card to mount it. Then tap an output jack and an input jack to patch.';
+  if(SWAP&&!S.hand.includes(SWAP))SWAP=null;
+  if(SWAP)hint=`Rack full. Tap × on a module to swap in ${CARDS[SWAP.key].name}, or tap the card again to cancel.`;
   if(S.sel)hint=`Now tap a glowing ${S.sel.t} ${S.sel.dir==='out'?'input':'output'} jack.`;
   else if(S.rack.length&&!S.cables.length)hint='Patch Sequencer gate › to a VCO gate, then VCO out › to Output.';
   if(S.phase==='running')hint='Firing…';

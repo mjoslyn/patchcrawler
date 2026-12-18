@@ -40,7 +40,7 @@ A single-file browser game: `public/index.html` holds all HTML, CSS and JavaScri
 - No patch presets.
 - Auto-wire defaults to on. Hand patching pauses it for the current turn only.
 - Every card should help against most enemies; avoid cards that can end up doing nothing.
-- The rack holds at most 9 modules (`MAX_SLOTS`), plus the Output; effects slots (`FX_MAX`) and the rail are separate.
+- The rack holds at most 9 modules (`MAX_SLOTS`), plus the Output; effects slots (`FX_MAX`) and the rail are separate. Playing a module into a full rack arms `SWAP`: tapping × on a mounted module swaps it out.
 - Dead draws are fine: decks may hold more modules than the rack can mount, so the hand never runs empty.
 - Keep it playable on iPhone: tap targets of 44px or more, no text-selection on taps, and audio unlocked on the first touch.
 - User-facing text: plain and short, no em dashes.
