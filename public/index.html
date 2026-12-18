@@ -1832,6 +1832,7 @@ function liveStart(steps){
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
     stop(){timers.forEach(clearTimeout);clearInterval(hl);cues.forEach(c=>{c.r=c.r??false;c.el&&c.el.remove()});cnt&&cnt.remove();LIVE.cb=null;btns.forEach(b=>b.classList.remove('want','nextn'));settle()}}}
 async function runPatch(){
+  Music.tick(2);
   awFinish();
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
@@ -2955,11 +2956,12 @@ SONGS.b_transmitter2={bpm:LB5,root:1,parts:[ // up a whole step, sixteenths, the
 const TRACKS={};
 function getTrack(n){if(n==='boss')n='f7';if(SONGS[n]){if(!TRACKS[n])TRACKS[n]=songTrack(SONGS[n]);return TRACKS[n]}if(!TRACKS[n])TRACKS[n]=n[0]==='f'?fightTrack(FLOORS[+n.slice(1)]):mapTrack(FLOORS[+n.slice(1)].root);return TRACKS[n]}
 const Music={cur:null,step:0,next:0,
-  sync(t,beat){const T=this.cur&&getTrack(this.cur);if(!T||Math.abs(60/T.bpm-beat)>.002)return;this.step=Math.ceil(this.step/16)*16;this.next=t},
+  sync(t,beat){const T=this.cur&&getTrack(this.cur);if(!T||Math.abs(60/T.bpm-beat)>.002)return;const d=beat/4,k=Math.max(0,Math.ceil((this.next-t)/d-1e-6));this.step=Math.ceil(this.step/16)*16+k;this.next=t+k*d},
   set(name){if(name===this.cur)return;this.cur=name;this.step=0;if(AC)this.next=Math.max(this.next||0,AC.currentTime+.08)},
-  tick(ahead=.25){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4;if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+ahead){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
+  // notes are scheduled 1s ahead so a busy main thread (big racks, scrolling on a phone) never starves the soundtrack
+  tick(ahead=1){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4;if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+ahead){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
 };
-setInterval(()=>Music.tick(),60);
+setInterval(()=>Music.tick(),100);
 const sfx=f=>{if(AC)f(master,AC.currentTime+.005)};
 const tick=()=>sfx((D,t)=>tone(D,'square',1800,t,.02,.05));
 const plug=()=>sfx((D,t)=>{nz(D,t,.05,.35,'bandpass',2400,3);tone(D,'triangle',520,t,.06,.15,{slide:700})});
@@ -3205,6 +3207,7 @@ const Scene={
   tint(cv,col,a){const t=this.tmp;if(t.width!==cv.width)t.width=cv.width;if(t.height!==cv.height)t.height=cv.height;const x=t.getContext('2d');x.globalCompositeOperation='copy';x.drawImage(cv,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=a;x.fillStyle=col;x.fillRect(0,0,t.width,t.height);x.globalAlpha=1;x.globalCompositeOperation='source-over';return t},
   glow(c,x,y,r,col,a){if(a<=.01)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)},
   loop(now){
+    Music.tick();
     const t=now/1000,c=this.ctx,G=(x,y,r,col,a)=>this.glow(c,x,y,r,col,a);
     let sx=0,sy=0;
     if(this.shake>0){sx=(Math.random()-.5)*this.shake;sy=(Math.random()-.5)*this.shake;this.shake*=.86;if(this.shake<.4)this.shake=0}
@@ -3591,7 +3594,7 @@ const awSig=()=>S.phase+'|'+S.autoPause+'|'+S.turn+'|'+S.rack.map(m=>m.uid).join
 function autoWire(silent){AWJ=null;if(typeof Music!=='undefined')Music.tick(2);const g=autoWireG(silent,true);while(!g.next().done);}
 function autoWireBg(silent){const g=autoWireG(silent,false),job={g,sig:awSig()};AWJ=job;
   const step=()=>{if(AWJ!==job)return;if(awSig()!==job.sig){AWJ=null;return}if(g.next().done){if(AWJ===job)AWJ=null;return}setTimeout(step,0)};step()}
-function awFinish(){const j=AWJ;if(!j)return;AWJ=null;if(awSig()!==j.sig)return;while(!j.g.next().done);}
+function awFinish(){const j=AWJ;if(!j)return;AWJ=null;if(awSig()!==j.sig)return;Music.tick(2);while(!j.g.next().done);}
 function* autoWireG(silent,sync){
   if(S.phase!=='play')return;
   if(S.tut!=null){toast('FINISH THE GUIDE FIRST');return}
