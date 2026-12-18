@@ -2006,14 +2006,14 @@ function storyKey(){const st=S.story,pg=st.pages[st.i];if(pg.art)return pg.art;i
   const a=S.act||1,pool=[[],NORMALS.concat(ELITES),NORMALS2.concat(ELITES2),NORMALS3.concat(ELITES3),NORMALS4.concat(ELITES4),NORMALS5.concat(ELITES5)][a].filter(k=>ART[k]);
   let h=0;for(const ch of pg.h+st.i)h=(h*31+ch.charCodeAt(0))>>>0;return pool[h%pool.length]}
 let SART=0;
-/* custom story art: assets/story/<id>.png, id = storyId(page). Only ids listed in STORY_ART are fetched; others use the corridor scene. */
-const STORY_ART=new Set([]),STORYIMG={};
+/* custom story art: assets/story/<id>.webp, id = storyId(page). Only ids listed in STORY_ART are fetched; others use the corridor scene. */
+const STORY_ART=new Set(['act-ii-the-undercore','act-ii-who-is-vox','act-iii-a-fried-sequencer','act-iii-the-dream','act-iii-why-it-cannot-wake','act-iv-play-the-notes','act-iv-the-surface','act-v-8th-notes','act-v-the-broadcast','floor-1-loading-dock','floor-10-fossil-choir','floor-11-magnet-wells','floor-12-the-vault','floor-13-black-signal','floor-14-glass-halls','floor-15-last-light','floor-16-the-sleeper','floor-17-the-shallows','floor-18-lucid-halls','floor-19-undertow','floor-2-cable-tunnels','floor-20-mirror-lake','floor-21-fever-ward','floor-22-static-sleep','floor-23-night-bench','floor-24-the-nightmare','floor-25-the-stairwell','floor-26-old-subway','floor-27-storm-drains','floor-28-street-market','floor-29-power-station','floor-3-coolant-vats','floor-30-live-wire','floor-31-rooftop','floor-32-broadcast-tower','floor-33-the-mast','floor-34-radio-room','floor-35-control-room','floor-36-hot-floor','floor-37-coil-hall','floor-38-glass-floor','floor-39-mast-bench','floor-4-server-crypt','floor-40-the-transmitter','floor-5-furnace-grid','floor-6-static-halls','floor-7-the-last-rack','floor-8-the-core','floor-9-the-roots','the-broadcast-the-transmitter','the-broadcast-the-whole-world-hears-it','the-core-mainframe-moloch','the-core-the-hive-mother','the-core-the-taskmaster','the-core-the-unblinking','the-dream-the-nightmare-breaks','the-dream-the-nightmare','the-last-signal-the-core-falls-silent','the-last-signal-the-sleeper-falters','the-last-signal-the-world-went-quiet','the-last-signal-wait','the-last-signal-you-are-a-patcher','the-surface-hush-prime-goes-quiet','the-surface-hush-prime','the-undercore-the-sleeper']),STORYIMG={};
 const storyId=pg=>pg.art||((pg.k||'')+' '+pg.h).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.src=`assets/story/${id}.png?v=${ART_V}`}return o.ok?o.im:null}
+function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.src=`assets/story/${id}.webp?v=${ART_V}`}return o.ok?o.im:null}
 function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)return;const id=++SART,key=storyKey(),ar=key&&artLoad(key),x=cv.getContext('2d'),W0=cv.width,H0=cv.height,tint=STORYTINT[S.act||1],t0=performance.now();
   const sid=storyId(S.story.pages[S.story.i]);
   const frame=now=>{if(id!==SART||!cv.isConnected)return;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#0b0908';x.fillRect(0,0,W0,H0);
-    const cim=storyImg(sid);if(cim){const r=Math.max(W0/cim.width,H0/cim.height),w=cim.width*r,h=cim.height*r;x.imageSmoothingEnabled=false;x.drawImage(cim,(W0-w)/2,(H0-h)/2,w,h);requestAnimationFrame(frame);return}
+    const cim=storyImg(sid);if(cim){if(cv.width!==960){cv.width=960;cv.height=456}const r=Math.max(960/cim.width,456/cim.height),w=cim.width*r,h=cim.height*r;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cim,(960-w)/2,(456-h)/2,w,h);return}
     if(Scene.bg){x.imageSmoothingEnabled=true;x.drawImage(Scene.bg,0,Scene.bg.height*.1,Scene.bg.width,Scene.bg.height*.8,0,0,W0,H0)}
     if(tint){x.globalCompositeOperation='color';x.globalAlpha=.55;x.fillStyle=tint;x.fillRect(0,0,W0,H0);x.globalCompositeOperation='source-over';x.globalAlpha=1}
     const im=ar&&ar.img.idle;
@@ -2846,53 +2846,58 @@ const ease=p=>p<0?0:p>1?1:1-(1-p)*(1-p)*(1-p);
 const clamp01=v=>v<0?0:v>1?1:v;
 // Enemy art: frame strips per state in assets/enemies/<group>/<slug>/ (see manifest.json there).
 // st: frames, fps, loop. Frames are fw x fh, anchored at bottom center; k is screen px per art px.
-const ART_V=2,ARTC={};
+const ART_V=3,ARTC={};
 const ART={
-golem:{p:'normal/slag-golem',fw:144,fh:137,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-wraith:{p:'normal/hollow-wraith',fw:110,fh:165,k:0.5576,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-hound:{p:'normal/gnasher-hound',fw:139,fh:77,k:0.6924,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-swarm:{p:'normal/static-swarm',fw:115,fh:109,k:0.5808,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-knight:{p:'elite/rust-knight',fw:210,fh:167,k:0.6228,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-drone:{p:'bosses/the-unblinking',fw:183,fh:179,k:0.648,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-leech:{p:'normal/cable-leech',fw:115,fh:100,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-crusher:{p:'normal/block-fiend',fw:151,fh:99,k:0.7354,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-tapehag:{p:'normal/spool-hag',fw:155,fh:106,k:0.8173,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-banshee:{p:'elite/antenna-banshee',fw:172,fh:143,k:0.66,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-moloch:{p:'bosses/mainframe-moloch',fw:236,fh:184,k:0.5932,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-conductor:{p:'bosses/the-taskmaster',fw:184,fh:183,k:0.6339,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-arp:{p:'normal/ivory-spider',fw:131,fh:125,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-gremlin:{p:'normal/glitch-gremlin',fw:152,fh:132,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-ghoul:{p:'normal/wailing-ghoul',fw:151,fh:132,k:0.6058,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-sentinel:{p:'elite/mirror-sentinel',fw:172,fh:160,k:0.65,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-mite:{p:'normal/solder-mites',fw:129,fh:65,k:0.7689,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-husk:{p:'normal/coil-husk',fw:138,fh:128,k:0.5779,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-maw:{p:'normal/rack-maw',fw:148,fh:119,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-warden:{p:'normal/fuse-warden',fw:152,fh:125,k:0.5998,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-brute:{p:'elite/bifurcated-brute',fw:196,fh:157,k:0.66,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-hive:{p:'bosses/the-hive-mother',fw:241,fh:183,k:0.5809,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-rootwyrm:{p:'normal/root-wyrm',fw:151,fh:118,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-lich:{p:'normal/wire-lich',fw:155,fh:137,k:0.6324,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-magnet:{p:'normal/magnet-beast',fw:161,fh:109,k:0.56,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-shade:{p:'normal/glass-shade',fw:171,fh:138,k:0.5795,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-colossus:{p:'elite/fossil-colossus',fw:143,fh:166,k:0.6265,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-sleeper:{p:'other/the-sleeper',fw:164,fh:174,k:0.6322,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0],'dormant-idle':[6,7,1],'dormant-move':[6,10,1],'dormant-attack':[5,12,0],'dormant-hit':[3,10,0],'dormant-death':[8,7.3,0]}}};
-// Act III and IV enemies have their own art
-Object.assign(ART,{
-mirage:{p:'normal/mirage',fw:162,fh:195,k:0.4173,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-sleepwalker:{p:'normal/sleepwalker',fw:164,fh:165,k:0.4944,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-nighthound:{p:'normal/night-hound',fw:168,fh:135,k:0.606,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-palespider:{p:'normal/pale-spider',fw:172,fh:116,k:0.589,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-paleknight:{p:'elite/pale-knight',fw:184,fh:233,k:0.406,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-nightbanshee:{p:'elite/night-banshee',fw:172,fh:201,k:0.4717,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-nightmare:{p:'bosses/the-nightmare',fw:222,fh:176,k:0.6175,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-hushghoul:{p:'normal/hush-ghoul',fw:144,fh:180,k:0.4526,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-clockmites:{p:'normal/clock-mites',fw:166,fh:132,k:0.6105,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-statichusk:{p:'normal/static-husk',fw:170,fh:190,k:0.4276,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-ironmaw:{p:'normal/iron-maw',fw:174,fh:136,k:0.5849,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-brassbrute:{p:'elite/brass-brute',fw:184,fh:191,k:0.4976,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-glasssentinel:{p:'elite/glass-sentinel',fw:150,fh:193,k:0.4916,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}},
-hushprime:{p:'bosses/hush-prime',fw:164,fh:172,k:0.6476,st:{'idle':[6,7,1],'move':[6,10,1],'attack':[5,12,0],'hit':[3,10,0],'death':[8,7.3,0]}}
-});
+golem:{p:'normal/slag-golem',fw:100,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+wraith:{p:'normal/hollow-wraith',fw:55,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+hound:{p:'normal/gnasher-hound',fw:124,fh:76,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+swarm:{p:'normal/static-swarm',fw:102,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+knight:{p:'elite/rust-knight',fw:100,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+drone:{p:'bosses/the-unblinking',fw:138,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+leech:{p:'normal/cable-leech',fw:100,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+crusher:{p:'normal/block-fiend',fw:124,fh:88,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+tapehag:{p:'normal/spool-hag',fw:101,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+banshee:{p:'elite/antenna-banshee',fw:112,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+moloch:{p:'bosses/mainframe-moloch',fw:147,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+conductor:{p:'bosses/the-taskmaster',fw:97,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+arp:{p:'normal/ivory-spider',fw:122,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+gremlin:{p:'normal/glitch-gremlin',fw:103,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+ghoul:{p:'normal/wailing-ghoul',fw:82,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+sentinel:{p:'elite/mirror-sentinel',fw:74,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+mite:{p:'normal/solder-mites',fw:124,fh:54,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+husk:{p:'normal/coil-husk',fw:70,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+maw:{p:'normal/rack-maw',fw:84,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+warden:{p:'normal/fuse-warden',fw:121,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+brute:{p:'elite/bifurcated-brute',fw:143,fh:109,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+hive:{p:'bosses/the-hive-mother',fw:130,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+rootwyrm:{p:'normal/root-wyrm',fw:124,fh:92,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+lich:{p:'normal/wire-lich',fw:101,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+magnet:{p:'normal/magnet-beast',fw:124,fh:92,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+shade:{p:'normal/glass-shade',fw:75,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+colossus:{p:'elite/fossil-colossus',fw:92,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+sleeper:{p:'other/the-sleeper',fw:155,fh:59,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0],"dormant-idle":[6,7,1],"dormant-move":[6,10,1],"dormant-attack":[5,12,0],"dormant-hit":[3,10,0],"dormant-death":[8,7.3,0]}},
+mirage:{p:'normal/mirage',fw:58,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+sleepwalker:{p:'normal/sleepwalker',fw:75,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+nighthound:{p:'normal/night-hound',fw:101,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+palespider:{p:'normal/pale-spider',fw:124,fh:77,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+paleknight:{p:'elite/pale-knight',fw:65,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+nightbanshee:{p:'elite/night-banshee',fw:94,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+nightmare:{p:'bosses/the-nightmare',fw:157,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+hushghoul:{p:'normal/hush-ghoul',fw:42,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+clockmites:{p:'normal/clock-mites',fw:124,fh:85,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+statichusk:{p:'normal/static-husk',fw:61,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+ironmaw:{p:'normal/iron-maw',fw:124,fh:96,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+brassbrute:{p:'elite/brass-brute',fw:95,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+glasssentinel:{p:'elite/glass-sentinel',fw:58,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+hushprime:{p:'bosses/hush-prime',fw:104,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+signalleech:{p:'normal/signal-leech',fw:92,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+ringfiend:{p:'normal/ring-fiend',fw:104,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+glitchimp:{p:'normal/glitch-imp',fw:69,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+veilshade:{p:'normal/veil-shade',fw:67,fh:97,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+mastcolossus:{p:'elite/mast-colossus',fw:90,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+redeye:{p:'elite/red-eye',fw:124,fh:113,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}},
+transmitter:{p:'bosses/the-transmitter',fw:131,fh:131,k:.82,st:{"idle":[6,7,1],"move":[6,10,1],"attack":[5,12,0],"hit":[3,10,0],"death":[8,7.3,0]}}
+};
 for(const k in BEST){const b=BEST[k];if(b.art&&ART[b.art]&&!ART[k]){const m=ART[b.art];ART[k]={...m,hue:b.hue,st:Object.fromEntries(Object.entries(m.st).filter(([n])=>!n.startsWith('dormant')))}}}
 // rotate the hue of a sprite strip (act III recolors)
 function hueRot(c,deg){const w=c.width,h=c.height,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.drawImage(c,0,0);const D=x.getImageData(0,0,w,h),p=D.data,a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
@@ -2900,21 +2905,19 @@ function hueRot(c,deg){const w=c.width,h=c.height,o=document.createElement('canv
   for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];p[i]=r*m[0]+g*m[1]+b*m[2];p[i+1]=r*m[3]+g*m[4]+b*m[5];p[i+2]=r*m[6]+g*m[7]+b*m[8]}x.putImageData(D,0,0);return o}
 function artLoad(key){const m=ART[key];if(!m)return null;let o=ARTC[key];if(o)return o;
   o=ARTC[key]={m,img:{},glow:{},t0:performance.now(),bad:0};
-  for(const s in m.st){const im=new Image();im.onload=()=>{let c=im;try{c=epx(im)}catch(_){}if(m.hue)try{c=hueRot(c,m.hue)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.png?v=${ART_V}`}
+  for(const s in m.st){const im=new Image();im.onload=()=>{let c=im;if(m.hue)try{c=hueRot(c,m.hue)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.webp?v=${ART_V}`}
   return o}
-// EPX 2x upscale: rounds the staircase edges of pixel art before it is filtered on screen
+// strips are stored at ARTU times the fw/fh in ART
 const ARTU=2;
-function epx(im){const w=im.width,h=im.height,a=document.createElement('canvas');a.width=w;a.height=h;const x=a.getContext('2d');x.drawImage(im,0,0);
-  const src=new Uint32Array(x.getImageData(0,0,w,h).data.buffer),o=document.createElement('canvas');o.width=w*2;o.height=h*2;const y=o.getContext('2d'),D=y.createImageData(w*2,h*2),dst=new Uint32Array(D.data.buffer),W2=w*2;
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const P=src[j*w+i],A=j?src[(j-1)*w+i]:0,B=i<w-1?src[j*w+i+1]:0,C=i?src[j*w+i-1]:0,E=j<h-1?src[(j+1)*w+i]:0;
-    let p1=P,p2=P,p3=P,p4=P;if(C===A&&C!==E&&A!==B)p1=A;if(A===B&&A!==C&&B!==E)p2=B;if(E===C&&E!==B&&C!==A)p3=C;if(B===E&&B!==A&&E!==C)p4=E;
-    const k=j*2*W2+i*2;dst[k]=p1;dst[k+1]=p2;dst[k+W2]=p3;dst[k+W2+1]=p4}
-  y.putImageData(D,0,0);return o}
 // a soft copy of the bright, saturated pixels, drawn additively for bloom
 function artGlow(im){const w=im.width,h=im.height,a=document.createElement('canvas');a.width=w;a.height=h;const x=a.getContext('2d');x.drawImage(im,0,0);
   const D=x.getImageData(0,0,w,h),d=D.data;let n=0;
   for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0;if(d[i+3]&&((mx>190&&s>.43)||mx>238))n++;else d[i+3]=0}
   if(!n)return null;x.putImageData(D,0,0);const g=document.createElement('canvas');g.width=Math.ceil(w/3);g.height=Math.ceil(h/3);const y=g.getContext('2d');y.imageSmoothingEnabled=true;y.drawImage(a,0,0,g.width,g.height);return g}
+// per-floor painted backgrounds (assets/dungeons/floor-NN.webp, 800x480); the ray-traced corridor is the fallback
+const DGN={};
+function dungeon(){if(!S||!S.at)return null;const n=OFF()+S.at.r+1;if(n<1||n>40)return null;let o=DGN[n];
+  if(!o){o=DGN[n]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.src=`assets/dungeons/floor-${String(n).padStart(2,'0')}.webp?v=${ART_V}`}return o.ok?o.im:null}
 const Scene={
   shots:[],parts:[],pa:0,shake:0,hitT:[],atkT:[],fireT:0,dieT:[],scopeV:[],scopeT:0,ec:[{x:100,y:60}],sprs:[],
   an:[],fx:[],smk:[],rec:0,recV:0,heatG:0,flash:0,fseed:0,mz:{x:100,y:84},
@@ -2926,7 +2929,11 @@ const Scene={
     const B=buildBG();this.bg=B.cv;this.lamps=B.lamps;this.strips=B.strips;this.leds=B.leds;
     this.fog=buildFog();this.scan=buildScan();
     this.emb=[];this.motes=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*90,v:.02+Math.random()*.05,p:Math.random()*6}));
-    this.wpn.forEach((w,i)=>{w._ok=1;paint(w,sculpt(WEAPON.w,WEAPON.h,WEAPON.draw,!!i),WEAPON.pal,false)});this.nSpark=performance.now()+1500;this.nSteam=performance.now()+3000;this.bulb=1;
+    this.wpn.forEach((w,i)=>{w._ok=1;paint(w,sculpt(WEAPON.w,WEAPON.h,WEAPON.draw,!!i),WEAPON.pal,false)});
+    // painted cannon (assets/cannon.webp); the pixel-map WEAPON stays as the fallback
+    const ci=new Image();ci.onload=()=>this.wpn.forEach((w,i)=>{w.width=ci.width;w.height=ci.height;const x=w.getContext('2d');x.drawImage(ci,0,0);
+      if(i){x.globalCompositeOperation='lighter';x.globalAlpha=.22;x.drawImage(ci,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over'}
+      w._img=1;try{w._g=artGlow(w)}catch(_){w._g=null}});ci.src=`assets/cannon.webp?v=${ART_V}`;this.nSpark=performance.now()+1500;this.nSteam=performance.now()+3000;this.bulb=1;
     requestAnimationFrame(n=>this.loop(n));
   },
   reset(){const n=this.now();this.shots=[];this.parts=[];this.dieT=[];this.hitT=[];this.atkT=[];this.fx=[];this.smk=[];this.an=[0,1,2].map(i=>({sp:n+i*160,hs:0,as:0,lit:0}))},
@@ -2961,9 +2968,11 @@ const Scene={
     let sx=0,sy=0;
     if(this.shake>0){sx=(Math.random()-.5)*this.shake;sy=(Math.random()-.5)*this.shake;this.shake*=.86;if(this.shake<.4)this.shake=0}
     c.setTransform(RES,0,0,RES,Math.round(sx*RES),Math.round(sy*RES));c.imageSmoothingEnabled=false;
-    c.drawImage(this.bg,0,0,W,H);
+    const dg=dungeon();c.imageSmoothingEnabled=!!dg;c.drawImage(dg||this.bg,0,0,W,H);c.imageSmoothingEnabled=false;
     const alarm=.5+.5*Math.sin(t*2.6),door=.75+.25*Math.sin(t*9)*Math.sin(t*2.3)+.08*Math.sin(t*23);
     c.globalCompositeOperation='lighter';
+    // corridor lights only match the ray-traced corridor
+    if(!dg){
     // red emergency strips pulse
     for(const s of this.strips){G(s.x,s.y,s.r*2.2,'255,40,20',.22*alarm*s.k);G(s.x,s.y,s.r*.6,'255,120,90',.35*alarm*s.k)}
     // the door breathes
@@ -2973,19 +2982,20 @@ const Scene={
     this.lamps.forEach((l,i)=>{const on=i===1?this.bulb:1,a=on*(.9+.1*Math.sin(t*50+i));if(!a)return;
       const fy=l.fy,hw=l.w;const g=c.createLinearGradient(0,l.y,0,fy);g.addColorStop(0,`rgba(255,170,100,${.09*a})`);g.addColorStop(1,'rgba(255,120,60,0)');c.fillStyle=g;c.beginPath();c.moveTo(l.x-hw*.4,l.y);c.lineTo(l.x+hw*.4,l.y);c.lineTo(l.x+hw*2.2,fy);c.lineTo(l.x-hw*2.2,fy);c.closePath();c.fill();
       G(l.x,l.y+1,hw*2.4,'255,190,120',.25*a)});
+    }
     c.globalCompositeOperation='source-over';
-    if(!this.bulb){const l=this.lamps[1];if(l){c.fillStyle='rgba(6,3,3,.75)';c.fillRect(l.x-l.w*.9,l.y-.6,l.w*1.8,1.6)}}
+    if(!dg&&!this.bulb){const l=this.lamps[1];if(l){c.fillStyle='rgba(6,3,3,.75)';c.fillRect(l.x-l.w*.9,l.y-.6,l.w*1.8,1.6)}}
     // indicator LEDs on the wall consoles
-    for(const l of this.leds)if(Math.sin(t*l.r+l.p)>-.3){c.fillStyle=l.c;c.globalAlpha=.3;c.fillRect(l.x-.6,l.y-.6,1.7,1.7);c.globalAlpha=1;c.fillRect(l.x,l.y,.5,.5)}
+    if(!dg)for(const l of this.leds)if(Math.sin(t*l.r+l.p)>-.3){c.fillStyle=l.c;c.globalAlpha=.3;c.fillRect(l.x-.6,l.y-.6,1.7,1.7);c.globalAlpha=1;c.fillRect(l.x,l.y,.5,.5)}
     // dust in the light
     c.fillStyle='#ffd6a0';for(const m of this.motes){m.y+=m.v;m.x+=Math.sin(t+m.p)*.03;if(m.y>100){m.y=8;m.x=60+Math.random()*80}c.globalAlpha=.18+.15*Math.sin(t*3+m.p);c.fillRect(m.x,m.y,.4,.4)}c.globalAlpha=1;
     // patch cables slung from the ceiling
-    [['#f5b942',18,0,.9],['#ff5a4e',58,1.7,1.1],['#4fb3e8',128,3.1,.8],['#7ee08a',150,4.2,.7]].forEach(([col,x0,ph,wd])=>{
+    if(!dg)[['#f5b942',18,0,.9],['#ff5a4e',58,1.7,1.1],['#4fb3e8',128,3.1,.8],['#7ee08a',150,4.2,.7]].forEach(([col,x0,ph,wd])=>{
       const sg=8+Math.sin(t*.9+ph)*1.5,x1=x0+42,mx=x0+21+Math.sin(t*.7+ph)*2;
       const cur=(o,w,s)=>{c.lineWidth=w;c.strokeStyle=s;c.beginPath();c.moveTo(x0,2+o);c.quadraticCurveTo(mx,2+o+sg*2,x1,2+o);c.stroke()};
       cur(.4,wd+1,'#060404');cur(0,wd,col);cur(-.25,wd*.3,'rgba(255,255,255,.35)');c.fillStyle='#2a2522';c.fillRect(x0-1,0,2,3);c.fillRect(x1-1,0,2,3)});
     // ambient hazards: shorting cable and a steam leak
-    if(now>this.nSpark){this.nSpark=now+2200+Math.random()*4200;const p=proj(-.9,1.42,4.6);this.spark(p[0],p[1],18,['#fff6c0','#ffc040','#ff7a20'],1.1,proj(-.9,0,4.6)[1]);this.fx.push({k:'flash',x:p[0],y:p[1],st:now,d:140,r:26})}
+    if(!dg&&now>this.nSpark){this.nSpark=now+2200+Math.random()*4200;const p=proj(-.9,1.42,4.6);this.spark(p[0],p[1],18,['#fff6c0','#ffc040','#ff7a20'],1.1,proj(-.9,0,4.6)[1]);this.fx.push({k:'flash',x:p[0],y:p[1],st:now,d:140,r:26})}
     if(now>this.nSteam){this.nSteam=now+3500+Math.random()*5000;this.fx.push({k:'steam',st:now,d:1300})}
     // far fog
     this.drawFog(c,t,66,30,.55,4);
@@ -3109,8 +3119,8 @@ const Scene={
     const fire=now<this.fireT,cv=this.wpn[fire?1:0];
     if(!cv._ok){cv._ok=1;paint(cv,sculpt(WEAPON.w,WEAPON.h,WEAPON.draw,fire),WEAPON.pal,false)}
     const r=Math.max(0,this.rec),k=1+r*.06,ww=cv.width/SK*k,wh=cv.height/SK*k,sw=Math.sin(t*1.1)*1.2,bob=Math.abs(Math.sin(t*1.6))*1.2;
-    const wx=100+sw-ww/2,wy=H-wh+17+bob+this.rec*7;
-    const sc=ww/cv.width,MG=Math.max(1,SK>>1)*2,my=wy+(WEAPON.my*SK+MG)*sc;
+    const im=cv._img,wx=100+sw-ww/2,wy=H-wh+(im?10:17)+bob+this.rec*7;
+    const sc=ww/cv.width,MG=im?0:Math.max(1,SK>>1)*2,my=im?wy+wh*.157:wy+(WEAPON.my*SK+MG)*sc;
     this.mz={x:100+sw,y:my};
     c.imageSmoothingEnabled=true;c.drawImage(cv,wx,wy,ww,wh);
     c.globalCompositeOperation='lighter';
@@ -3119,7 +3129,7 @@ const Scene={
     this.heatG*=.985;if(this.heatG>.02)this.glow(c,100+sw,my+8,16,'255,90,20',.45*this.heatG);
     c.imageSmoothingEnabled=false;
     // power LEDs on the receiver show your energy
-    if(S&&S.enemy&&(S.phase==='play'||S.phase==='running')){const n=Math.max(S.maxEnergy||3,S.energy||0),on=S.energy||0,lw=3.2*k,x0=100+sw-n*lw/2,ly=wy+(WEAPON.ly*SK+MG)*sc;
+    if(S&&S.enemy&&(S.phase==='play'||S.phase==='running')){const n=Math.max(S.maxEnergy||3,S.energy||0),on=S.energy||0,lw=3.2*k,x0=100+sw-n*lw/2,ly=im?wy+wh*.673:wy+(WEAPON.ly*SK+MG)*sc;
       for(let j=0;j<n;j++){const a=j<on;c.fillStyle=a?'#ffb020':'#3a1608';c.fillRect(x0+j*lw+.5,ly,lw-1,1.2);if(a)this.glow(c,x0+j*lw+lw/2,ly+.6,3,'255,170,40',.4+.2*Math.sin(t*6+j))}}
     // muzzle flash
     if(fire){const p=1-(this.fireT-now)/150,R=(19+Math.random()*8)*(1-p*.4);
