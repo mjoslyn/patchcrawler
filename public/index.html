@@ -416,7 +416,7 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
 
 <script>
 {
-const STEPS=4,GATES=[0,2],LEN=()=>S&&S.seq&&S.seq.len||4,gates=()=>{const gf=S&&S.foes&&S.foes.find(f=>f.hp>0&&f.gates);const b=gf&&gf.gates||(S&&S.seq&&S.seq.gates)||GATES;return S&&S.tf&&S.tf.trig&&S.tf.trig.length?[...b,...S.tf.trig].sort((x,y)=>x-y):b},noteAt=s=>{const n=S.seq.notes[s]||'mid';return S.tf&&S.tf.oct?NOTES[Math.min(2,NOTES.indexOf(n)+1)]:S.tf&&S.tf.down?NOTES[Math.max(0,NOTES.indexOf(n)-1)]:n},NOTEL={low:'LO',mid:'MID',high:'HI'},NOTES=['low','mid','high'],START_SLOTS=5,MAX_SLOTS=Infinity;
+const STEPS=4,GATES=[0,2],LEN=()=>S&&S.seq&&S.seq.len||4,gates=()=>{const gf=S&&S.foes&&S.foes.find(f=>f.hp>0&&f.gates);const b=gf&&gf.gates||(S&&S.seq&&S.seq.gates)||GATES;return S&&S.tf&&S.tf.trig&&S.tf.trig.length?[...b,...S.tf.trig].sort((x,y)=>x-y):b},noteAt=s=>{const n=S.seq.notes[s]||'mid';return S.tf&&S.tf.oct?NOTES[Math.min(2,NOTES.indexOf(n)+1)]:S.tf&&S.tf.down?NOTES[Math.max(0,NOTES.indexOf(n)-1)]:n},NOTEL={low:'LO',mid:'MID',high:'HI'},NOTES=['low','mid','high'],START_SLOTS=5,MAX_SLOTS=9;
 const BAND={low:'LOW',mid:'MID',high:'HIGH'},BANDCOL={low:'#4fb3e8',mid:'#7ee08a',high:'#f5b942',noise:'#ffffff'};
 const CARDS={
   seq:{name:'Sequencer',color:'#ff5a4e',ins:[],outs:[['gate','gate'],['note','pitch']],short:'programmable'},
@@ -2235,7 +2235,7 @@ const SAVEK='patchcrawl-run-v1';
 function save(){if(S&&S.practice)return;try{localStorage.setItem(SAVEK,JSON.stringify({S:{...S,help:false,sel:null},idc}))}catch(e){}}
 function loadSave(){try{const o=JSON.parse(localStorage.getItem(SAVEK)||'null');if(o&&o.S&&o.S.map&&o.S.phase==='map')return o}catch(e){}return null}
 function clearSave(){if(S&&S.practice)return;try{localStorage.removeItem(SAVEK)}catch(e){}}
-function cont(){const o=loadSave();if(!o){newRun();return}S=o.S;idc=o.idc;S.stats=S.stats||{dmg:0,bestTurn:0,bestStep:0,turns:0,fights:0,kills:0,cards:0,patch:[]};if(!S.slot6){S.slot6=1;S.slots=Math.min(MAX_SLOTS,(S.slots||4)+1)}S.phase='map';if(S.tut!=null)S.tut=0;S.boss=S.boss||'drone';S.fxSlots=S.fxSlots??2;S.seq=S.seq||{gates:[0,2],notes:['low','mid','high','mid'],max:2};S.seq.len=S.seq.len||4;while(S.seq.notes.length<8)S.seq.notes.push(['low','high','mid','high'][S.seq.notes.length%4]);S.relics=S.relics||[];S.scrap=S.scrap||0;Scene.reset();render()}
+function cont(){const o=loadSave();if(!o){newRun();return}S=o.S;idc=o.idc;S.stats=S.stats||{dmg:0,bestTurn:0,bestStep:0,turns:0,fights:0,kills:0,cards:0,patch:[]};if(!S.slot6){S.slot6=1;S.slots=Math.min(MAX_SLOTS,(S.slots||4)+1)}S.slots=Math.min(MAX_SLOTS,S.slots);S.phase='map';if(S.tut!=null)S.tut=0;S.boss=S.boss||'drone';S.fxSlots=S.fxSlots??2;S.seq=S.seq||{gates:[0,2],notes:['low','mid','high','mid'],max:2};S.seq.len=S.seq.len||4;while(S.seq.notes.length<8)S.seq.notes.push(['low','high','mid','high'][S.seq.notes.length%4]);S.relics=S.relics||[];S.scrap=S.scrap||0;Scene.reset();render()}
 const dayKey=()=>new Date().toISOString().slice(0,10);
 function dailyPlan(d){const r=mulberry(hashStr('daily:'+d)),pk=a=>a[Math.floor(r()*a.length)];return{char:pk(Object.keys(CHARS)),relic:pk(Object.keys(RELICS).filter(k=>!RELICS[k].boss))}}
 function startDaily(){clearSave();newRun();const d=dayKey(),P=dailyPlan(d);S.seed='daily:'+d;S.daily=d;S.map=withSeed('map',genMap);S.boss=withSeed('boss',()=>pickR(BOSSES));S.pendVolt=0;S.tut=null;beginRun(P.char);if(!S.relics.includes(P.relic))S.relics.push(P.relic);save()}
