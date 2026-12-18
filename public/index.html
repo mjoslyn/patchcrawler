@@ -1805,8 +1805,9 @@ function liveHelp(){return new Promise(res=>{const A=S.act,el=document.createEle
   el.querySelector('button').addEventListener('click',go);addEventListener('keydown',kd)})}
 // live run on a fixed grid: a 4-beat count-in, then one beat per step (two 8ths in Act IV), with a click track.
 // Each damaging step gets a ring that closes on its beat; the pad button for the note due next lights up.
+const LIVEB=act=>act>=5?560:520; // ms per live beat. Act III to V songs use this tempo
 function liveStart(steps){
-  const tapOnly=S.act===3,e8=S.act>=5,B=e8?560:520,W=e8?[-150,140]:[-200,180],n=LEN(),auto=!!window.__autoLive,CI=auto?0:4,lead=Math.round(B*.85);
+  const tapOnly=S.act===3,e8=S.act>=5,B=LIVEB(S.act),W=e8?[-150,140]:[-200,180],n=LEN(),auto=!!window.__autoLive,CI=auto?0:4,lead=Math.round(B*.85);
   const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
   const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),r:null});if(e8&&Math.random()<.5)cues.push({s,b:noteAt((s+1)%n),at:T(s)+B/2,and:1,r:null})}});
   const pair=s=>cues.filter(c=>c.s===s).length>1;
@@ -1815,7 +1816,7 @@ function liveStart(steps){
   const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=v.left+v.width/2,cy=v.top+v.height*.45;
   // click track, scheduled on the audio clock
   if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
-    for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(e8)clk(T(s)+B/2,0,1)}}
+    Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(e8)clk(T(s)+B/2,0,1)}}
   // count-in
   let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(v.top+v.height*.2)+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.and?'<u>&amp;</u>':'')+c(q.b)).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
     for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
@@ -2622,15 +2623,18 @@ function lead(t,n,dur,v=.05,o={}){const R=rig(),B=musicBus;[-7,7].forEach(det=>{
   os.connect(b);b.connect(g);g.connect(B);g.connect(R.rv);os.start(t);os.stop(t+dur+.05);lf.start(t);lf.stop(t+dur+.05)})}
 function pad(t,ns,dur,v=.018){ns.forEach(n=>[-9,9].forEach(det=>{const o=AC.createOscillator();o.type='triangle';o.frequency.value=nf(n);o.detune.value=det;const b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=900;const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+dur*.35);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(b);b.connect(g);g.connect(musicBus);g.connect(rig().rv);o.start(t);o.stop(t+dur+.05)}))}
 const _=null;
-/* a part: bars, riff (16 steps, semitones over root, null = hold), lead (16 steps, absolute over root), bells, chords, drums */
+function pluck(t,n,v=.03,dur=.5){const R=rig(),f=nf(n);[1,2].forEach(m=>{const o=AC.createOscillator();o.type=m>1?'sine':'triangle';o.frequency.value=f*m;const g=AC.createGain();env(g,t,.004,v/m,dur/m);o.connect(g);g.connect(musicBus);g.connect(R.rv);o.start(t);o.stop(t+dur+.1)})}
+function subb(B,t,n,dur,v=.5){[1,2].forEach(m=>{const o=AC.createOscillator();o.type=m>1?'triangle':'sine';o.frequency.value=nf(n)*m;const g=AC.createGain(),pk=v/(m*m);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+.03);g.gain.setValueAtTime(pk,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(B);o.start(t);o.stop(t+dur+.05)})}
+const row=(a,bar,i)=>a[(bar%(a.length>>4))*16+i];
+/* a part: bars, riff (16 steps, semitones over root, null = hold), lead (16 steps, absolute over root), bells, chords, drums. Acts III to V add arp, acid, sub, beep, stat, ohat, clap, rise. A line may hold several bars */
 function songTrack(D){
   const parts=D.parts,total=parts.reduce((a,p)=>a+p.bars,0);
   return{bpm:D.bpm,play(s,t,d,B){
     const i=s%16;let bar=Math.floor(s/16)%total,P=parts[0];for(const p of parts){if(bar<p.bars){P=p;break}bar-=p.bars}
     const R=D.root,sw=D.swing&&i%2?d*D.swing:0;t+=sw;
-    if(P.riff){const n=P.riff[i];if(n!=null){let k=1;while(k<16&&P.riff[(i+k)%16]==null)k++;doom(t,n+R,d*Math.min(k,P.hold||1),P.rv||.75,P.slide&&i===P.slide[0]?P.slide[1]+R:undefined)}}
+    if(P.riff){const o=(bar%(P.riff.length>>4))*16,n=P.riff[o+i];if(n!=null){let k=1;while(k<16&&P.riff[o+(i+k)%16]==null)k++;doom(t,n+R,d*Math.min(k,P.hold||1),P.rv||.75,P.slide&&i===P.slide[0]?P.slide[1]+R:undefined)}}
     if(P.lead){const rows=P.lead.length/16|0,o=(bar%rows)*16,L=P.lead[o+i];if(L!=null){let k=1;while(i+k<16&&P.lead[o+i+k]==null)k++;lead(t,L+R+36,d*k*.95,P.lv||.045,{bend:P.bend&&k>=4?P.bend:0,sq:P.sq,lp:P.lp})}}
-    if(P.bells){const b=P.bells[i];if(b!=null)bell(t,b+R+48,P.bv||.035)}
+    if(P.bells){const b=row(P.bells,bar,i);if(b!=null)bell(t,b+R+48,P.bv||.035)}
     if(P.chords&&i===0){const c=P.chords[bar%P.chords.length];if(c)(P.padc?pad:choir)(t,c.map(x=>x+R+24),d*16*(P.padc?1.05:2),P.cv||(P.padc?.016:.03))}
     if(P.kick&&P.kick.includes(i))kick(B,t,P.kv||.85);
     if(P.snare&&P.snare.includes(i))snare(B,t,P.sv||.45);
@@ -2642,6 +2646,14 @@ function songTrack(D){
     if(P.siren&&i===0)tone(B,'sine',nf(R+48+[0,1,0,-1][bar%4]),t,d*15,.04,{slide:nf(R+49+[0,1,0,-1][bar%4]),a:.2});
     if(P.drone&&i===0&&bar%2===0)doom(t,R,d*31,.35);
     if(P.crash&&i===0&&bar===0)nz(rig().rv,t,1.2,.2,'highpass',4000);
+    if(P.arp){const a=row(P.arp,bar,i);if(a!=null){pluck(t,a+R+36,P.av||.03);if(P.echo)pluck(t+d*3,a+R+36,(P.av||.03)*.4)}}
+    if(P.acid){const a=row(P.acid,bar,i);if(a!=null)tone(B,'sawtooth',nf(a+R+12),t,d*.9,(P.acv||.05)*2.6,{lp:i%4===2?3200:1500,lpTo:180,q:9})}
+    if(P.sub){const a=row(P.sub,bar,i);if(a!=null){let k=1;while(i+k<16&&row(P.sub,bar,i+k)==null)k++;subb(B,t,a+R+12,d*k,P.subv||.5)}}
+    if(P.beep&&P.beep.includes(i))tone(B,'sine',nf(R+(P.bf||67)),t,d*.45,.018);
+    if(P.stat&&i===0&&bar%P.stat===0)nz(rig().rv,t,d*6,.05,'bandpass',600,3,5000);
+    if(P.ohat&&i%4===2)nz(B,t,.12,.05,'highpass',7000);
+    if(P.clap&&P.clap.includes(i)){nz(B,t,.12,.3,'bandpass',1200,1.2);nz(rig().rv,t,.15,.25,'bandpass',1400,1)}
+    if(P.rise&&bar===P.bars-1&&i===0)nz(rig().rv,t,d*16,.12,'bandpass',400,2,6000);
   }}
 }
 const SONGS={
@@ -2713,10 +2725,188 @@ const SONGS={
     {bars:2,riff:[0,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_],hold:16,kick:[0,4,8,12],snare:[],chords:[[0,6,12,13]],cv:.04,crash:1},
   ]},
 };
-SONGS.b_transmitter={...SONGS.b_moloch,bpm:150};SONGS.b_transmitter2={...(SONGS.b_moloch2||SONGS.b_moloch),bpm:172};SONGS.b_hushprime={...SONGS.b_conductor,bpm:156};SONGS.b_hushprime2={...SONGS.b_conductor2,bpm:176};SONGS.b_nightmare={...SONGS.b_sleeper2,bpm:132,root:-6};SONGS.b_nightmare2={...SONGS.b_sleeper2,bpm:160,root:-5};
+/* ---------- Acts III to V: own floor, map, elite and boss music ----------
+   Their tempo equals the live beat grid (LIVEB), so Music.sync() can lock the song to the count-in.
+   N() reads a row of 16 steps per bar: numbers are semitones, "." holds, "|" is only a bar mark. */
+const LB=60000/LIVEB(3),LB5=60000/LIVEB(5);
+const N=s=>s.replace(/\|/g,' ').trim().split(/\s+/).map(x=>x==='.'?null:+x);
+const tr=(pat,roots)=>roots.flatMap(r=>pat.map(x=>x==null?null:x+r));
+const FS=(n,bpm,parts,o)=>{SONGS['f'+n]={bpm,root:FLOORS[n].root,parts,...o}};
+{ // Act III, The Dream: a bright lullaby over the old low end. It sours as the act goes on.
+const LUL=N('12 . . 16 . . 19 . 18 . . . 16 . . .'),
+  LUL2=N('12 . . 16 . . 19 . 18 . . . 23 . . . | 21 . . 18 . . 16 . 14 . . . 12 . . .'),
+  BAD=N('12 . . 15 . . 18 . 17 . . . 15 . . .'),
+  DRM=[[0,4,7,11],[0,6,9,14],[-2,5,9,12],[1,5,8,12]];
+FS(16,LB,[ // The Shallows: half time, the lullaby first heard
+  {bars:4,sub:N('0 . . . . . . . . . . . 7 . . .'),chords:DRM,padc:1,cv:.02,bells:LUL,bv:.03,kick:[0],kv:.5,hat:4},
+  {bars:8,riff:N('0 . . . . . . . . . 0 . 1 . . .'),hold:6,rv:.5,kick:[0,10],snare:[8],sv:.3,hat:2,chords:DRM,padc:1,cv:.02,arp:LUL2,echo:1,lead:N('24 . . . . . . . 23 . . . 19 . . . | 18 . . . . . . . 16 . . . . . . .'),lv:.03,bend:-1},
+  {bars:4,riff:N('0 . . 0 . . . . 0 . 0 . 1 . . .'),hold:4,rv:.55,kick:[0,6,10],snare:[4,12],sv:.35,hat:2,chords:DRM,padc:1,cv:.02,arp:N('12 16 19 23 19 16 12 16 14 18 21 26 21 18 14 18'),av:.022,bells:LUL,bv:.03,crash:1},
+]);
+FS(17,LB,[ // Lucid Halls: swung, whole-tone haze
+  {bars:4,riff:N('0 . . 0 . . 1 . . 0 . . 6 . 5 .'),hold:2,rv:.6,kick:[0,6,9],snare:[4,12],sv:.4,hat:2,glitch:.05,chords:[[0,4,8]],padc:1,cv:.02,crash:1},
+  {bars:4,riff:N('0 . . 0 . . 1 . . 0 . . 6 . 5 .'),hold:2,rv:.6,kick:[0,6,9],snare:[4,12],sv:.4,hat:2,glitch:.05,chords:[[0,4,8],[2,6,10]],padc:1,cv:.02,arp:LUL,echo:1,lead:N('12 . . 16 . . 18 . 20 . . . 18 . 16 . | 14 . . . 12 . . . . . . . . . . .'),lv:.032,sq:1,lp:1500,fill:1},
+  {bars:2,sub:N('0 . . . . . . . . . . . . . . .'),bells:LUL2,bv:.035,chords:[[0,4,8],[1,5,9]],padc:1,cv:.025,kick:[0],kv:.4},
+],{swing:.12});
+FS(18,LB,[ // Undertow: slow and heavy, pulling down
+  {bars:4,riff:N('0 . . . . . . . -2 . . . -1 . . .'),hold:8,rv:.8,kick:[0],snare:[8],clang:[0],cf:31,clangBar:2,chords:[[0,3,6]],cv:.03,arp:N('. . . . . . 24 . . . . . . . 23 .'),echo:1,av:.02},
+  {bars:4,riff:N('0 . . . . . 0 . -2 . . . -1 . . .'),hold:8,rv:.8,kick:[0,6],snare:[8],hat:4,clang:[0],cf:31,clangBar:2,chords:[[0,3,6],[-1,2,6]],cv:.03,lead:N('12 . . . . . . . 11 . . . . . . . | 6 . . . . . . . 7 . . . . . . .'),lv:.035,bend:-1,arp:N('. . . . . . 24 . . . . . . . 23 .'),echo:1,av:.02},
+  {bars:2,drone:1,bells:LUL,bv:.03,sub:N('0 . . . . . . . -2 . . . . . . .'),kick:[0],kv:.5,rise:1},
+]);
+FS(19,LB,[ // Mirror Lake: every line runs up, then back down
+  {bars:4,arp:N('12 16 19 23 24 23 19 16 12 16 19 23 24 23 19 16 | 14 18 21 24 26 24 21 18 14 18 21 24 26 24 21 18'),av:.024,sub:N('0 . . . . . . . 0 . . . 7 . . . | 2 . . . . . . . 2 . . . 9 . . .'),kick:[0,8],kv:.6,snare:[4,12],sv:.25,hat:4,chords:[[0,4,7,11],[2,6,9,12]],padc:1,cv:.018},
+  {bars:8,arp:N('12 16 19 23 24 23 19 16 12 16 19 23 24 23 19 16 | 14 18 21 24 26 24 21 18 14 18 21 24 26 24 21 18'),av:.02,riff:N('0 . 0 . 6 . . . 0 . 0 . 5 . . .'),hold:2,rv:.5,kick:[0,8,10],snare:[4,12],sv:.35,hat:2,chords:[[0,4,7,11],[2,6,9,12]],padc:1,cv:.018,lead:N('24 . 23 . 19 . . . 19 . 23 . 24 . . . | 26 . 24 . 21 . . . 21 . 24 . 26 . . .'),lv:.03,fill:1},
+]);
+FS(20,LB,[ // Fever Ward: double time, trills, the lullaby a half step wrong
+  {bars:4,riff:N('0 0 0 0 1 0 0 0 0 0 0 0 6 0 7 0'),hold:.6,kick:[0,4,8,12],snare:[2,6,10,14],sv:.3,hat:1,clang:[2,10],cf:48,glitch:.1,siren:1,crash:1},
+  {bars:4,riff:N('0 0 0 0 1 0 0 0 0 0 0 0 6 0 7 0'),hold:.6,kick:[0,4,8,12],snare:[2,6,10,14],sv:.3,hat:1,glitch:.1,siren:1,lead:N('24 25 24 25 24 . . . 30 31 30 31 30 . . . | 28 . . . 25 . . . 24 . . . . . . .'),lv:.035,sq:1,lp:2600,fill:1},
+  {bars:2,riff:N('0 . . . . . . . 1 . . . . . . .'),hold:8,rv:.8,kick:[0],snare:[8],bells:N('13 . . 16 . . 19 . 18 . . . 16 . . .'),bv:.035,chords:[[0,1,6]],cv:.03,rise:1},
+]);
+FS(21,LB,[ // Static Sleep: the dream loses signal
+  {bars:4,riff:N('0 . . 1 . . 0 . . 6 . . 5 . . .'),hold:3,kick:[0,6,9],snare:[4,12,14],hat:2,glitch:.15,stat:2,chords:[[1,4,7]],cv:.03,beep:[3,11],bf:72},
+  {bars:4,riff:N('0 . . 1 . . 0 . . 6 . . 5 . . .'),hold:3,kick:[0,6,9],snare:[4,12,14],hat:2,glitch:.15,stat:2,chords:[[1,4,7],[0,3,6]],cv:.03,lead:N('12 . . . . . 13 . . . . . 18 . . . | 17 . . . . . . . 12 . . . . . . .'),lv:.035,bend:-2,bells:BAD,bv:.025},
+  {bars:2,stat:1,glitch:.25,bells:LUL,bv:.03,sub:N('0 . . . . . . . . . . . . . . .'),tick:1},
+]);
+FS(22,LB,[ // Night Bench: almost no drums, the lullaby whole
+  {bars:8,drone:1,chords:DRM,padc:1,cv:.022,bells:LUL2,bv:.03,sub:N('0 . . . . . . . . . . . . . . . | 0 . . . . . . . 7 . . . . . . .')},
+  {bars:4,drone:1,chords:DRM,padc:1,cv:.022,arp:LUL2,echo:1,av:.022,bells:N('24 . . 28 . . 31 . 30 . . . 28 . . .'),bv:.02,kick:[0],kv:.3},
+]);
+const MAP3={bpm:LB/2,parts:[
+  {bars:4,drone:1,chords:[[0,4,7,11],[0,6,9,14]],padc:1,cv:.02,bells:N('12 . . . . . 16 . . . . . 19 . 18 .'),bv:.022},
+  {bars:4,drone:1,chords:[[0,4,7,11],[1,5,8,12]],padc:1,cv:.02,arp:N('. . . . 16 . . . . . . . 14 . . .'),echo:1,av:.02,kick:[0,1],kv:.3},
+]};
+for(let n=16;n<24;n++)SONGS['m'+n]={...MAP3,root:FLOORS[n].root};
+SONGS.elite3={bpm:LB,root:-6,parts:[
+  {bars:4,riff:N('0 0 . 0 6 . 0 . 0 0 . 0 7 . 6 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:2,clang:[0],clangBar:2,bells:BAD,bv:.03,crash:1},
+  {bars:4,riff:N('0 0 . 0 6 . 0 . 0 0 . 0 7 . 6 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:2,chords:[[0,3,6],[1,4,7]],cv:.03,lead:N('24 . . 27 . . 30 . 29 . . . 27 . . . | 25 . . . . . 24 . . . . . 18 . . .'),lv:.04,bend:-1,fill:1},
+  {bars:2,riff:N('0 . . . . . . . 1 . . . . . . .'),hold:8,kick:[0,8],snare:[12],bells:LUL,bv:.035,chords:[[0,6,12]],cv:.04},
+]};
+SONGS.b_nightmare={bpm:LB,root:-6,parts:[ // the lullaby in a broken key, half time
+  {bars:4,riff:N('0 . . . . . 0 . 1 . . . . . 6 .'),hold:6,rv:.85,kick:[0,6],snare:[8],bells:BAD,bv:.035,chords:[[0,3,6],[1,4,7]],cv:.03,siren:1,crash:1},
+  {bars:4,riff:N('0 . . 0 . . 0 . 1 . . 1 . . 6 .'),hold:3,rv:.85,kick:[0,3,6,10],snare:[8],hat:2,bells:BAD,bv:.03,chords:[[0,3,6],[1,4,7]],cv:.03,siren:1,lead:N('24 . . 27 . . 30 . 29 . . . 27 . . . | 25 . . . . . . . 24 . . . . . . .'),lv:.04,bend:-1,fill:1},
+]};
+SONGS.b_nightmare2={bpm:LB,root:-5,parts:[ // double time, then two bars of the true lullaby before it hits again
+  {bars:4,riff:N('0 0 0 6 0 0 1 0 0 0 0 6 7 6 1 0'),hold:1,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:1,siren:1,crash:1,clang:[0],clangBar:2,chords:[[12,13,18]]},
+  {bars:4,riff:N('0 0 0 6 0 0 1 0 0 0 0 6 7 6 1 0'),hold:1,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:1,siren:1,lead:N('24 27 30 29 27 24 27 30 29 27 30 33 32 30 29 27 | 36 . . . 35 . . . 30 . . . 29 . . .'),lv:.04,sq:1,lp:2600,fill:1},
+  {bars:2,sub:N('0 . . . . . . . . . . . . . . .'),bells:LUL2,bv:.04,chords:[[0,4,7,11]],padc:1,cv:.025,rise:1},
+]};
+}
+{ // Act IV, The Surface: minor key, acid bass, four on the floor. Open air after the dream.
+const SURF=[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],SR=[0,-4,3,-2],
+  AP=N('0 . 0 12 . 0 . 12 0 . 0 12 . 0 10 12'),AP2=N('0 0 12 0 0 12 0 0 12 0 0 12 0 10 12 7');
+FS(24,LB,[ // The Stairwell: one line that keeps climbing
+  {bars:4,acid:tr(AP,[0]),sub:N('0 . . . . . . . 0 . . . . . . .'),kick:[0,4,8,12],hat:2,rise:1},
+  {bars:8,acid:tr(AP,SR),sub:tr(N('0 . . . . . . . 0 . . . . . 0 .'),SR),kick:[0,4,8,12],clap:[4,12],hat:2,ohat:1,chords:SURF,padc:1,cv:.018,lead:N('12 . 14 . 15 . 17 . 19 . . . 17 . 19 . | 20 . . . 19 . . . 17 . . . 15 . . . | 15 . 17 . 19 . 22 . 24 . . . 22 . 19 . | 22 . . . . . . . 26 . . . . . . .'),lv:.032,sq:1,lp:2000,crash:1,fill:1},
+  {bars:4,acid:tr(AP,SR),riff:N('0 . . . . . . . 0 . . . . . 0 . | -4 . . . . . . . -4 . . . . . -4 . | 3 . . . . . . . 3 . . . . . 3 . | -2 . . . . . . . -2 . . . 0 . 2 .'),hold:4,rv:.6,kick:[0,4,8,12],clap:[4,12],hat:2,ohat:1,chords:SURF,padc:1,cv:.018,arp:tr(N('12 15 19 24 19 15 12 15 19 24 27 24 19 15 12 15'),SR),av:.02},
+]);
+FS(25,LB,[ // Old Subway: train wheels
+  {bars:4,riff:N('0 0 . 0 0 . 3 . 0 0 . 0 5 . 3 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:1,clang:[0,8],cf:43,clangBar:2,glitch:.06,crash:1},
+  {bars:4,riff:N('0 0 . 0 0 . 3 . 0 0 . 0 5 . 3 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:1,glitch:.06,acid:tr(AP,[0,0,-4,-2]),acv:.035,lead:N('12 . . . . . 15 . . . 14 . 12 . 10 . | 12 . . . . . . . 7 . . . 10 . . .'),lv:.038,bend:-1,fill:1},
+  {bars:2,riff:N('0 . . . . . . . -2 . . . . . . .'),hold:8,kick:[0,3,6,8,11,14],kv:.6,hat:1,chords:[[0,3,7]],cv:.035,siren:1},
+]);
+FS(26,LB,[ // Storm Drains: half time, rain on the pipes
+  {bars:4,riff:N('0 . . 0 . . -2 . 0 . . 0 3 . 2 .'),hold:2,rv:.8,kick:[0,6,10],snare:[8],hat:2,stat:1,chords:[[0,3,7],[-2,2,5]],cv:.03,arp:N('. . 24 . . . . 19 . . 22 . . . . 15'),echo:1,av:.022},
+  {bars:4,riff:N('0 . . 0 . . -2 . 0 . . 0 3 . 2 .'),hold:2,rv:.8,kick:[0,6,10],snare:[8],hat:2,stat:1,clang:[0],cf:31,clangBar:2,chords:[[0,3,7],[-4,0,3]],cv:.03,arp:N('. . 24 . . . . 19 . . 22 . . . . 15'),echo:1,av:.022,lead:N('19 . . . . . . . 17 . . . 15 . . . | 14 . . . . . . . 12 . . . . . . .'),lv:.035,bend:-1},
+]);
+FS(27,LB,[ // Street Market: swung and bright, the first people
+  {bars:4,riff:N('0 . 0 0 3 . 3 3 5 . 5 5 7 . 5 3'),hold:1,rv:.55,kick:[0,7,8,10],clap:[4,12],hat:2,bells:N('24 . 27 . 29 . 31 . 29 . 27 . 24 . 22 . | 24 . . . 21 . . . 19 . . . . . . .'),bv:.025,chords:[[0,3,7,10],[5,9,12,15]],padc:1,cv:.016},
+  {bars:4,riff:N('0 . 0 0 3 . 3 3 5 . 5 5 7 . 5 3'),hold:1,rv:.55,kick:[0,7,8,10],clap:[4,12],hat:2,ohat:1,chords:[[0,3,7,10],[5,9,12,15]],padc:1,cv:.016,lead:N('12 . . 15 . . 17 . 19 . 17 . 15 . 12 . | 21 . . 19 . . 17 . 15 . . . 12 . . .'),lv:.03,sq:1,lp:1700,fill:1},
+],{swing:.15});
+FS(28,LB,[ // Power Station: the hardest floor of the act
+  {bars:4,riff:N('0 0 0 0 3 0 0 0 0 0 0 0 5 0 7 0'),hold:.6,acid:tr(AP2,[0]),acv:.04,kick:[0,4,8,12],clap:[4,12],hat:1,ohat:1,clang:[2,10],cf:48,glitch:.08,crash:1},
+  {bars:4,riff:N('0 0 0 0 3 0 0 0 0 0 0 0 5 0 7 0'),hold:.6,acid:tr(AP2,[0,0,-4,-2]),acv:.04,kick:[0,4,8,12],clap:[4,12],hat:1,ohat:1,glitch:.08,lead:N('24 . . . . . . . 22 . . . 19 . . . | 20 . . . . . . . 19 . . . 15 . . .'),lv:.04,bend:-1,fill:1},
+  {bars:2,acid:tr(AP2,[0]),acv:.05,kick:[0,8],hat:1,chords:[[0,3,7]],cv:.035,rise:1},
+]);
+FS(29,LB,[ // Live Wire: broken beat, fast runs
+  {bars:4,riff:N('0 0 . 7 0 0 3 . 0 0 . 7 10 7 5 .'),hold:1,kick:[0,3,10],snare:[4,7,12],hat:1,glitch:.05,crash:1},
+  {bars:4,riff:N('0 0 . 7 0 0 3 . 0 0 . 7 10 7 5 .'),hold:1,kick:[0,3,10],snare:[4,7,12],hat:1,lead:N('12 15 19 24 . . 22 . 19 . . . 15 . . . | 10 14 17 22 . . 20 . 17 . . . 14 . . .'),lv:.035,sq:1,lp:2400,chords:[[0,3,7],[-2,2,5]],padc:1,cv:.016,fill:1},
+  {bars:4,riff:N('0 0 . 7 0 0 3 . 0 0 . 7 10 7 5 .'),hold:1,acid:tr(AP,[0,0,-2,-2]),acv:.035,kick:[0,3,8,10],snare:[4,12,15],hat:1,ohat:1,arp:tr(N('12 15 19 24 19 15 12 15 19 24 27 24 19 15 12 15'),[0,-2]),av:.02,fill:1},
+]);
+FS(30,LB,[ // Rooftop: wind, sky, a long tune
+  {bars:8,sub:tr(N('0 . . . . . . . . . . . . . . .'),SR),chords:SURF,padc:1,cv:.022,bells:N('24 . . . . . 22 . . . 19 . . . . . | 24 . . . . . 27 . . . 26 . . . . .'),bv:.025,hat:4},
+  {bars:8,sub:tr(N('0 . . . . . . . 0 . . . . . . .'),SR),chords:SURF,padc:1,cv:.022,kick:[0,10],kv:.5,snare:[8],sv:.2,hat:4,lead:N('19 . . . . . . . 22 . . . 24 . . . | 27 . . . . . . . 24 . . . . . . . | 22 . . . . . . . 26 . . . 27 . . . | 26 . . . . . . . 22 . . . . . . .'),lv:.028,arp:tr(N('. . 12 . . 19 . . 15 . . 24 . . 19 .'),SR),echo:1,av:.018},
+]);
+const MAP4={bpm:LB/2,parts:[
+  {bars:4,sub:tr(N('0 . . . . . . . . . . . . . . .'),[0,-4]),chords:[[0,3,7],[-4,0,3]],padc:1,cv:.02,hat:4,arp:N('. . . . 19 . . . . . 15 . . . . .'),echo:1,av:.02},
+  {bars:4,sub:tr(N('0 . . . . . . . . . . . . . . .'),[3,-2]),chords:[[3,7,10],[-2,2,5]],padc:1,cv:.02,hat:4,kick:[0,10],kv:.35,bells:N('. . . . . . . . 24 . . . 22 . 19 .'),bv:.02},
+]};
+for(let n=24;n<32;n++)SONGS['m'+n]={...MAP4,root:FLOORS[n].root};
+SONGS.elite4={bpm:LB,root:-3,parts:[
+  {bars:4,riff:N('0 . 0 0 . 0 3 . 0 . 0 0 . 6 5 .'),hold:1,acid:tr(AP2,[0]),acv:.035,kick:[0,4,8,12],clap:[4,12],hat:1,clang:[0,8],clangBar:2,crash:1},
+  {bars:4,riff:N('0 . 0 0 . 0 3 . 0 . 0 0 . 6 5 .'),hold:1,acid:tr(AP2,[0,0,-4,-2]),acv:.035,kick:[0,4,8,12],clap:[4,12],hat:1,ohat:1,lead:N('24 . . . 22 . 24 . 27 . . . 26 . 24 . | 22 . . . . . 19 . . . . . 18 . . .'),lv:.04,bend:-1,fill:1},
+  {bars:2,riff:N('0 . . . . . . . 6 . . . . . . .'),hold:8,kick:[0,8],snare:[12],chords:[[0,3,6]],cv:.04,rise:1},
+]};
+SONGS.b_hushprime={bpm:LB,root:-2,parts:[ // it wants quiet: a clock, short notes, one bar of nothing
+  {bars:4,tick:1,riff:N('0 . . . . . . . . . . . 0 0 . .'),hold:1,kick:[0,12,13],bells:N('. . . . 24 . . . . . . . . . 27 .'),bv:.025,chords:[[0,3,6]],cv:.02,crash:1},
+  {bars:4,tick:1,riff:N('0 . 0 . 0 . 3 . 0 . 0 . 6 . 5 .'),hold:1,kick:[0,4,8,12],snare:[4,12],hat:2,chords:[[0,3,6],[0,3,7]],cv:.03,lead:N('12 . . 12 . . 15 . 14 . . . 12 . . . | 19 . . 19 . . 22 . 20 . 19 . 15 . . .'),lv:.038,sq:1,lp:1800,fill:1},
+  {bars:1,tick:1,bells:N('. . . . . . . . . . . . 24 . . .'),bv:.03},
+]};
+SONGS.b_hushprime2={bpm:LB,root:-2,parts:[
+  {bars:4,tick:1,riff:N('0 0 . 0 3 . 0 0 . 0 6 . 5 . 3 .'),hold:1,acid:tr(AP2,[0]),acv:.035,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:1,bells:N('24 . 27 . 24 . 30 . 24 . 27 . 31 . 30 .'),bv:.022,crash:1},
+  {bars:4,tick:1,riff:N('0 0 . 0 3 . 0 0 . 0 6 . 5 . 3 .'),hold:1,acid:tr(AP2,[0,0,-4,-2]),acv:.035,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:1,ohat:1,lead:N('24 . 22 . 19 . 22 . 24 . 27 . 26 . 24 . | 31 . . . 30 . . . 27 . . . 24 . . .'),lv:.04,sq:1,lp:2300,fill:1},
+  {bars:1,tick:1,kick:[12,13,14,15],kv:.5},
+]};
+}
+{ // Act V, The Broadcast: major key at last. Morse beeps, static, rising arps and one tune that returns.
+const BRD=[[0,4,7],[-2,2,5],[5,9,12],[0,4,7]],BR=[0,-2,5,0],
+  UP=N('12 16 19 24 19 16 12 16 19 24 28 24 19 16 12 16'),
+  MOR=[0,2,3,6,8,10,11,14],
+  ANTH=N('12 . . . 16 . 19 . . . 17 . 16 . . . | 14 . . . 17 . 22 . . . 21 . 17 . . . | 21 . . . 24 . 21 . . . 19 . 17 . . . | 16 . . . . . 14 . 12 . . . . . . .'),
+  GRIT=tr(N('0 . . 0 . . 0 . 0 . . 0 . . 0 .'),[0,-2,-7,0]);
+FS(32,LB5,[ // The Mast: the signal starts, then the tune
+  {bars:4,beep:MOR,stat:2,sub:N('0 . . . . . . . 0 . . . . . . .'),kick:[0,8],kv:.6,hat:2},
+  {bars:4,beep:MOR,arp:tr(UP,BR),av:.022,chords:BRD,padc:1,cv:.018,sub:tr(N('0 . . . . . . . 0 . . . . . . .'),BR),kick:[0,4,8,12],clap:[4,12],hat:2,crash:1},
+  {bars:8,riff:GRIT,hold:2,rv:.6,arp:tr(UP,BR),av:.018,chords:BRD,padc:1,cv:.018,kick:[0,4,8,12],clap:[4,12],hat:2,ohat:1,lead:ANTH,lv:.034,fill:1},
+]);
+FS(33,LB5,[ // Radio Room: tuning through noise, call and answer
+  {bars:4,riff:N('0 0 . 0 0 . 3 . 0 0 . 0 5 . 3 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:2,stat:1,glitch:.1,beep:[0,3,6],bf:72,crash:1},
+  {bars:4,riff:N('0 0 . 0 0 . 3 . 0 0 . 0 5 . 3 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:2,stat:2,glitch:.1,lead:N('24 . 24 . . . 22 . 24 . . . . . . . | . . . . 19 . 22 . 24 . 26 . 24 . . .'),lv:.035,sq:1,lp:2000,chords:[[0,4,7],[-2,2,5]],padc:1,cv:.016,fill:1},
+]);
+FS(34,LB5,[ // Control Room: a clock and clean lines
+  {bars:4,tick:1,acid:tr(N('0 . 0 . 12 . 0 . 0 . 0 . 12 . 10 .'),[0,-2]),acv:.04,sub:tr(N('0 . . . . . . . 0 . . . . . . .'),[0,-2]),kick:[0,8],snare:[4,12],sv:.35,hat:2,bells:N('24 . . . 28 . . . 31 . . . 28 . . . | 22 . . . 26 . . . 29 . . . 26 . . .'),bv:.025,chords:[[0,4,7],[-2,2,5]],padc:1,cv:.016},
+  {bars:4,tick:1,acid:tr(N('0 . 0 . 12 . 0 . 0 . 0 . 12 . 10 .'),[0,-2,5,0]),acv:.04,riff:GRIT,hold:2,rv:.5,kick:[0,6,8],snare:[4,12],hat:2,chords:BRD,padc:1,cv:.016,lead:N('19 . . . . . 16 . 19 . . . 24 . . . | 22 . . . . . 17 . 22 . . . 26 . . . | 24 . . . . . 21 . 24 . . . 29 . . . | 28 . . . . . . . 24 . . . . . . .'),lv:.03,sq:1,lp:1800,fill:1},
+]);
+FS(35,LB5,[ // Hot Floor: flat out
+  {bars:4,riff:N('0 0 0 0 3 0 0 0 0 0 0 0 5 0 7 0'),hold:.6,kick:[0,4,8,12],snare:[4,12],hat:1,ohat:1,clang:[2,10],cf:48,crash:1,beep:[0,8]},
+  {bars:4,riff:N('0 0 0 0 3 0 0 0 0 0 0 0 5 0 7 0'),hold:.6,kick:[0,4,8,12],snare:[4,12],hat:1,ohat:1,lead:N('24 . . . . . 27 . 26 . 24 . 22 . . . | 24 . . . . . . . 19 . . . 22 . . .'),lv:.04,bend:-1,arp:tr(UP,[0,-2]),av:.016,fill:1},
+  {bars:2,riff:N('0 . . . . . . . . . . . . . . .'),hold:16,kick:[0,4,8,12],clap:[4,12],beep:MOR,rise:1,chords:[[0,4,7]],cv:.035},
+]);
+FS(36,LB5,[ // Coil Hall: arps that wind upward
+  {bars:4,arp:tr(UP,[0,2,4,5]),av:.024,acid:tr(N('0 . . 0 . . 0 . 0 . . 0 . 12 . .'),[0,2,4,5]),acv:.04,kick:[0,6,8,14],clap:[4,12],hat:2,glitch:.08},
+  {bars:4,arp:tr(UP,[0,2,4,5]),av:.02,acid:tr(N('0 . . 0 . . 0 . 0 . . 0 . 12 . .'),[0,2,4,5]),acv:.04,riff:tr(N('0 . . . . . . . 0 . . . . . 0 .'),[0,2,4,5]),hold:4,rv:.6,kick:[0,6,8,14],clap:[4,12],hat:2,ohat:1,glitch:.08,lead:N('24 . . . . . . . 26 . . . . . . . | 28 . . . . . . . 29 . . . 31 . . .'),lv:.032,rise:1},
+  {bars:4,riff:N('0 0 . 0 0 . 0 . 7 7 . 7 5 . 3 .'),hold:1,arp:tr(UP,[7,5,0,0]),av:.02,kick:[0,4,8,12],clap:[4,12],hat:1,chords:[[7,11,14],[5,9,12],[0,4,7],[0,4,7]],padc:1,cv:.018,crash:1,fill:1},
+]);
+FS(37,LB5,[ // Glass Floor: quick and thin, bells all the way
+  {bars:4,bells:N('24 31 28 31 24 31 28 31 22 29 26 29 22 29 26 29'),bv:.018,riff:N('0 0 . 6 0 0 3 . 0 0 . 6 7 6 5 .'),hold:1,rv:.6,kick:[0,3,6,8,11,14],snare:[4,12],hat:1,crash:1},
+  {bars:4,bells:N('24 31 28 31 24 31 28 31 22 29 26 29 22 29 26 29'),bv:.018,riff:N('0 0 . 6 0 0 3 . 0 0 . 6 7 6 5 .'),hold:1,rv:.6,kick:[0,3,6,8,11,14],snare:[4,12],hat:1,lead:N('31 . . . . . 28 . 24 . . . . . . . | 29 . . . . . 26 . 22 . . . 24 . . .'),lv:.03,chords:[[0,4,7],[-2,2,5]],padc:1,cv:.016,fill:1},
+]);
+FS(38,LB5,[ // Mast Bench: the tune, slow, before the last fight
+  {bars:8,sub:tr(N('0 . . . . . . . . . . . . . . .'),BR),chords:BRD,padc:1,cv:.022,bells:N('24 . . . . . . . 28 . . . 31 . . . | 26 . . . . . . . 29 . . . 34 . . . | 33 . . . . . . . 36 . . . 33 . . . | 28 . . . . . . . 24 . . . . . . .'),bv:.025,beep:[0],bf:67},
+  {bars:4,sub:tr(N('0 . . . . . . . . . . . . . . .'),BR),chords:BRD,padc:1,cv:.022,arp:tr(N('12 . . 19 . . 16 . . 24 . . 19 . . .'),BR),echo:1,av:.02,kick:[0],kv:.35},
+]);
+const MAP5={bpm:LB5/2,parts:[
+  {bars:4,sub:tr(N('0 . . . . . . . . . . . . . . .'),[0,-2]),chords:[[0,4,7],[-2,2,5]],padc:1,cv:.02,beep:[0,3,4],stat:4},
+  {bars:4,sub:tr(N('0 . . . . . . . . . . . . . . .'),[5,0]),chords:[[5,9,12],[0,4,7]],padc:1,cv:.02,beep:[0,3,4],bells:N('. . . . . . . . 24 . . . 28 . 31 .'),bv:.02,kick:[0],kv:.3},
+]};
+for(let n=32;n<40;n++)SONGS['m'+n]={...MAP5,root:FLOORS[n].root};
+SONGS.elite5={bpm:LB5,root:-2,parts:[
+  {bars:4,riff:N('0 0 . 0 0 . 3 . 0 0 . 0 6 . 5 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:1,beep:MOR,bf:72,clang:[0],clangBar:2,stat:2,crash:1},
+  {bars:4,riff:N('0 0 . 0 0 . 3 . 0 0 . 0 6 . 5 .'),hold:1,kick:[0,3,6,8,11,14],snare:[4,12],hat:1,ohat:1,arp:tr(N('12 15 19 24 19 15 12 15 19 24 27 24 19 15 12 15'),[0,-2]),av:.018,lead:N('24 . . . 27 . 31 . . . 29 . 27 . . . | 26 . . . 29 . 34 . . . 33 . 29 . . .'),lv:.04,fill:1},
+  {bars:2,riff:N('0 . . . . . . . -2 . . . . . . .'),hold:8,kick:[0,8],snare:[12],beep:MOR,chords:[[0,3,7]],cv:.04,rise:1},
+]};
+SONGS.b_transmitter={bpm:LB5,root:-1,parts:[ // heavy and wide, then the tune over it
+  {bars:4,riff:N('0 . . 0 . . 0 . . 0 . . 5 . 3 .'),hold:2,rv:.85,kick:[0,3,6,9,12],snare:[4,12],hat:2,beep:MOR,stat:2,clang:[0],cf:31,clangBar:2,chords:[[0,4,7],[-2,2,5]],cv:.03,siren:1,crash:1},
+  {bars:8,riff:tr(N('0 . . 0 . . 0 . . 0 . . 0 . 0 .'),[0,-2,-7,0]),hold:2,rv:.85,kick:[0,3,6,9,12],snare:[4,12],hat:2,ohat:1,beep:MOR,arp:tr(UP,BR),av:.016,chords:BRD,cv:.028,lead:ANTH,lv:.04,fill:1},
+]};
+SONGS.b_transmitter2={bpm:LB5,root:1,parts:[ // up a whole step, sixteenths, the tune an octave higher
+  {bars:4,riff:tr(N('0 0 . 0 0 . 0 0 . 0 0 . 0 0 7 7'),BR.map(x=>x>0?x-12:x)),hold:1,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:1,ohat:1,arp:tr(UP,BR),av:.02,chords:BRD,cv:.028,siren:1,crash:1,lead:ANTH,lv:.036},
+  {bars:4,riff:tr(N('0 0 . 0 0 . 0 0 . 0 0 . 0 0 7 7'),BR.map(x=>x>0?x-12:x)),hold:1,kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:1,ohat:1,arp:tr(UP,BR),av:.02,chords:BRD,cv:.028,lead:ANTH.map(x=>x==null?x:x+12),lv:.034,sq:1,lp:2600,fill:1},
+  {bars:2,beep:MOR,bf:79,stat:1,sub:N('0 . . . . . . . 0 . . . . . . .'),kick:[0,4,8,12],rise:1},
+]};
+}
 const TRACKS={};
 function getTrack(n){if(n==='boss')n='f7';if(SONGS[n]){if(!TRACKS[n])TRACKS[n]=songTrack(SONGS[n]);return TRACKS[n]}if(!TRACKS[n])TRACKS[n]=n[0]==='f'?fightTrack(FLOORS[+n.slice(1)]):mapTrack(FLOORS[+n.slice(1)].root);return TRACKS[n]}
 const Music={cur:null,step:0,next:0,
+  sync(t,beat){const T=this.cur&&getTrack(this.cur);if(!T||Math.abs(60/T.bpm-beat)>.002)return;this.step=Math.ceil(this.step/16)*16;this.next=t},
   set(name){if(name===this.cur)return;this.cur=name;this.step=0;if(AC)this.next=Math.max(this.next||0,AC.currentTime+.08)},
   tick(ahead=.25){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4;if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+ahead){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
 };
@@ -3451,7 +3641,7 @@ function render(){
   $('#snd').textContent=(AC&&AC.state==='running')||sndMode===2?SNDL[sndMode]:'♪ TAP';
   const ph=S.phase;
   const fl=Math.min(6,S.at?(ph==='map'?S.at.r+1:S.at.r):0);
-  Music.set(ph==='win'||ph==='lose'?null:(ph==='play'||ph==='running')&&e?(BEST[e.key].boss?('b_'+(SONGS['b_'+e.key]?e.key:'drone')+(e.p2||e.awake?'2':'')):BEST[e.key].elite?(S.act>=2?'elite2':'elite'):'f'+S.depth):ph==='title'||ph==='chars'||(ph==='story'&&!S.at)?'title':ph==='shop'?'shop':ph==='rest'?'rest':ph==='event'?'event':'m'+(OFF()+fl));
+  Music.set(ph==='win'||ph==='lose'?null:(ph==='play'||ph==='running')&&e?(BEST[e.key].boss?('b_'+(SONGS['b_'+e.key]?e.key:'drone')+(e.p2||e.awake?'2':'')):BEST[e.key].elite?(S.act>=3?'elite'+S.act:S.act>=2?'elite2':'elite'):'f'+S.depth):ph==='title'||ph==='chars'||(ph==='story'&&!S.at)?'title':ph==='shop'?'shop':ph==='rest'?'rest':ph==='event'?'event':'m'+(OFF()+fl));
   if(!e){$('#vo').innerHTML='';$('#tags').innerHTML=''}
   else{
   const def=BEST[e.key],it=e.pattern[e.pi%e.pattern.length];
