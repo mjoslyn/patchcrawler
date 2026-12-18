@@ -2013,7 +2013,7 @@ const STORY_ART=new Set(['act-ii-the-undercore','act-ii-who-is-vox','act-iii-a-f
 const storyId=pg=>pg.art||((pg.k||'')+' '+pg.h).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.onerror=()=>{o.ok=-1};o.im.src=`assets/story/${id}.webp?v=${ART_V}`}return o.ok>0?o.im:o.ok<0?null:'wait'}
 function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)return;const id=++SART,key=storyKey(),ar=key&&artLoad(key),x=cv.getContext('2d'),W0=cv.width,H0=cv.height,tint=STORYTINT[S.act||1],t0=performance.now();
-  const sid=storyId(S.story.pages[S.story.i]);S.story.pages.forEach(p=>storyImg(storyId(p)));
+  const sid=storyId(S.story.pages[S.story.i]);{const keep=new Set(S.story.pages.map(storyId));for(const k in STORYIMG)if(!keep.has(k)){STORYIMG[k].im.onload=null;STORYIMG[k].im.src='';delete STORYIMG[k]}keep.forEach(storyImg)}
   const frame=now=>{if(id!==SART||!cv.isConnected)return;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#0b0908';x.fillRect(0,0,W0,H0);
     const cim=storyImg(sid);if(cim==='wait'){requestAnimationFrame(frame);return}if(cim){if(cv.width!==960){cv.width=960;cv.height=456}const r=Math.max(960/cim.width,456/cim.height),w=cim.width*r,h=cim.height*r;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cim,(960-w)/2,(456-h)/2,w,h);return}
     if(Scene.bg){x.imageSmoothingEnabled=true;x.drawImage(Scene.bg,0,Scene.bg.height*.1,Scene.bg.width,Scene.bg.height*.8,0,0,W0,H0)}
@@ -3144,9 +3144,13 @@ for(const k in BEST){const b=BEST[k];if(b.art&&ART[b.art]&&!ART[k]){const m=ART[
 function hueRot(c,deg){const w=c.width,h=c.height,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.drawImage(c,0,0);const D=x.getImageData(0,0,w,h),p=D.data,a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
   const m=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,.213-co*.213+si*.143,.715+co*.285+si*.14,.072-co*.072-si*.283,.213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];
   for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];p[i]=r*m[0]+g*m[1]+b*m[2];p[i+1]=r*m[3]+g*m[4]+b*m[5];p[i+2]=r*m[6]+g*m[7]+b*m[8]}x.putImageData(D,0,0);return o}
-function artLoad(key){const m=ART[key];if(!m)return null;let o=ARTC[key];if(o)return o;
-  o=ARTC[key]={m,img:{},glow:{},t0:performance.now(),bad:0};
-  for(const s in m.st){const im=new Image();im.onload=()=>{let c=im;if(m.hue)try{c=hueRot(c,m.hue)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.webp?v=${ART_V}`}
+// decoded strips are big (10-30MB per enemy), so drop any not drawn for a few seconds; iOS frees canvas memory only when it is resized to 0
+function artFree(c){if(!c)return;if(c instanceof HTMLImageElement){c.onload=c.onerror=null;c.src=''}else{c.width=c.height=0}}
+function artEvict(){const now=performance.now();for(const k in ARTC){const o=ARTC[k];if(now-o.used>4000){delete ARTC[k];for(const s in o.img)artFree(o.img[s]);for(const s in o.glow)artFree(o.glow[s]);o.img={};o.glow={};o.dead=1}}}
+function artLoad(key){const m=ART[key];if(!m)return null;let o=ARTC[key];if(o){o.used=performance.now();return o}
+  artEvict();
+  o=ARTC[key]={m,img:{},glow:{},t0:performance.now(),used:performance.now(),bad:0};
+  for(const s in m.st){const im=new Image();im.onload=()=>{if(o.dead){artFree(im);return}let c=im;if(m.hue)try{c=hueRot(c,m.hue)}catch(_){}o.img[s]=c;try{o.glow[s]=artGlow(c)}catch(_){}};im.onerror=()=>{o.bad=1};im.src=`assets/enemies/${m.p}/${s}.webp?v=${ART_V}`}
   return o}
 // strips are stored at ARTU times the fw/fh in ART
 const ARTU=2;
@@ -3154,13 +3158,13 @@ const ARTU=2;
 function artGlow(im){const w=im.width,h=im.height,a=document.createElement('canvas');a.width=w;a.height=h;const x=a.getContext('2d');x.drawImage(im,0,0);
   const D=x.getImageData(0,0,w,h),d=D.data;let n=0;
   for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0;if(d[i+3]&&((mx>190&&s>.43)||mx>238))n++;else d[i+3]=0}
-  if(!n)return null;x.putImageData(D,0,0);const g=document.createElement('canvas');g.width=Math.ceil(w/3);g.height=Math.ceil(h/3);const y=g.getContext('2d');y.imageSmoothingEnabled=true;y.drawImage(a,0,0,g.width,g.height);return g}
+  if(!n){a.width=a.height=0;return null}x.putImageData(D,0,0);const g=document.createElement('canvas');g.width=Math.ceil(w/3);g.height=Math.ceil(h/3);const y=g.getContext('2d');y.imageSmoothingEnabled=true;y.drawImage(a,0,0,g.width,g.height);a.width=a.height=0;return g}
 // per-floor painted backgrounds (assets/dungeons/floor-NN.webp, 800x480); the ray-traced corridor is the fallback
 const DGN={};
 function dgLoad(n){if(n<1||n>40)return null;let o=DGN[n];
   if(!o){o=DGN[n]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1;o.im._t=performance.now()};o.im.onerror=()=>{o.ok=-1};o.im.src=`assets/dungeons/floor-${String(n).padStart(2,'0')}.webp?v=${ART_V}`}return o}
 // the floor image, 'wait' while it loads (drawn dark, not the corridor), or null to use the corridor; also preloads the next floor
-function dungeon(){if(!S||!S.at)return null;const n=OFF()+S.at.r+1,o=dgLoad(n);if(!o)return null;dgLoad(n+1);return o.ok>0?o.im:o.ok<0?null:'wait'}
+function dungeon(){if(!S||!S.at)return null;const n=OFF()+S.at.r+1,o=dgLoad(n);if(!o)return null;dgLoad(n+1);for(const k in DGN)if(k<n-1||k>n+1){DGN[k].im.onload=null;DGN[k].im.src='';delete DGN[k]}return o.ok>0?o.im:o.ok<0?null:'wait'}
 const Scene={
   shots:[],parts:[],pa:0,shake:0,hitT:[],atkT:[],fireT:0,dieT:[],scopeV:[],scopeT:0,ec:[{x:100,y:60}],sprs:[],
   an:[],fx:[],smk:[],rec:0,recV:0,heatG:0,flash:0,fseed:0,mz:{x:100,y:84},
@@ -3198,7 +3202,7 @@ const Scene={
     this.fx.push({k:'boom',x:e.x,y:e.y,st:n+60,d:650,r:(e.h||30)*.7},{k:'ring',x:e.x,y:e.y,st:n+60,d:420,c:'#ffe0a0',r:(e.h||30)});
     for(let k=0;k<10;k++)this.smk.push({x:e.x+(Math.random()-.5)*20,y:e.y+(Math.random()-.5)*16,vx:(Math.random()-.5)*.4,vy:-.15-Math.random()*.3,r:5+Math.random()*6,g:.1,a:.55,l:120+Math.random()*80});
     this.shake=Math.max(this.shake,9);this.flash=Math.max(this.flash,.5)},
-  frag(sl,e){let cv=this.sprs[sl];const ar=cv&&cv._ar,im=ar&&(ar.img['idle']);if(im){const t=this.tmp;t.width=ar.m.fw*ARTU;t.height=ar.m.fh*ARTU;const x=t.getContext('2d');x.clearRect(0,0,t.width,t.height);x.drawImage(im,0,0,t.width,t.height,0,0,t.width,t.height);cv=t}if(!cv||!cv.width||!e.dw)return;let d;try{d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data}catch(_){return}
+  frag(sl,e){let cv=this.sprs[sl];const ar=cv&&cv._ar,im=ar&&(ar.img['idle']);if(im&&im.width){const t=this.tmp;t.width=ar.m.fw*ARTU;t.height=ar.m.fh*ARTU;const x=t.getContext('2d');x.clearRect(0,0,t.width,t.height);x.drawImage(im,0,0,t.width,t.height,0,0,t.width,t.height);cv=t}if(!cv||!cv.width||!e.dw)return;let d;try{d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data}catch(_){return}
     const sx=e.dw/cv.width,sy=e.dh/cv.height;
     for(let k=0,tries=0;k<170&&tries<4000;tries++){const px=Math.random()*cv.width|0,py=Math.random()*cv.height|0,i=(py*cv.width+px)*4;if(d[i+3]<200)continue;k++;
       const x=e.left+px*sx,y=e.top+py*sy,a=Math.atan2(y-e.y,x-e.x),v=.4+Math.random()*1.6;
