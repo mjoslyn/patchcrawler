@@ -142,7 +142,9 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .cinfo::before{content:'';position:absolute;inset:-6px}
 .cinfo::after{content:'';position:absolute;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%}
 @media(max-width:700px){.hand{grid-template-columns:repeat(3,1fr)}.hand .chead{font-size:21px}.hand .cname{font-size:12px!important}}
-#cmodal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
+/* a card modal hides the cards behind it */
+body.cmopen .hand,body.cmopen #hsheet{visibility:hidden}
+#cmodal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:16px}
 #cmodal .cm{width:min(380px,100%);background:linear-gradient(#2a231e,#171310);border:1px solid #000;border-top:10px solid var(--c);box-shadow:0 0 0 1px #3a302a,0 10px 40px #000;padding:18px;position:relative}
 #cmodal .cmc{position:absolute;top:-18px;left:-10px;width:44px;height:44px;display:grid;place-items:center;font-family:VT323;font-size:34px;color:#1a1b20;background:linear-gradient(#ffc04a,#e07a10);border:2px solid #000}
 #cmodal h3{font-family:Silkscreen;font-size:20px;margin:8px 0 2px}
@@ -3996,14 +3998,14 @@ function showCard(c,btn){const d=CARDS[c.key],a=archOf(c.key);closeInfo();
   const jk=d.type==='module'?[...d.ins.map(([n,t])=>[n,t,'in']),...d.outs.map(([n,t])=>[n,t,'out'])].map(([n,t,w])=>`<span style="--j:var(--${t})">${w==='in'?'in':'out'}: ${n}</span>`).join(''):'';
   const m=document.createElement('div');m.id='cmodal';m.innerHTML=`<div class="cm" style="--c:${d.color}">${d.cost!=null?`<span class="cmc">${costOf(c)}</span>`:''}<h3>${d.name}${c.up?'+':''}</h3><div class="cmt">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${a?` · <span class="ctag" style="--tc:${ARCH[a].c}">${ARCH[a].n}</span>`:''}${c.sig?' · Signature':''}</div>${d.short?`<div class="cmh">${d.short}</div>`:''}<div class="cmd">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}</div>${jk?`<div class="cmj">${jk}</div>`:''}${d.lore?`<i class="lore">${d.lore}</i>`:''}<div class="cmb">${btn?`<button class="cmplay" data-cm="play">${btn.l}</button>`:''}<button data-cm="x">CLOSE</button></div></div>`;
   const t0=performance.now();m.addEventListener('pointerup',e=>{e.stopPropagation();if(performance.now()-t0<350)return;const b=e.target.closest('[data-cm]');if(e.target===m||b&&b.dataset.cm==='x'){closeInfo();return}if(b&&b.dataset.cm==='play'){closeInfo();act({...btn.ds})}});
-  m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m)}
-function closeInfo(){const m=$('#cmodal');if(m)m.remove()}
+  m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m);document.body.classList.add('cmopen')}
+function closeInfo(){const m=$('#cmodal');if(m)m.remove();document.body.classList.remove('cmopen')}
 // rack full: pick the module to swap out in one tap. The card you played takes its slot; on phones the hand sheet comes back
 function swapPick(){if(!SWAP)return;const d=CARDS[SWAP.key],ms=S.rack.filter(m=>{const x=CARDS[m.key];return !x.rail&&!x.fx}),rk=x=>(x.card&&x.card.sig?2:0)-(S.cables.some(c=>c.fm===x.uid||c.tm===x.uid)?0:1);ms.sort((a,b)=>rk(a)-rk(b));closeInfo();
   const m=document.createElement('div');m.id='cmodal';m.innerHTML=`<div class="cm swp" style="--c:${d.color}"><h3>RACK FULL</h3><div class="cmt">Swap out a module for <b style="color:${d.color}">${d.name}</b> (${d.short||''})</div><div class="swl">${ms.map(x=>{const k=CARDS[x.key],lk=x.card&&x.card.sig,idle=!S.cables.some(c=>c.fm===x.uid||c.tm===x.uid);return `<button data-sw="${x.uid}" ${lk?'disabled':''} style="--c:${k.color}"><b>${k.name}${x.card&&x.card.up?'+':''}</b><span>${lk?'Signature: stays':k.short||''}</span>${idle&&!lk?'<i>UNPATCHED</i>':''}</button>`}).join('')}</div><div class="cmb"><button data-cm="x">CANCEL</button></div></div>`;
   const t0=performance.now();m.addEventListener('pointerup',e=>{e.stopPropagation();if(performance.now()-t0<350)return;const b=e.target.closest('[data-sw],[data-cm]');if(e.target===m||b&&b.dataset.cm==='x'){closeInfo();SWAP=null;render();return}
     if(b&&b.dataset.sw&&!b.disabled){closeInfo();unmount(b.dataset.sw);if(!WIDE.matches){SHEET=1;sheetDraw()}}});
-  m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m)}
+  m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m);document.body.classList.add('cmopen')}
 // phone hand sheet: opens itself at the start of each turn, closes when you fire, swap, or have nothing left to play
 let SHEET=0;
 function sheetDraw(){const sh=$('#hsheet');if(!sh)return;const play=S&&S.phase==='play'&&S.tut==null&&!WIDE.matches;document.body.classList.toggle('inplay',!!(S&&S.phase==='play'&&!WIDE.matches));
