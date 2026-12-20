@@ -4132,14 +4132,28 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.st
 const ro=new ResizeObserver(()=>drawCables());ro.observe(document.body);
 Scene.init();
 // practice link: ?act=2 or ?act=3 (optional &char=kid) starts that act with a mid-run kit. Nothing is saved or scored.
-function jumpAct(n,ch){newRun();applyChar(CHARS[ch]?ch:'patcher');S.practice=1;S.tut=null;S.boss=pickM(BOSSES);
-  ['saw','square','sine','chord','mixer','lpf','delay','drive','ratchet','lfo','reverb','fm','comb','boost','string'].filter(k=>CARDS[k]).forEach(k=>S.deck.push({id:id(),key:k}));
-  const u=n-1;S.slots=Math.min(MAX_SLOTS,S.slots+u*3);S.fxSlots=Math.min(FX_MAX,(S.fxSlots??2)+u);S.seq.len=Math.min(8,S.seq.len+2*u);S.seq.max=Math.min(4,S.seq.max+u);S.maxHp+=u*20;S.hp=S.maxHp;S.scrap=150*u;
-  shuffleM(Object.keys(RELICS).filter(k=>!RELICS[k].boss)).slice(0,u*2).forEach(k=>S.relics.push(k));
-  S.inst=shuffleM(Object.keys(INST)).slice(0,2);S.inst.forEach(k=>S.deck.push({id:id(),key:k,sig:1}));
+// practice links: ?act=2..5 (&char=, &seed=). The seed builds a kit for that depth: the deck grows with the rewards a run would
+// have taken by then (instruments, upgrades, relics), and the rack comes mounted and wired, so enemy health matches from the first fight
+function jumpAct(n,ch,seed){newRun();applyChar(CHARS[ch]?ch:'patcher');S.practice=1;S.tut=null;
+  seed=String(seed||Math.floor(Math.random()*1e6).toString(36));S.pseed=seed;S.seed='practice:'+seed+':'+n;
+  S.boss=withSeed('boss',()=>pickR(BOSSES));
+  const u=n-1;S.slots=Math.min(MAX_SLOTS,S.slots+u*2);S.fxSlots=Math.min(FX_MAX,(S.fxSlots??2)+u);S.seq.len=Math.min(8,S.seq.len+2*u);S.seq.max=Math.min(4,S.seq.max+u);S.maxHp+=u*20;S.hp=S.maxHp;S.scrap=150*u;
+  withSeed('relics',()=>shuffle(Object.keys(RELICS).filter(k=>!RELICS[k].boss&&!RELICS[k].live)).slice(0,u*2)).forEach(k=>S.relics.push(k));
+  S.inst=withSeed('inst',()=>shuffle(Object.keys(INST))).slice(0,n>=2?2:1);S.inst.forEach(k=>S.deck.push({id:id(),key:k,sig:1}));
+  for(let i=0;i<u*7;i++){const opts=withSeed('kit'+i,()=>rollCards(3,i%5===4));const k=withSeed('kitp'+i,()=>pickR(opts));if(k)S.deck.push({id:id(),key:k})}
+  withSeed('ups',()=>shuffle(S.deck.filter(c=>canUp(c)))).slice(0,u*2).forEach((c,i)=>{c.up=1;c.path=i%2?'b':'a'});
+  kitMount();
   if(n>=5){S.act=4;startAct5()}else if(n===4){S.act=3;startAct4()}else if(n===3){S.act=2;startAct3()}else{S.act=1;startAct2()}
-  toast('PRACTICE RUN: ACT '+['','I','II','III','IV','V'][n]+'. NOTHING IS SAVED.')}
-{const Q=new URLSearchParams(location.search),n=+Q.get('act');if(n>=2&&n<=5)jumpAct(n,Q.get('char'));else{newRun();S.phase='title';render()}}
+  try{const q=new URLSearchParams(location.search);q.set('act',n);q.set('seed',seed);history.replaceState(null,'','?'+q)}catch(e){}
+  toast('PRACTICE ACT '+['','I','II','III','IV','V'][n]+' · SEED '+seed.toUpperCase()+'. NOTHING IS SAVED.')}
+// mounts a practice kit: signature instruments first, then oscillators to half the slots, then the rest, effects and rail; then auto-wires
+function kitMount(){S.rack=[];S.cables=[];const take=c=>{if(canMount(c.key)&&!S.rack.some(m=>m.card.id===c.id))S.rack.push({uid:'m'+id(),key:c.key,card:c})};
+  const mods=S.deck.filter(c=>CARDS[c.key].type==='module');
+  mods.filter(c=>c.sig).forEach(take);
+  mods.filter(c=>UPOSC.includes(c.key)).forEach(c=>{if(used()<Math.ceil(S.slots/2))take(c)});
+  mods.filter(c=>!UPOSC.includes(c.key)).forEach(take);
+  const ph=S.phase;S.phase='play';try{autoWire(1);S.lastDmg=computeSteps().reduce((a,x)=>a+x.dmg,0)}catch(e){console.warn(e)}S.phase=ph}
+{const Q=new URLSearchParams(location.search),n=+Q.get('act');if(n>=2&&n<=5)jumpAct(n,Q.get('char'),Q.get('seed'));else{newRun();S.phase='title';render()}}
 }
 </script>
 </body>
