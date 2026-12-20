@@ -405,7 +405,7 @@ body{background:radial-gradient(ellipse 90% 50% at 50% -8%,rgba(170,34,8,.38),tr
 <script>
 {
 const STEPS=4,GATES=[0,2],LEN=()=>S&&S.seq&&S.seq.len||4,gates=()=>{const gf=S&&S.foes&&S.foes.find(f=>f.hp>0&&f.gates);const b=gf&&gf.gates||(S&&S.seq&&S.seq.gates)||GATES;return S&&S.tf&&S.tf.trig&&S.tf.trig.length?[...b,...S.tf.trig].sort((x,y)=>x-y):b},noteAt=s=>{const n=S.seq.notes[s]||'mid';return S.tf&&S.tf.oct?NOTES[Math.min(2,NOTES.indexOf(n)+1)]:S.tf&&S.tf.down?NOTES[Math.max(0,NOTES.indexOf(n)-1)]:n},NOTEL={low:'LO',mid:'MID',high:'HI'},NOTES=['low','mid','high'],START_SLOTS=5,MAX_SLOTS=9;
-const BAND={low:'LOW',mid:'MID',high:'HIGH'},BANDCOL={low:'#4fb3e8',mid:'#7ee08a',high:'#f5b942',noise:'#ffffff'};
+const BAND={low:'LOW',mid:'MID',high:'HIGH',top:'HIGHEST',bot:'LOWEST'},BANDCOL={low:'#4fb3e8',mid:'#7ee08a',high:'#f5b942',noise:'#ffffff',top:'#ff8a5a',bot:'#8a7aff'};
 const CARDS={
   seq:{name:'Sequencer',color:'#ff5a4e',ins:[],outs:[['gate','gate'],['note','pitch']],short:'programmable'},
   out:{name:'Output',color:'#efe6d8',ins:[['in1','audio'],['in2','audio'],['in3','audio']],outs:[],short:'to the cannon'},
@@ -1858,6 +1858,8 @@ async function previewPatch(){
 const LIVE={cb:null};
 // live level: 0 off, 1 taps (Act II), 2 notes (Act III), 3 8th notes (Act IV), 4 16th notes (Act V)
 const LV=()=>S&&S.act>=2?Math.min(4,S.act-1):0;
+// Voltage 3 and up: notes spread over five heights. HIGHEST and LOWEST count as HIGH and LOW for damage
+const FIVE=()=>LV()>=2&&V()>=3,LANES=()=>LV()===1?['any']:FIVE()?['top','high','mid','low','bot']:['high','mid','low'],baseB=b=>b==='top'?'high':b==='bot'?'low':b;
 const liveT=t=>{const n=performance.now();return t>0&&Math.abs(t-n)<1000?t:n};
 const liveTap=(b,t,id)=>{LANE.taps.push({b,t:performance.now()});LIVE.cb&&LIVE.cb(b,liveT(t),id)};
 const liveUp=(id,t)=>{LIVE.up&&LIVE.up(id,liveT(t))};
@@ -1865,7 +1867,7 @@ const liveUp=(id,t)=>{LIVE.up&&LIVE.up(id,liveT(t))};
    tap the top third for HIGH, the middle for MID, the bottom for LOW (anywhere in Act II). Hit sparks and misses stay on the line. */
 const LANE={cues:null,taps:[],fx:[],B:520,on:0};
 function livePad(on){let el=$('#lane');if(!el){el=document.createElement('div');el.id='lane';el.innerHTML='<canvas></canvas><button class="ldone">DONE</button>';document.body.appendChild(el);addEventListener('resize',()=>lanePlace(el));
-    el.addEventListener('pointerdown',e=>{if(e.target.closest('.ldone'))return;e.preventDefault();if(LANE.edit){laneDrag(el,e);return}const r=el.getBoundingClientRect(),f=(e.clientY-r.top)/r.height;el.setPointerCapture&&el.setPointerCapture(e.pointerId);liveTap(LV()===1?'any':f<1/3?'high':f<2/3?'mid':'low',e.timeStamp,'p'+e.pointerId)});
+    el.addEventListener('pointerdown',e=>{if(e.target.closest('.ldone'))return;e.preventDefault();if(LANE.edit){laneDrag(el,e);return}const r=el.getBoundingClientRect(),f=(e.clientY-r.top)/r.height;el.setPointerCapture&&el.setPointerCapture(e.pointerId);{const L=LANES();liveTap(L[Math.max(0,Math.min(L.length-1,Math.floor(f*L.length)))],e.timeStamp,'p'+e.pointerId)}});
     const up=e=>{if(!LANE.edit)liveUp('p'+e.pointerId,e.timeStamp)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
   el.classList.toggle('on',!!on);lanePlace(el);LANE.on=!!on;if(on){LANE.taps=[];LANE.fx=[];LANE.bad=[];requestAnimationFrame(laneDraw)}else LANE.cues=null}
 // where the lane sits: PROF.laneC is its center as a share of the screen height (drag it in the guide)
@@ -1876,13 +1878,13 @@ function laneDrag(el,e){const y0=e.clientY,c0=el.getBoundingClientRect(),m0=c0.t
 function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=$('#lane'),cv=el&&el.firstChild;if(!cv)return;
   const dpr=Math.min(2,devicePixelRatio||1),W=el.clientWidth,H=el.clientHeight;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-  const now=performance.now(),one=LV()===1,top=H*.1,bot=H*.9,bh=(bot-top)/3,Y={high:top+bh*.5,mid:top+bh*1.5,low:top+bh*2.5,any:top+bh*1.5};
+  const now=performance.now(),one=LV()===1,LS=LANES(),NL=one?3:LS.length,top=H*.1,bot=H*.9,bh=(bot-top)/NL,Y={any:top+bh*NL/2};LS.forEach((b,i)=>{if(b!=='any')Y[b]=top+bh*(i+.5)});
   const hx=W*.5,B=LANE.B,sp=hx/(B*1.3),X=t=>hx+(t-now)*sp,T=px=>now+(px-hx)/sp,cues=LANE.cues||[],sig=B/(cues.some(c=>c.k&&c.k%2)?9:5);
   const due=cues.find(c=>c.r===null),nx=due&&cues.slice(cues.indexOf(due)+1).find(c=>c.r===null);
   // bands
-  (one?[['any',0,3]]:[['high',0,1],['mid',1,2],['low',2,3]]).forEach(([b,a0,a1])=>{const col=b==='any'?'#f5e6c8':BANDCOL[b];x.globalAlpha=.06;x.fillStyle=col;x.fillRect(0,top+bh*a0,W,bh*(a1-a0));
+  (one?[['any',0,3]]:LS.map((b,i)=>[b,i,i+1])).forEach(([b,a0,a1])=>{const col=b==='any'?'#f5e6c8':BANDCOL[b];x.globalAlpha=.06;x.fillStyle=col;x.fillRect(0,top+bh*a0,W,bh*(a1-a0));
     const bd=(LANE.bad||[]).filter(q=>now-q.t<220).length;if(bd){x.globalAlpha=.22;x.fillStyle='#ff3a3a';x.fillRect(0,top+bh*a0,W,bh*(a1-a0));x.fillStyle=col}const tp=LANE.taps.filter(q=>now-q.t<160&&(q.b===b||one)).length;if(tp){x.globalAlpha=.18;x.fillRect(0,top+bh*a0,W,bh*(a1-a0))}x.globalAlpha=1});
-  if(!one){x.strokeStyle='rgba(255,255,255,.08)';x.setLineDash([4,6]);x.beginPath();x.moveTo(0,top+bh);x.lineTo(W,top+bh);x.moveTo(0,top+bh*2);x.lineTo(W,top+bh*2);x.stroke();x.setLineDash([])}
+  if(!one){x.strokeStyle='rgba(255,255,255,.08)';x.setLineDash([4,6]);x.beginPath();for(let i=1;i<NL;i++){x.moveTo(0,top+bh*i);x.lineTo(W,top+bh*i)}x.stroke();x.setLineDash([])}
   // the waveform: pulled through every note, with a live ripple
   const wy=px=>{const t=T(px);let sw=.04,sy=Y.mid*.04;for(const c of cues){if(c.len&&t>=c.at&&t<=c.at+c.len){sw+=1;sy+=Y[c.b];continue}const e=c.len&&t>c.at?t-c.at-c.len:t-c.at,d=e/sig;if(d>-4&&d<4){const w=Math.exp(-d*d);sw+=w;sy+=w*Y[c.b]}}const hot=LANE.fx.reduce((a,f)=>a+Math.max(0,1-(now-f.t)/400),0);
     return sy/sw+Math.sin(px*.09-now*.012)*(2+hot*5)+Math.sin(px*.23+now*.007)*1.2};
@@ -1890,8 +1892,8 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
   x.lineJoin='round';[[9,'rgba(255,90,40,.18)'],[4,'rgba(255,190,120,.55)'],[1.6,'#fff6e8']].forEach(([lw,c])=>{x.lineWidth=lw;x.strokeStyle=c;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()});
   // hit point: one target per band at the center line
   x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=2;x.beginPath();x.moveTo(hx,top);x.lineTo(hx,bot);x.stroke();
-  (one?['any']:['high','mid','low']).forEach(b=>{const col=b==='any'?'#f5e6c8':BANDCOL[b],y=Y[b],w=due&&due.b===b&&due.at-now<B*.9,n2=nx&&nx.b===b&&Math.floor(now/150)%2;
-    x.lineWidth=3;x.strokeStyle=col;x.globalAlpha=w?1:.45;x.beginPath();x.arc(hx,y,18,0,7);x.stroke();if(w){x.fillStyle=col;x.globalAlpha=.35;x.fill();x.shadowColor=col;x.shadowBlur=18;x.stroke();x.shadowBlur=0}
+  (one?['any']:LS).forEach(b=>{const col=b==='any'?'#f5e6c8':BANDCOL[b],y=Y[b],w=due&&due.b===b&&due.at-now<B*.9,n2=nx&&nx.b===b&&Math.floor(now/150)%2;
+    const rr=Math.min(18,bh*.42);x.lineWidth=3;x.strokeStyle=col;x.globalAlpha=w?1:.45;x.beginPath();x.arc(hx,y,rr,0,7);x.stroke();if(w){x.fillStyle=col;x.globalAlpha=.35;x.fill();x.shadowColor=col;x.shadowBlur=18;x.stroke();x.shadowBlur=0}
     if(n2){x.setLineDash([4,4]);x.globalAlpha=.9;x.beginPath();x.arc(hx,y,25,0,7);x.stroke();x.setLineDash([])}
     x.globalAlpha=w?1:.6;x.fillStyle=col;x.font='13px Silkscreen,monospace';x.textAlign='right';x.textBaseline='middle';x.fillText(b==='any'?'TAP':BAND[b],hx-30,y);x.globalAlpha=1});
   // gate tails ride the line; while you hold, the part past the center burns away
@@ -1904,15 +1906,15 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
     if(c.r===true||c.hold)continue;
     x.globalAlpha=c.r===false?Math.max(0,1-(now-(c.rt||now))/500):1;
     x.fillStyle=c.r===false?'#3a0d08':col;x.strokeStyle=c.r===false?'#ff3a2a':'#000';x.lineWidth=2;x.beginPath();x.arc(px,y,rad,0,7);x.fill();x.stroke();
-    x.fillStyle=c.r===false?'#ff5a3a':'#000';x.font=(c.k?'10px':'12px')+' Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(c.r===false?'X':c.k?SUBL[c.k].replace('&amp;','&'):c.b==='any'?'':BAND[c.b][0],px,y+1);x.globalAlpha=1}
+    x.fillStyle=c.r===false?'#ff5a3a':'#000';x.font=(c.k?'10px':'12px')+' Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(c.r===false?'X':c.k?SUBL[c.k].replace('&amp;','&'):c.b==='any'?'':{top:'H+',bot:'L-'}[c.b]||BAND[c.b][0],px,y+1);x.globalAlpha=1}
   // hit sparks travel back along the line
   LANE.fx=LANE.fx.filter(f=>now-f.t<700);for(const f of LANE.fx){const a=(now-f.t)/700,col=f.b==='any'?'#f5e6c8':BANDCOL[f.b];
     x.strokeStyle=col;x.lineWidth=3*(1-a);x.globalAlpha=1-a;x.beginPath();x.arc(hx,Y[f.b],18+a*30,0,7);x.stroke();
     for(let k=0;k<6;k++){const px=hx-a*(40+k*22),py=wy(px)+Math.sin(k*2.1+a*9)*6*(1-a);x.fillStyle=k%2?'#fff':col;x.fillRect(px-2,py-2,4,4)}x.globalAlpha=1}
   if(!LANE.edit&&LANE.combo>=3){x.fillStyle=LANE.combo>=10?'#ff7a1a':'#f5b942';x.font='16px Silkscreen,monospace';x.textAlign='right';x.textBaseline='top';x.fillText('COMBO ×'+LANE.combo,W-12,top+8)}
   if(LANE.edit){x.fillStyle='#f5b942';x.font='14px Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('DRAG UP OR DOWN',W/2,top+12);x.fillText('▲',W/2,top-2+bh*.5);x.fillText('▼',W/2,bot-bh*.5)}
-  else if(!cues.length){x.fillStyle='rgba(245,230,200,.5)';x.font='12px Silkscreen,monospace';x.textAlign='center';x.fillText(one?'TAP ANYWHERE HERE':'TAP HIGH / MID / LOW HERE',hx,bot-8)}}
-addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;let b={'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'}[e.key.length===1?e.key.toLowerCase():e.key];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp,'k'+e.key.toLowerCase())}});
+  else if(!cues.length){x.fillStyle='rgba(245,230,200,.5)';x.font='12px Silkscreen,monospace';x.textAlign='center';x.fillText(one?'TAP ANYWHERE HERE':FIVE()?'TAP THE NOTE\'S HEIGHT HERE':'TAP HIGH / MID / LOW HERE',hx,bot-8)}}
+addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;const kk=e.key.length===1?e.key.toLowerCase():e.key;let b=(FIVE()?{'1':'bot','2':'low','3':'mid','4':'high','5':'top',a:'bot',s:'low',d:'mid',f:'high',g:'top',h:'bot',j:'low',k:'mid',l:'high',';':'top',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',ArrowUp:'top',' ':'any'}:{'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'})[kk];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp,'k'+e.key.toLowerCase())}});
 addEventListener('keyup',e=>{if(LIVE.up)liveUp('k'+e.key.toLowerCase(),e.timeStamp)});
 // before live play: a how-to modal the first time in each act, then a count-in every time you fire
 function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElement('div');el.className='lmodal';
@@ -1921,6 +1923,7 @@ function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElem
     :A===2?['A click track counts you in. Then notes ride the line toward the center.',`Each note sits at its height: HIGH at the top, MID in the middle, LOW at the bottom (${N}). The target for the next note lights up.`,'Tap that height just as the note reaches the center. On a keyboard, press 1, 2, 3 (or A, S, D) for LOW, MID, HIGH.','On beat with the right note: full damage. Too early or too late: half. Wrong note: about a third, and it sounds sour. Extra taps cost power from the next note.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
     :A===3?['Same as before: tap each note\'s height as it reaches the center.','Some steps also have a second note on the off-beat, marked &amp;, halfway between clicks. Not every step has one, so watch the line.','A step with two notes splits its damage between them. Each miss halves its part.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
     :['Same as before, but a beat can now hold up to four notes: on the click, then e, &amp; and a between clicks.','Soft ticks mark the 16ths. Small notes on the line are the in-between ones.','Rest your fingers on the line (or on 1, 2, 3) and tap lightly. A step splits its damage across its notes, and each miss halves its part.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.'];
+  if(FIVE())li.splice(1,0,`At Voltage 3 and up the line has five heights: <b style="color:${BANDCOL.top}">HIGHEST</b> above HIGH and <b style="color:${BANDCOL.bot}">LOWEST</b> below LOW. They follow the riff when it jumps. Keys 1 to 5 (or A S D F G).`);
   el.innerHTML=`<div class="box"><p class="kick">${['','ACT II · KEEP THE BEAT','ACT III · PLAY THE NOTES','ACT IV · 8TH NOTES','ACT V · 16TH NOTES'][A]}</p><h2>${['','YOU ARE THE GATE','PLAY THE NOTES','PLAY THE 8TH NOTES','PLAY THE 16TH NOTES'][A]}</h2>
   <p class="evtext">${['','Your Sequencer is fried. It still picks the notes, but it cannot fire them. You keep the beat.','Now the note circuit is gone too. You keep the beat and pick every note.','The clock is going. Some steps now land twice.','The clock is gone. Notes come four to a beat.'][A]}</p>
   <ol class="lhow">${li.map(x=>`<li>${x}</li>`).join('')}</ol>
@@ -1933,18 +1936,18 @@ function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElem
   el.querySelector('button.wide:not(.lmove)').addEventListener('click',go);addEventListener('keydown',kd)})}
 // live run on a fixed grid: a 4-beat count-in, then one beat per step (two 8ths in Act IV), with a click track.
 // Each damaging step gets a ring that closes on its beat; the pad button for the note due next lights up.
-// ms per live beat. The tempo climbs floor by floor: the first live floor (9) plays 24% slower and the last (40) at full speed.
+// ms per live beat. Voltage sets the tempo: Voltage 0 plays 24% slower, Voltage 5 at full speed.
 // Songs are written at LIVEB0; Music stretches fight songs by LIVEK so they stay on the grid
-const LIVEB0=act=>act>=5?560:520,LIVEK=()=>1+.24*(1-Math.max(0,Math.min(1,(((S&&S.depth)||9)-9)/31))),LIVEB=act=>LIVEB0(act)*LIVEK();
-// in-between note density also climbs through each act: half the riff's 8ths/16ths on its first floor, all of them on its last
-const liveDens=()=>.5+.5*Math.max(0,Math.min(1,(((S&&S.depth)||0)-OFF()-1)/7)),keepSub=(s,k)=>{const x=Math.sin((s*7+k*3+((S&&S.depth)||0)*13)*12.9898)*43758.5453;return x-Math.floor(x)<liveDens()};
+const LIVEB0=act=>act>=5?560:520,LIVEK=()=>[1.24,1.18,1.12,1.08,1.04,1][Math.min(5,V())],LIVEB=act=>LIVEB0(act)*LIVEK();
+// voltage also sets how many of the riff's in-between notes you play: half at Voltage 0, all at Voltage 5
+const liveDens=()=>[.5,.6,.7,.8,.9,1][Math.min(5,V())],keepSub=(s,k)=>{const x=Math.sin((s*7+k*3+((S&&S.depth)||0)*13)*12.9898)*43758.5453;return x-Math.floor(x)<liveDens()};
 const SUBL=['','e','&amp;','a'];
 function liveStart(steps,onHit){
   const lv=LV(),tapOnly=lv===1,sub=lv>=4?4:lv>=3?2:1,e8=sub>1,B=LIVEB(S.act),W=(sub===4?[-70,66]:e8?[-150,140]:[-200,180]).map(x=>has('metronome')?x+Math.sign(x)*60:x),n=LEN(),auto=!!window.__autoLive||!!(S.tf&&S.tf.autoP),CI=auto?0:4;
   const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
-  const G=gates(),cues=[];steps.forEach((st,s)=>{if(st.dmg>0){if(!G.includes(s)){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null,tail:1});return}cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null});
+  const G=gates(),cues=[],L5=FIVE(),LO=['bot','low','mid','high','top'],mainL=s=>{const b=noteAt(s);if(tapOnly)return'any';if(!L5)return b;const r=riffAt(s);return b==='high'&&r>=10?'top':b==='low'&&r<0?'bot':b};steps.forEach((st,s)=>{if(st.dmg>0){if(!G.includes(s)){cues.push({s,b:mainL(s),at:T(s),k:0,r:null,tail:1});return}cues.push({s,b:mainL(s),at:T(s),k:0,r:null});
     // in-between notes follow the riff: its rhythm says where, and the line steps up or down with the melody
-    const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s),i=NOTES.indexOf(noteAt(s));return NOTES[Math.max(0,Math.min(2,i+(d>2?1:d<-2?-1:0)))]};
+    const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s);if(L5){const i=LO.indexOf(mainL(s));return LO[Math.max(0,Math.min(4,i+(d>5?2:d>2?1:d<-5?-2:d<-2?-1:0)))]}const i=NOTES.indexOf(noteAt(s));return NOTES[Math.max(0,Math.min(2,i+(d>2?1:d<-2?-1:0)))]};
     if(sub===2&&m&4&&keepSub(s,2))cues.push({s,b:sb(2),at:T(s)+B/2,k:2,and:1,r:null});
     if(sub===4)for(let k=1;k<4;k++)if(m&(1<<k)&&keepSub(s,k))cues.push({s,b:sb(k),at:T(s)+B*k/4,k,and:1,r:null})}});
   // gate notes: a note with at least a beat of rest after it gets a tail. Hold until the tail ends for full power; let go early and it deals less
@@ -1964,7 +1967,7 @@ function liveStart(steps,onHit){
     Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(sub===2)clk(T(s)+B/2,0,1);if(sub===4)for(let k=1;k<4;k++)tone(master,'square',k===2?1250:1000,a0+(T(s)+B*k/4)/1000,.015,k===2?.03:.018)}}
   // count-in
   // the whole riff stays on screen above the lane (below it if the lane sits at the top): the step now playing lights, hits go green, misses red
-  const tapC=cues.filter(q=>!q.tail),RY={high:18,mid:46,low:74,any:46},bw=sub===4?.2:sub===2?.4:.7;
+  const tapC=cues.filter(q=>!q.tail),RY=(()=>{const o={any:46},LS=LANES();LS.forEach((b,i)=>{if(b!=='any')o[b]=Math.round(10+80*(i+.5)/LS.length)});return o})(),bw=sub===4?.2:sub===2?.4:.7;
   const grid=document.createElement('div');grid.className='lgrid';grid.innerHTML=`<div class="lroll">${steps.map((st,s)=>`<i class="lcol${st.dmg>0?'':' off'}" style="left:${s/n*100}%;width:${100/n}%;--n:${tapOnly?'#f5e6c8':BANDCOL[noteAt(s)]}"></i>`).join('')}${tapC.map((c,q)=>{const x=(c.at-t0)/B,w=c.len?c.len/B:bw;return `<b data-q="${q}" style="left:calc(${x/n*100}% + 2px);width:calc(${w/n*100}% - 4px);top:${RY[c.b]}%;--b:${c.b==='any'?'#f5e6c8':BANDCOL[c.b]}" class="${c.len?'hl':''}"></b>`}).join('')}</div>`;document.body.appendChild(grid);
   const seqH=grid.offsetHeight||40;if(lr){if(lr.top>seqH+70)grid.style.bottom=(innerHeight-lr.top+6)+'px';else grid.style.top=(lr.bottom+6)+'px'}
   const gsp=[...grid.querySelectorAll('.lcol')],gb=[...grid.querySelectorAll('.lroll>b')];steps.forEach((st,s)=>at(T(s)-30,()=>{gsp.forEach((x,q)=>x.classList.toggle('now',q===s))}));
@@ -1975,7 +1978,7 @@ function liveStart(steps,onHit){
   const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(!c.tail){if(ok&&v>=1)LANE.combo++;else if(!ok)LANE.combo=0}if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));pay(c,c.f);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});gmark();settle()};
   // a wrong or off-time note sounds sour: the step's lead a semitone off, quiet
   const sour=c=>{if(!AC||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.wave!=='noise');if(v)voice({...v,semi:(c.k?riffSub(c.s,c.k):riffAt(c.s))+1,dmg:3,echo:0,rat:0,loud:.5},c.s,AC.currentTime)};
-  const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===c.b&&x.wave!=='noise')||{band:c.b,wave:'triangle',fx:[]};const w2=insts()[1]&&CARDS[insts()[1]].wave;voice({...v,wave:w2||v.wave,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
+  const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===baseB(c.b)&&x.wave!=='noise')||{band:baseB(c.b),wave:'triangle',fx:[]};const w2=insts()[1]&&CARDS[insts()[1]].wave;voice({...v,wave:w2||v.wave,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
   if(!auto)cues.forEach(c=>{
     if(c.tail){at(c.at,()=>{if(c.owner&&c.owner.hold){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else if(!c.owner){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else fin(c,false)});return}
     at(c.at+W[1],()=>{if(!c.hold)fin(c,false)});
@@ -2009,7 +2012,7 @@ async function runPatch(){
   if(S.tut==null){const t=steps.reduce((a,x)=>a+x.dmg,0);S.lastDmg=S.lastDmg>0?S.lastDmg*.65+t*.35:t}
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive&&!(S.tf&&S.tf.autoP)){PROF.liveSeen=PROF.liveSeen||{};const sk='p'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps,(c,fr)=>{const st=steps[c.s];st.per.forEach(p=>{const d=Math.round(p.dmg*fr),bc={};(p.v||[]).forEach(v=>bc[v.band]=(bc[v.band]||0)+v.dmg);const top=Object.keys(bc).sort((a,b)=>bc[b]-bc[a])[0];if(d&&p.f.hp>0){hurtEnemy(d,p.f,BANDCOL[top]);if(!st.mir&&p.f.hp>0&&(p.f.key==='sentinel'||p.f.key==='glasssentinel')){st.mir=1;if(p.f.key==='sentinel'){toast('MIRRORED 1');hurtPlayer(1)}else hurtPlayer(2)}}});render();if(!alive().length)L&&L.stop()})}
+  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive&&!(S.tf&&S.tf.autoP)){PROF.liveSeen=PROF.liveSeen||{};const sk='p'+LV()+(FIVE()?'f':'');if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps,(c,fr)=>{const st=steps[c.s];st.per.forEach(p=>{const d=Math.round(p.dmg*fr),bc={};(p.v||[]).forEach(v=>bc[v.band]=(bc[v.band]||0)+v.dmg);const top=Object.keys(bc).sort((a,b)=>bc[b]-bc[a])[0];if(d&&p.f.hp>0){hurtEnemy(d,p.f,BANDCOL[top]);if(!st.mir&&p.f.hp>0&&(p.f.key==='sentinel'||p.f.key==='glasssentinel')){st.mir=1;if(p.f.key==='sentinel'){toast('MIRRORED 1');hurtPlayer(1)}else hurtPlayer(2)}}});render();if(!alive().length)L&&L.stop()})}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
     if(L)await L.until(L.T(s));
