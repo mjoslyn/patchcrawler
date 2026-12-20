@@ -1882,7 +1882,9 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
   const hx=W*.5,B=LANE.B,sp=hx/(B*1.3),X=t=>hx+(t-now)*sp,T=px=>now+(px-hx)/sp,cues=LANE.cues||[],sig=B/(cues.some(c=>c.k&&c.k%2)?9:5);
   const due=cues.find(c=>c.r===null),nx=due&&cues.slice(cues.indexOf(due)+1).find(c=>c.r===null);
   // bands
-  (one?[['any',0,3]]:LS.map((b,i)=>[b,i,i+1])).forEach(([b,a0,a1])=>{const col=b==='any'?'#f5e6c8':BANDCOL[b];x.globalAlpha=.06;x.fillStyle=col;x.fillRect(0,top+bh*a0,W,bh*(a1-a0));
+  // each height is a full-width pad: tap anywhere along it. The pad for the note due now lights across the whole screen
+  (one?[['any',0,3]]:LS.map((b,i)=>[b,i,i+1])).forEach(([b,a0,a1])=>{const col=b==='any'?'#f5e6c8':BANDCOL[b],y0=top+bh*a0,hh=bh*(a1-a0),lit=due&&(due.b===b||one)&&due.at-now<B*.9;x.globalAlpha=lit?.2:.09;x.fillStyle=col;x.fillRect(0,y0,W,hh);x.globalAlpha=lit?.9:.3;x.fillRect(0,y0+1,W,2);x.fillRect(0,y0+hh-3,W,2);
+    if(!one){x.globalAlpha=lit?1:.5;x.font='12px Silkscreen,monospace';x.textBaseline='middle';x.textAlign='left';x.fillText(BAND[b],10,y0+hh/2);x.textAlign='right';x.fillText(BAND[b],W-10,y0+hh/2)}x.globalAlpha=.06;
     const bd=(LANE.bad||[]).filter(q=>now-q.t<220).length;if(bd){x.globalAlpha=.22;x.fillStyle='#ff3a3a';x.fillRect(0,top+bh*a0,W,bh*(a1-a0));x.fillStyle=col}const tp=LANE.taps.filter(q=>now-q.t<160&&(q.b===b||one)).length;if(tp){x.globalAlpha=.18;x.fillRect(0,top+bh*a0,W,bh*(a1-a0))}x.globalAlpha=1});
   if(!one){x.strokeStyle='rgba(255,255,255,.08)';x.setLineDash([4,6]);x.beginPath();for(let i=1;i<NL;i++){x.moveTo(0,top+bh*i);x.lineTo(W,top+bh*i)}x.stroke();x.setLineDash([])}
   // the waveform: pulled through every note, with a live ripple
@@ -1895,7 +1897,7 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
   (one?['any']:LS).forEach(b=>{const col=b==='any'?'#f5e6c8':BANDCOL[b],y=Y[b],w=due&&due.b===b&&due.at-now<B*.9,n2=nx&&nx.b===b&&Math.floor(now/150)%2;
     const rr=Math.min(18,bh*.42);x.lineWidth=3;x.strokeStyle=col;x.globalAlpha=w?1:.45;x.beginPath();x.arc(hx,y,rr,0,7);x.stroke();if(w){x.fillStyle=col;x.globalAlpha=.35;x.fill();x.shadowColor=col;x.shadowBlur=18;x.stroke();x.shadowBlur=0}
     if(n2){x.setLineDash([4,4]);x.globalAlpha=.9;x.beginPath();x.arc(hx,y,25,0,7);x.stroke();x.setLineDash([])}
-    x.globalAlpha=w?1:.6;x.fillStyle=col;x.font='13px Silkscreen,monospace';x.textAlign='right';x.textBaseline='middle';x.fillText(b==='any'?'TAP':BAND[b],hx-30,y);x.globalAlpha=1});
+    x.globalAlpha=w?1:.6;x.fillStyle=col;x.font='13px Silkscreen,monospace';x.textAlign='right';x.textBaseline='middle';if(b==='any')x.fillText('TAP',hx-30,y);x.globalAlpha=1});
   // gate tails ride the line; while you hold, the part past the center burns away
   for(const c of cues){if(!c.len||c.r===false)continue;const a=X(c.at),e=X(c.at+c.len);let s0=c.hold||c.r===true?hx:a;if(c.r===true&&!c.hold&&now-c.rt>0)continue;if(e<s0||s0>W)continue;
     const col=c.b==='any'?'#f5e6c8':BANDCOL[c.b];x.lineCap='round';x.strokeStyle=col;x.globalAlpha=c.hold?.9:.5;x.lineWidth=c.hold?12:9;if(c.hold){x.shadowColor=col;x.shadowBlur=16}
@@ -1911,7 +1913,7 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
   LANE.fx=LANE.fx.filter(f=>now-f.t<700);for(const f of LANE.fx){const a=(now-f.t)/700,col=f.b==='any'?'#f5e6c8':BANDCOL[f.b];
     x.strokeStyle=col;x.lineWidth=3*(1-a);x.globalAlpha=1-a;x.beginPath();x.arc(hx,Y[f.b],18+a*30,0,7);x.stroke();
     for(let k=0;k<6;k++){const px=hx-a*(40+k*22),py=wy(px)+Math.sin(k*2.1+a*9)*6*(1-a);x.fillStyle=k%2?'#fff':col;x.fillRect(px-2,py-2,4,4)}x.globalAlpha=1}
-  if(!LANE.edit&&LANE.combo>=3){x.fillStyle=LANE.combo>=10?'#ff7a1a':'#f5b942';x.font='16px Silkscreen,monospace';x.textAlign='right';x.textBaseline='top';x.fillText('COMBO ×'+LANE.combo,W-12,top+8)}
+  if(!LANE.edit&&LANE.combo>=3){x.fillStyle=LANE.combo>=10?'#ff7a1a':'#f5b942';x.font='16px Silkscreen,monospace';x.textAlign='left';x.textBaseline='top';x.fillText('COMBO ×'+LANE.combo,hx+30,top+6)}
   if(LANE.edit){x.fillStyle='#f5b942';x.font='14px Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('DRAG UP OR DOWN',W/2,top+12);x.fillText('▲',W/2,top-2+bh*.5);x.fillText('▼',W/2,bot-bh*.5)}
   else if(!cues.length){x.fillStyle='rgba(245,230,200,.5)';x.font='12px Silkscreen,monospace';x.textAlign='center';x.fillText(one?'TAP ANYWHERE HERE':FIVE()?'TAP THE NOTE\'S HEIGHT HERE':'TAP HIGH / MID / LOW HERE',hx,bot-8)}}
 addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;const kk=e.key.length===1?e.key.toLowerCase():e.key;let b=(FIVE()?{'1':'bot','2':'low','3':'mid','4':'high','5':'top',a:'bot',s:'low',d:'mid',f:'high',g:'top',h:'bot',j:'low',k:'mid',l:'high',';':'top',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',ArrowUp:'top',' ':'any'}:{'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'})[kk];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp,'k'+e.key.toLowerCase())}});
