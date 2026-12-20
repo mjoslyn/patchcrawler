@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .lcount b{position:absolute;left:-80px;width:160px;top:-44px;text-align:center;font:64px Silkscreen,monospace;color:#fff;text-shadow:3px 3px 0 #000,0 0 18px #ff5a3a}
 .lcount b.pop{animation:lpop .2s ease-out}
 @keyframes lpop{from{transform:scale(1.5);opacity:.4}to{transform:scale(1);opacity:1}}
-.lgrid{position:fixed;left:0;right:0;z-index:61;pointer-events:none;background:rgba(6,5,4,.94);padding:6px;border-top:1px solid #3a302a;border-bottom:1px solid #3a302a}.lroll{position:relative;height:40px;background:#121012;border:1px solid #2a2420;border-radius:4px;overflow:hidden}.lroll .lcol{position:absolute;top:0;bottom:0;border-right:1px solid #2a2420;background:#1c1a1f}.lroll .lcol:nth-child(even){background:#18161b}.lroll .lcol.off{background:#0e0c0e}.lroll .lcol.now{background:#3a2a12;box-shadow:inset 0 0 0 1px #f5b942}.lroll b{position:absolute;height:5px;margin-top:-2px;background:var(--b);border-radius:1px;opacity:.85}.lroll b.hl{height:5px;box-shadow:0 0 4px var(--b)}.lroll b.hit{opacity:1;box-shadow:0 0 6px var(--b)}.lroll b.miss{background:#ff3a3a;opacity:.6}
+.lgrid{position:fixed;left:0;right:0;z-index:61;pointer-events:none;background:rgba(6,5,4,.94);padding:6px;border-top:1px solid #3a302a;border-bottom:1px solid #3a302a}.lroll{position:relative;height:40px;background:#121012;border:1px solid #2a2420;border-radius:4px;overflow:hidden}.lroll .lcol{position:absolute;top:0;bottom:0;border-right:1px solid #2a2420;background:color-mix(in srgb,var(--n) 16%,#141216);border-top:3px solid color-mix(in srgb,var(--n) 70%,transparent)}.lroll .lcol.off{background:#0e0c0e}.lroll .lcol.now{background:color-mix(in srgb,var(--n) 34%,#141216);box-shadow:inset 0 0 0 2px var(--n)}.lroll b{position:absolute;height:5px;margin-top:-2px;background:var(--b);border-radius:1px;opacity:.85}.lroll b.hl{height:5px;box-shadow:0 0 4px var(--b)}.lroll b.hit{opacity:1;box-shadow:0 0 6px var(--b)}.lroll b.miss{background:#ff3a3a;opacity:.6}
 .lseq span{display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(0,0,0,.75);border:1px solid #4a3f35;font:11px Silkscreen,monospace}
 .lseq span.off{opacity:.4}.lseq em{font-style:normal;color:#a89880;margin-right:2px}
 .lseq i{font-style:normal;color:var(--b)}.lseq i.rest{color:#a89880}.lseq u{text-decoration:none;color:#fff}.lseq i.hold{font-size:.7em;opacity:.8;margin-left:2px}
@@ -435,6 +435,24 @@ const CARDS={
   vox:{name:'Vox',cost:2,type:'module',color:'#f0b8ff',base:4,band:'mid',wave:'vox',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'4, +1 per FX',lore:'Nobody is singing. Something is.',desc:'Choir voice. Deals 4 dmg on each gated step, +1 for each module in your FX rack.'},
   drift:{name:'Drift',cost:1,type:'module',color:'#ffd9a0',base:3,band:'high',wave:'drift',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'3 HIGH, +1 per oscillator',lore:'Three saws that never agree.',desc:'Detuned analog. Deals 3 HIGH dmg on each gated step, +1 for each other oscillator in your rack (up to +4).'},
   hellsine:{name:'Hellsine',cost:2,type:'module',color:'#ff4a6a',base:5,band:'mid',wave:'hell',ins:[['gate','gate'],['cv','cv']],outs:[['out','audio']],short:'5, finds the weak spot',lore:'A sine wave folded until it screamed.',desc:'Folded sine. Deals 5 dmg on each gated step, always in the enemy\'s weak band.'},
+  slide:{name:'Slide',cost:1,type:'skill',inst:'pluck',color:'#e8a05a',desc:'This turn, every voice deals +1, and +3 more on steps where the note changes.',lore:'Glass on the strings.'},
+  capo:{name:'Capo',cost:1,type:'module',inst:'pluck',color:'#e8a05a',ins:[['in','audio']],outs:[['out','audio']],short:'+1, change +4',desc:'+1 dmg per voice. +3 more on steps where the note changes.'},
+  sustain:{name:'Sustain',cost:1,type:'skill',inst:'tines',color:'#9fd8ff',desc:'This turn, every voice deals +1, and +4 more on steps after a rest.',lore:'Foot down. Let it ring.'},
+  tremolo:{name:'Tremolo',cost:1,type:'module',inst:'tines',color:'#9fd8ff',ins:[['in','audio']],outs:[['out','audio']],short:'+2, after rest +5',desc:'+2 dmg per voice. +3 more on steps after a rest.'},
+  drop:{name:'The Drop',cost:1,type:'skill',inst:'boom',color:'#ff7a5a',desc:'This turn, your first gated step deals triple.',lore:'Wait for it.'},
+  pump:{name:'Pump',cost:1,type:'module',inst:'boom',color:'#ff7a5a',ins:[['in','audio']],outs:[['out','audio']],short:'LOW +3, first +4',desc:'LOW voices deal +3. On your first gated step, every voice deals +4 more.'},
+  choir:{name:'Choir',cost:1,type:'skill',inst:'vox',color:'#f0b8ff',desc:'This turn, every voice deals +1 per module in your FX rack (at least +1).',lore:'Every throat in the walls.'},
+  vocoder:{name:'Vocoder',cost:1,type:'module',inst:'vox',color:'#f0b8ff',ins:[['in','audio']],outs:[['out','audio']],short:'MID, +1 per FX',desc:'Shifts voices to MID (unless the enemy resists MID) and adds 1, plus 1 per FX module.'},
+  detune:{name:'Detune',cost:1,type:'skill',inst:'drift',color:'#ffd9a0',desc:'This turn, every voice deals +1 per oscillator in your rack (up to +5).',lore:'Close is better than right.'},
+  stack:{name:'Stack',cost:1,type:'module',inst:'drift',color:'#ffd9a0',ins:[['in','audio']],outs:[['out','audio']],short:'+2, +1 per osc',desc:'+2 dmg per voice, plus 1 per oscillator in your rack (up to +3).'},
+  foldback:{name:'Foldback',cost:1,type:'skill',inst:'hellsine',color:'#ff4a6a',desc:'This turn, every voice shifts to the enemy\'s weak band and deals +2. +1 heat.',lore:'Fold it until it finds the crack.'},
+  scorch:{name:'Scorch',cost:1,type:'module',inst:'hellsine',color:'#ff4a6a',ins:[['in','audio']],outs:[['out','audio']],short:'+heat, weak +2',desc:'+1 dmg per voice for every 2 heat (at least +2). Voices in the enemy\'s weak band get +2 more.'},
+  powerchord:{name:'Power Chord',cost:1,type:'module',duo:['pluck','boom'],color:'#ff9a4a',ins:[['in','audio']],outs:[['out','audio']],short:'first +6, change +3',desc:'Duo. On your first gated step, every voice deals +6. On steps where the note changes, +3.'},
+  gospel:{name:'Gospel Keys',cost:1,type:'module',duo:['tines','vox'],color:'#d8c0ff',ins:[['in','audio']],outs:[['out','audio']],short:'+1, +1 per FX, ×2 after rest',desc:'Duo. +1 dmg per voice, plus 1 for each FX module. Steps after a rest get double that.'},
+  meltdown:{name:'Meltdown',cost:2,type:'skill',duo:['drift','hellsine'],color:'#ff6a3a',desc:'Duo. This turn, every voice shifts to the enemy\'s weak band and deals +2 per oscillator in your rack. +2 heat.'},
+  subharm:{name:'Subharmonic',cost:1,type:'module',duo:['boom','hellsine'],color:'#ff4a4a',ins:[['in','audio']],outs:[['out','audio']],short:'first step: weak ×2',desc:'Duo. On your first gated step, every voice shifts to the enemy\'s weak band and deals double.'},
+  talkbox:{name:'Talkbox',cost:1,type:'module',duo:['pluck','vox'],color:'#f0a0d0',ins:[['in','audio']],outs:[['out','audio']],short:'+1, change +2 per FX',desc:'Duo. +1 dmg per voice. On steps where the note changes, +2 more per FX module (at least +2).'},
+  rhodes:{name:'Rhodes Chorus',cost:1,type:'module',duo:['tines','drift'],color:'#c0e0ff',ins:[['in','audio']],outs:[['out','audio']],short:'+1 per osc, rest +3',desc:'Duo. +1 dmg per voice for each oscillator (up to +4). Steps after a rest get +3 more.'},
   acid:{name:'Acid Bass',cost:1,type:'module',color:'#b8e04a',base:4,band:'low',wave:'sawtooth',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'4 LOW, CV ×2',lore:'Squelch. Then the floor moves.',desc:'Deals 4 LOW dmg on each gated step. CV adds double.'},
   string:{name:'String',cost:1,type:'module',color:'#e0c08a',base:6,band:'high',wave:'triangle',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'6 HIGH + echo',lore:'One plucked wire, ringing in the dark.',desc:'Deals 6 HIGH dmg on each gated step, then a 3 dmg echo on the next step. CV adds dmg.'},
   ladder:{name:'Ladder Filter',cost:1,type:'module',color:'#2f7fd0',ins:[['in','audio'],['cv','cv']],outs:[['out','audio']],short:'→ LOW +3',desc:'Shifts signal to LOW (unless the enemy resists LOW) and adds 3 dmg per voice. CV adds more.'},
@@ -571,10 +589,21 @@ const ARCH={
   mod:{n:'Mod',c:'#7fd6c8',k:['drift','lfo','sh','env','atten','quant','slew','dc','cvmix','follow','acid','vca','matrix','wobble','precision','chaos','multiband','vibrato']}};
 const archOf=k=>{for(const a in ARCH)if(ARCH[a].k.includes(k))return a;return null};
 const DRUMK=['kick','snare','hat','noise'];
+// instruments: pick one at the start of a run and a second at Act II (like mixing gods). Each mounts as a signature module
+// (+1 dmg per voice, can't be unmounted), and about a third of card rewards come from your instruments' sets. Holding both
+// instruments of a pair unlocks its rare duo card.
+const INST={pluck:{n:'Electric Guitar',set:['slide','capo','octave','string']},tines:{n:'Electric Piano',set:['sustain','tremolo','reverb','delay']},
+  boom:{n:'808',set:['drop','pump','kick','side']},vox:{n:'Choir',set:['choir','vocoder','formant','chorus']},
+  drift:{n:'Analog Poly',set:['detune','stack','super','unison']},hellsine:{n:'Hellsine',set:['foldback','scorch','fold','multiband']}};
+const DUOS=Object.keys(CARDS).filter(k=>CARDS[k].duo);
+const insts=()=>S&&S.inst||[];
+const instCards=()=>{const o=[];insts().forEach(i=>INST[i].set.forEach(k=>{if(CARDS[k]&&!o.includes(k))o.push(k)}));return o};
+const duoCards=()=>DUOS.filter(k=>CARDS[k].duo.every(i=>insts().includes(i)));
+const noteChg=s=>s>0&&noteAt(s)!==noteAt(s-1),afterRest=s=>s>0&&!gates().includes(s-1),fxN=()=>S.rack.filter(x=>CARDS[x.key].fx).length,oscN=()=>S.rack.filter(x=>UPOSC.includes(x.key)).length;
 function topArch(){if(!S||!S.deck)return null;const n={};S.deck.forEach(c=>{const a=archOf(c.key);if(a)n[a]=(n[a]||0)+1});let b=null;for(const a in n)if(!b||n[a]>n[b])b=a;return b&&n[b]>=5?b:null}
 const rackArch=a=>S.rack.filter(m=>archOf(m.key)===a).length;
 const UNC=['tines','vox','drift','hellsine','shimmer','flanger','multiband','chord','string','grain','follow','fm','comb','boost','side','overload','chain','harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant','vent','afterburn'];
-const RARITY=k=>RARES.includes(k)?'rare':UNC.includes(k)||CARDS[k]&&CARDS[k].charOnly?'unc':'com';
+const RARITY=k=>RARES.includes(k)||CARDS[k]&&CARDS[k].duo?'rare':CARDS[k]&&CARDS[k].inst?'unc':UNC.includes(k)||CARDS[k]&&CARDS[k].charOnly?'unc':'com';
 function rollCards(n,elite){
   const ok=k=>!(isPurist()&&CARDS[k].fx)&&!locked(k);
   const by={com:POOL.filter(k=>ok(k)&&RARITY(k)==='com'),unc:[...POOL,...RARES].filter(k=>ok(k)&&RARITY(k)==='unc'),rare:RARES.filter(ok)};
@@ -582,7 +611,10 @@ function rollCards(n,elite){
   const CP={monk:['subdrop','tapestop','swell','feedback','sine','subosc','lpf','slew','vca','drive','delay','tube']}[S.char],anti={monk:['octave','hpf','fshift']}[S.char]||[];
   const CO=S.daily?[]:charCards(S.char).filter(ok);
   const ta=topArch(),tp=ta?ARCH[ta].k.filter(k=>ok(k)&&(POOL.includes(k)||RARES.includes(k))&&!anti.includes(k)):[];
+  const IC=instCards().filter(ok),DC=duoCards().filter(ok);
   for(let i=0;i<n;i++){const x=rr(),t=elite&&i===0?'rare':x<.12?'rare':x<.42?'unc':'com';
+    if(DC.length&&rr()<(elite&&i===0?.5:.12)){const q=DC.filter(k=>!out.includes(k));if(q.length){out.push(pickR(q));continue}}
+    if(IC.length&&!(elite&&i===0)&&rr()<.33){const q=IC.filter(k=>!out.includes(k));if(q.length){out.push(pickR(q));continue}}
     if(tp.length&&rr()<(elite&&i===0?.6:.3)){const q=tp.filter(k=>!out.includes(k)&&(!(elite&&i===0)||RARES.includes(k)));if(q.length){out.push(pickR(q));continue}}
     if(CO.length&&!(elite&&i===0)&&rr()<.18){const q=CO.filter(k=>!out.includes(k));if(q.length){out.push(pickR(q));continue}}
     if(CP&&!(elite&&i===0)&&rr()<.4){const cp=CP.filter(k=>ok(k)&&!out.includes(k));if(cp.length){out.push(pickR(cp));continue}}
@@ -1432,7 +1464,11 @@ function applyChar(k){
   if(C.slots)S.slots=C.slots;
   if(C.fx!=null)S.fxSlots=C.fx;
 }
-function beginRun(k){applyChar(k);S.volt=Math.min(PROF.maxVolt,S.pendVolt||0);if(V()>=3)S.slots=Math.max(3,S.slots-1);S.chap=0;save();tell([...INTRO,chapterPage(0)],'map')}
+function beginRun(k){applyChar(k);S.volt=Math.min(PROF.maxVolt,S.pendVolt||0);if(V()>=3)S.slots=Math.max(3,S.slots-1);S.chap=0;save();if(S.tut!=null)tell([...INTRO,chapterPage(0)],'map');else offerInst('intro')}
+// instrument pick: 3 you don't have yet. 'intro' then plays the story, 'map' goes to the act map
+function offerInst(next){const pool=Object.keys(INST).filter(k=>!insts().includes(k));S.instChoice=withSeed('inst'+insts().length,()=>shuffle(pool)).slice(0,3);S.instNext=next;S.phase='instpick';save();render()}
+function takeInst(k){if(k&&INST[k]&&!insts().includes(k)){S.inst=[...insts(),k];const c={id:id(),key:k,sig:1};S.deck.push(c);if(canMount(k)){S.rack.push({uid:'m'+id(),key:k,card:c})}}
+  const nx=S.instNext;S.instNext=null;S.instChoice=null;save();if(nx==='intro')tell([...INTRO,chapterPage(0)],'map');else toMap()}
 const alive=()=>(S&&S.foes||[]).filter(f=>f.hp>0);
 const primary=()=>alive()[0]||(S.foes&&S.foes[0])||S.enemy;
 const LET=['A','B','C'];
@@ -1506,7 +1542,7 @@ function evalPort(m,p,s,memo){
   memo[k]=undefined;
   if(S.shorted&&m===S.shorted)return undefined;
   if(S.locked&&S.locked.includes(m))return undefined;
-  const mod=modBy(m),d=CARDS[mod.key],up=upA(mod.card)?1:0;
+  const mod=modBy(m),d=CARDS[mod.key],up=(upA(mod.card)?1:0)+(mod.card&&mod.card.sig?1:0);
   const inp=(port,step=s)=>{const c=cableInto(m,port);return c?evalPort(c.fm,c.fp,step,memo):undefined};
   const map=(a,f)=>(a||[]).map(v=>f({...v,fx:[...v.fx]}));
   let r;
@@ -1553,6 +1589,17 @@ function evalPort(m,p,s,memo){
     case'cvmix':r=(inp('a')||0)+(inp('b')||0)+1;break;
     case'fm':{if(!inp('gate')){r=[];break}const md=(inp('mod')||[]).reduce((a,v)=>a+v.dmg,0);r=[{key:m,dmg:3+up+(has('cracked')?2:0)+(inp('cv')||0)+(inp('gate')===2?1:0)+Math.floor(md/2),band:inp('pitch')||'mid',wave:'square',fx:md?['fm']:[]}];break}
     case'kick':case'snare':r=inp('gate')?[{key:m,dmg:d.base+up+(has('cracked')?2:0)+(inp('gate')===2?1:0),band:d.band,wave:d.wave,fx:[]}]:[];break;
+    case'capo':r=map(inp('in'),v=>{v.dmg+=1+(noteChg(s)?3:0);v.fx.push('capo');return v});break;
+    case'tremolo':r=map(inp('in'),v=>{v.dmg+=2+(afterRest(s)?3:0);v.fx.push('tremolo');return v});break;
+    case'pump':{const fg=Math.min(...gates());r=map(inp('in'),v=>{v.dmg+=(v.band==='low'?3:0)+(s===fg?4:0);v.fx.push('pump');return v});break}
+    case'vocoder':{const rs=S.enemy&&S.enemy.resist==='mid';r=map(inp('in'),v=>{if(!rs&&v.band!=='noise')v.band='mid';v.dmg+=1+fxN();v.fx.push('formant');return v});break}
+    case'stack':{const o=Math.min(3,oscN());r=map(inp('in'),v=>{v.dmg+=2+o;v.fx.push('stack');return v});break}
+    case'scorch':{const w=S.enemy&&S.enemy.weak,h=Math.max(2,Math.floor((S.heat||0)/2));r=map(inp('in'),v=>{v.dmg+=h+(w&&v.band===w?2:0);v.fx.push('fold');return v});break}
+    case'powerchord':{const fg=Math.min(...gates());r=map(inp('in'),v=>{v.dmg+=(s===fg?6:0)+(noteChg(s)?3:0);v.fx.push('drive');return v});break}
+    case'gospel':{const b=(1+fxN())*(afterRest(s)?2:1);r=map(inp('in'),v=>{v.dmg+=b;v.fx.push('chorus');return v});break}
+    case'subharm':{const fg=Math.min(...gates()),w=S.enemy&&S.enemy.weak;r=map(inp('in'),v=>{if(s===fg&&!v.fx.includes('subharm')){if(w&&v.band!=='noise')v.band=w;v.dmg*=2;v.fx.push('subharm')}return v});break}
+    case'talkbox':{const b=1+(noteChg(s)?Math.max(2,2*fxN()):0);r=map(inp('in'),v=>{v.dmg+=b;v.fx.push('formant');return v});break}
+    case'rhodes':{const b=Math.min(4,oscN())+(afterRest(s)?3:0);r=map(inp('in'),v=>{v.dmg+=b;v.fx.push('chorus');return v});break}
     case'comb':r=map(inp('in'),v=>{v.dmg+=2+(v.band==='high'?2:0);v.fx.push('comb');return v});break;
     case'logic':{const A=inp('a'),B=inp('b');r=A===2||B===2?2:!!(A||B);break}
     case'boost':r=map(inp('in'),v=>{if(!v.fx.includes('boost')){v.dmg*=1.5;v.fx.push('boost')}return v});break;
@@ -1642,6 +1689,7 @@ function computeSteps(){
     if(S.foes&&S.foes.length){const al=alive();voices.forEach(v=>{const f=(S.foes[v.tgt]&&S.foes[v.tgt].hp>0)?S.foes[v.tgt]:(al[0]||S.foes[0]);let g=groups.find(x=>x.f===f);if(!g){g={f,v:[]};groups.push(g)}g.v.push(v)})}
     else groups.push({f:S.enemy,v:voices});
     const per=groups.map(G=>withFoe(G.f,()=>{let vv=S.tf&&S.tf.tune?G.v.map(v=>({...v,band:S.enemy&&S.enemy.weak&&v.band!=='noise'?S.enemy.weak:v.band,dmg:v.dmg+1})):G.v;
+    if(S.tf&&(S.tf.fold||S.tf.melt))vv=vv.map(v=>({...v,band:S.enemy&&S.enemy.weak&&v.band!=='noise'?S.enemy.weak:v.band,dmg:v.dmg+(S.tf.fold?2:0)+(S.tf.melt?2*oscN():0)}));
     if(S.tf&&S.tf.under)vv=vv.map(v=>({...v,band:S.enemy&&S.enemy.resist==='low'||v.band==='noise'?v.band:'low',dmg:v.dmg+2}));
     const wob=S.tf&&S.tf.wob?S.tf.wob*Math.max(1,S.cables.filter(c=>c.t==='cv').length):0;
     const rz=S.enemy&&S.enemy.reso?S.enemy.reso.find(z=>z.st===s):null;
@@ -1654,6 +1702,7 @@ function computeSteps(){
     if(s===0&&vv.length&&has('preamp')&&G.f===PR)base+=5;
     if(S.tf&&S.tf.accent&&s===fg)base*=2;
     if(S.tf&&S.tf.gain&&vv.length)base+=S.tf.gain;
+    if(S.tf&&vv.length){const T=S.tf;if(T.slide)base+=vv.length*(1+(noteChg(s)?T.slide:0));if(T.sus)base+=vv.length*(1+(afterRest(s)?T.sus:0));if(T.choir)base+=vv.length*T.choir*Math.max(1,fxN());if(T.detune)base+=vv.length*T.detune*Math.min(5,oscN());if(T.drop&&s===fg)base*=3}
     if(S.tf&&S.tf.cl)base+=vv.length*S.tf.cl;
     if(has('fork')&&vv.some(v=>v.band==='low'))base+=2;
     if(has('prism')&&vv.length>=3)base+=3;
@@ -1738,6 +1787,13 @@ function playCard(i){
     if(c.key==='sink'){S.heat=Math.max(0,(S.heat||0)-(upA(c)?6:4));shimmer()}
     if(c.key==='accentn'){S.tf.accent=1;shimmer()}
     if(c.key==='tune'){S.tf.tune=1;shimmer()}
+    if(c.key==='slide'){S.tf.slide=(S.tf.slide||0)+(upA(c)?5:3);shimmer()}
+    if(c.key==='sustain'){S.tf.sus=(S.tf.sus||0)+(upA(c)?6:4);shimmer()}
+    if(c.key==='drop'){S.tf.drop=1;clunk()}
+    if(c.key==='choir'){S.tf.choir=(S.tf.choir||0)+(upA(c)?2:1);shimmer()}
+    if(c.key==='detune'){S.tf.detune=(S.tf.detune||0)+(upA(c)?2:1);shimmer()}
+    if(c.key==='foldback'){S.tf.fold=1;if(!upB(c))S.heat=(S.heat||0)+1;zap()}
+    if(c.key==='meltdown'){S.tf.melt=1;S.heat=(S.heat||0)+2;zap()}
     if(c.key==='autopilot'){S.tf.autoP=1;drawCards(upA(c)?2:1);shimmer()}
     if(c.key==='overload'){S.tf.ol=1;S.heat=(S.heat||0)+(upB(c)?1:2);zap()}
     if(c.key==='chain'){S.tf.chain=(S.tf.chain||0)+2;shimmer()}
@@ -1770,6 +1826,7 @@ function playCard(i){
 function unmount(uid){
   if(S.phase!=='play')return;
   const m=S.rack.find(x=>x.uid===uid);if(!m)return;
+  if(m.card&&m.card.sig){toast('SIGNATURE INSTRUMENT: IT STAYS');return}
   S.rack=S.rack.filter(x=>x!==m);
   S.cables=S.cables.filter(c=>c.fm!==uid&&c.tm!==uid);
   S.discard.push(m.card);S.sel=null;clunk(1);
@@ -1876,7 +1933,9 @@ function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElem
   el.querySelector('button.wide:not(.lmove)').addEventListener('click',go);addEventListener('keydown',kd)})}
 // live run on a fixed grid: a 4-beat count-in, then one beat per step (two 8ths in Act IV), with a click track.
 // Each damaging step gets a ring that closes on its beat; the pad button for the note due next lights up.
-const LIVEB=act=>act>=5?560:520; // ms per live beat. Act III to V songs use this tempo
+// ms per live beat. Difficulty scales the tempo: Act II plays about 24% slower, reaching full speed in Act V.
+// Songs are written at LIVEB0; Music stretches fight songs by LIVEK so they stay on the grid
+const LIVEB0=act=>act>=5?560:520,LIVEK=act=>({2:1.24,3:1.16,4:1.08}[act]||1),LIVEB=act=>LIVEB0(act)*LIVEK(act);
 const SUBL=['','e','&amp;','a'];
 function liveStart(steps,onHit){
   const lv=LV(),tapOnly=lv===1,sub=lv>=4?4:lv>=3?2:1,e8=sub>1,B=LIVEB(S.act),W=(sub===4?[-70,66]:e8?[-150,140]:[-200,180]).map(x=>has('metronome')?x+Math.sign(x)*60:x),n=LEN(),auto=!!window.__autoLive||!!(S.tf&&S.tf.autoP),CI=auto?0:4;
@@ -1904,7 +1963,7 @@ function liveStart(steps,onHit){
   // count-in
   // the whole riff stays on screen above the lane (below it if the lane sits at the top): the step now playing lights, hits go green, misses red
   const tapC=cues.filter(q=>!q.tail),RY={high:18,mid:46,low:74,any:46},bw=sub===4?.2:sub===2?.4:.7;
-  const grid=document.createElement('div');grid.className='lgrid';grid.innerHTML=`<div class="lroll">${steps.map((st,s)=>`<i class="lcol${st.dmg>0?'':' off'}" style="left:${s/n*100}%;width:${100/n}%"></i>`).join('')}${tapC.map((c,q)=>{const x=(c.at-t0)/B,w=c.len?c.len/B:bw;return `<b data-q="${q}" style="left:calc(${x/n*100}% + 2px);width:calc(${w/n*100}% - 4px);top:${RY[c.b]}%;--b:${c.b==='any'?'#f5e6c8':BANDCOL[c.b]}" class="${c.len?'hl':''}"></b>`}).join('')}</div>`;document.body.appendChild(grid);
+  const grid=document.createElement('div');grid.className='lgrid';grid.innerHTML=`<div class="lroll">${steps.map((st,s)=>`<i class="lcol${st.dmg>0?'':' off'}" style="left:${s/n*100}%;width:${100/n}%;--n:${tapOnly?'#f5e6c8':BANDCOL[noteAt(s)]}"></i>`).join('')}${tapC.map((c,q)=>{const x=(c.at-t0)/B,w=c.len?c.len/B:bw;return `<b data-q="${q}" style="left:calc(${x/n*100}% + 2px);width:calc(${w/n*100}% - 4px);top:${RY[c.b]}%;--b:${c.b==='any'?'#f5e6c8':BANDCOL[c.b]}" class="${c.len?'hl':''}"></b>`}).join('')}</div>`;document.body.appendChild(grid);
   const seqH=grid.offsetHeight||40;if(lr){if(lr.top>seqH+70)grid.style.bottom=(innerHeight-lr.top+6)+'px';else grid.style.top=(lr.bottom+6)+'px'}
   const gsp=[...grid.querySelectorAll('.lcol')],gb=[...grid.querySelectorAll('.lroll>b')];steps.forEach((st,s)=>at(T(s)-30,()=>{gsp.forEach((x,q)=>x.classList.toggle('now',q===s))}));
   const gmark=()=>tapC.forEach((c,q)=>{if(c.r!==null&&gb[q]&&!gb[q].className.match(/hit|miss/))gb[q].classList.add(c.r?'hit':'miss')});
@@ -1914,7 +1973,7 @@ function liveStart(steps,onHit){
   const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(!c.tail){if(ok&&v>=1)LANE.combo++;else if(!ok)LANE.combo=0}if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));pay(c,c.f);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});gmark();settle()};
   // a wrong or off-time note sounds sour: the step's lead a semitone off, quiet
   const sour=c=>{if(!AC||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.wave!=='noise');if(v)voice({...v,semi:(c.k?riffSub(c.s,c.k):riffAt(c.s))+1,dmg:3,echo:0,rat:0,loud:.5},c.s,AC.currentTime)};
-  const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===c.b&&x.wave!=='noise')||{band:c.b,wave:'triangle',fx:[]};voice({...v,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
+  const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===c.b&&x.wave!=='noise')||{band:c.b,wave:'triangle',fx:[]};const w2=insts()[1]&&CARDS[insts()[1]].wave;voice({...v,wave:w2||v.wave,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
   if(!auto)cues.forEach(c=>{
     if(c.tail){at(c.at,()=>{if(c.owner&&c.owner.hold){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else if(!c.owner){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else fin(c,false)});return}
     at(c.at+W[1],()=>{if(!c.hold)fin(c,false)});
@@ -2158,7 +2217,7 @@ const ACT5=[
 function startAct5(){S.act=5;S.map=withSeed('map5',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function startAct4(){S.act=4;S.map=withSeed('map4',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function startAct3(){S.act=3;S.map=withSeed('map3',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
-function startAct2(){S.act=2;S.map=withSeed('map2',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
+function startAct2(){S.act=2;S.map=withSeed('map2',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);if(insts().length<2&&!S.practice)offerInst('map');else toMap()}
 function chooseAct(k){
   if(k==='surface'){clearSave();endRun(true);S.phase='win';render()}
   else{S.enemy=null;S.brChoice=shuffle(Object.keys(RELICS).filter(k=>RELICS[k].boss&&!S.relics.includes(k))).slice(0,3);S.phase=S.brChoice.length?'bossrelic':'story';if(!S.brChoice.length)tell(ACT2,'act2');else render()}
@@ -2878,7 +2937,7 @@ const SONGS={
 /* ---------- Acts III to V: own floor, map, elite and boss music ----------
    Their tempo equals the live beat grid (LIVEB), so Music.sync() can lock the song to the count-in.
    N() reads a row of 16 steps per bar: numbers are semitones, "." holds, "|" is only a bar mark. */
-const LB=60000/LIVEB(3),LB5=60000/LIVEB(5);
+const LB=60000/LIVEB0(3),LB5=60000/LIVEB0(5);
 const N=s=>s.replace(/\|/g,' ').trim().split(/\s+/).map(x=>x==='.'?null:+x);
 const tr=(pat,roots)=>roots.flatMap(r=>pat.map(x=>x==null?null:x+r));
 const FS=(n,bpm,parts,o)=>{SONGS['f'+n]={bpm,root:FLOORS[n].root,parts,...o}};
@@ -3105,10 +3164,11 @@ SONGS.b_transmitter2={bpm:LB5,root:1,parts:[ // up a whole step, sixteenths, the
 const TRACKS={};
 function getTrack(n){if(n==='boss')n='f7';if(SONGS[n]){if(!TRACKS[n])TRACKS[n]=songTrack(SONGS[n]);return TRACKS[n]}if(!TRACKS[n])TRACKS[n]=n[0]==='f'?fightTrack(FLOORS[+n.slice(1)]):mapTrack(FLOORS[+n.slice(1)].root);return TRACKS[n]}
 const Music={cur:null,step:0,next:0,
-  sync(t,beat){const T=this.cur&&getTrack(this.cur);if(!T||Math.abs(60/T.bpm-beat)>.002)return;const d=beat/4,k=Math.max(0,Math.ceil((this.next-t)/d-1e-6));this.step=Math.ceil(this.step/16)*16+k;this.next=t+k*d},
+  tk(){return S&&S.act>=2&&(S.phase==='play'||S.phase==='running')?LIVEK(S.act):1},
+  sync(t,beat){const T=this.cur&&getTrack(this.cur);if(!T||Math.abs(60/T.bpm*this.tk()-beat)>.002)return;const d=beat/4,k=Math.max(0,Math.ceil((this.next-t)/d-1e-6));this.step=Math.ceil(this.step/16)*16+k;this.next=t+k*d},
   set(name){if(name===this.cur)return;this.cur=name;this.step=0;if(AC)this.next=Math.max(this.next||0,AC.currentTime+.08)},
   // notes are scheduled 1s ahead so a busy main thread (big racks, scrolling on a phone) never starves the soundtrack
-  tick(ahead=1){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4;if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+ahead){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
+  tick(ahead=1){if(!AC||!this.cur||sndMode!==0)return;const T=getTrack(this.cur),d=60/T.bpm/4*this.tk();if(this.next<AC.currentTime)this.next=AC.currentTime+.05;while(this.next<AC.currentTime+ahead){T.play(this.step,this.next,d,musicBus);this.next+=d;this.step++}}
 };
 setInterval(()=>Music.tick(),100);
 const sfx=f=>{if(AC)f(master,AC.currentTime+.005)};
@@ -3732,7 +3792,7 @@ function rackIntents(it){
   if(it.fry&&S.cables.length){const base=tot();let best=null,bd=-1;S.cables.forEach(c=>{const keep=S.cables;S.cables=keep.filter(x=>x!==c);const d=base-tot();S.cables=keep;if(d>bd){bd=d;best=c}});if(best){S.pendFry=(S.pendFry||[]).concat([{m:best.tm,p:best.tp}]);msgs.push('A JACK IS FRIED')}}
   if(it.jam){S.pendJam=shuffle([...Array(LEN()).keys()]).slice(0,it.jam);msgs.push('STEPS JAMMED')}
   if(it.drain){S.pendDrain=(S.pendDrain||0)+it.drain;msgs.push('POWER DRAINED')}
-  const worst=()=>{const base=tot(),keep=S.locked;let best=null,bd=-1;S.rack.forEach(m=>{S.locked=[...(keep||[]),m.uid];const d=base-tot();if(d>bd){bd=d;best=m}});S.locked=keep;return best};
+  const worst=()=>{const base=tot(),keep=S.locked;let best=null,bd=-1;S.rack.forEach(m=>{if(m.card&&m.card.sig)return;S.locked=[...(keep||[]),m.uid];const d=base-tot();if(d>bd){bd=d;best=m}});S.locked=keep;return best};
   if(it.lock&&S.rack.length){const m=worst();if(m){S.pendLock=(S.pendLock||[]).concat([m.uid]);msgs.push(CARDS[m.key].name.toUpperCase()+' LOCKED NEXT TURN')}}
   if(it.flip&&S.enemy&&S.enemy.weak&&S.enemy.resist){S.enemy.pendFlip=1;msgs.push('ITS BANDS FLIP NEXT TURN')}
   if(it.tax){S.pendTax=(S.pendTax||0)+it.tax;msgs.push('MODULES COST +'+it.tax+' NEXT TURN')}
@@ -3940,6 +4000,7 @@ function overlay(){
   if(S.phase==='pick'&&S.pickMode==='up'&&S.upI!=null&&S.deck[S.upI]){const c=S.deck[S.upI],n=CARDS[c.key].name;return `<div class="ov"><div class="box"><h2>SOLDER ${n.toUpperCase()}</h2><p>Pick one upgrade.</p>${cardHTML(c,S.upI,'view')}<button class="upath" data-act="uppath" data-p="a"><b>${n}+ A</b><small>${upNoteA(c)}</small></button><button class="upath" data-act="uppath" data-p="b"><b>${n}+ B</b><small>${upNoteB(c.key)}</small></button><button class="ghost" data-act="pickcancel">Back</button></div></div>`}
   if(S.phase==='pick'&&S.pickMode==='up')return `<div class="ov"><div class="box"><h2>SOLDER A CARD</h2><p>Choose a card, then pick one of its two upgrades.</p><div class="choices">${S.deck.map((c,i)=>canUp(c)?cardHTML(c,i,'pick'):'').join('')}</div><button class="ghost" data-act="pickcancel">Cancel</button></div></div>`;
   if(S.phase==='pick')return `<div class="ov"><div class="box"><h2>REMOVE A CARD</h2><p>Mounted modules are unplugged and destroyed.</p><div class="choices">${S.deck.map((c,i)=>cardHTML(c,i,'pick')).join('')}</div><button class="ghost" data-act="pickcancel">Cancel</button></div></div>`;
+  if(S.phase==='instpick'&&S.instChoice){const two=insts().length>0;return `<div class="ov story"><div class="box"><p class="kick">${two?'A SECOND INSTRUMENT':'CHOOSE YOUR INSTRUMENT'}</p><h2>${two?'MIX IN ANOTHER VOICE':'WHAT DOES YOUR RACK SING WITH?'}</h2><p class="evtext">${two?'It mounts beside your first. Rewards now draw from both, and the pair unlocks a rare duo card.':'It mounts now and never leaves: +1 dmg per voice. About a third of your card rewards come from its set.'}</p>${S.instChoice.map(k=>{const d=CARDS[k],duo=DUOS.filter(x=>CARDS[x].duo.includes(k)&&CARDS[x].duo.some(i=>insts().includes(i)));return `<button class="rbox" data-act="instpick" data-k="${k}" style="text-align:left"><span class="relic" style="--g:${d.color}">${d.name.slice(0,2).toUpperCase()}</span><span><b>${d.name}</b> <small style="color:var(--mute)">${INST[k].n}</small><br><small>${d.desc}</small><br><small style="color:var(--good)">Set: ${INST[k].set.map(x=>CARDS[x].name).join(', ')}</small>${duo.length?`<br><small style="color:#f5b942">Duo: ${duo.map(x=>CARDS[x].name).join(', ')}</small>`:''}</span></button>`}).join('')}</div></div>`}
   if(S.phase==='bossrelic')return `<div class="ov story"><div class="box"><p class="kick">BOSS RELIC</p><h2>TAKE SOMETHING DOWN WITH YOU</h2><p class="evtext">The fallen boss leaves powerful, dangerous gear. Choose one, or none.</p>${S.brChoice.map(k=>`<button class="rbox" data-act="bossrelic" data-k="${k}"><span class="relic" style="--g:${RELICS[k].c}">${RELICS[k].a}</span><span><b>${RELICS[k].n}</b><br><small style="color:var(--good)">${RELICS[k].d}</small><br><small style="color:#ff8a7a">${RELICS[k].x}</small></span></button>`).join('')}<button class="ghost" style="margin-top:10px" data-act="bossrelic" data-k="">TAKE NOTHING</button></div></div>`;
   if(S.phase==='reward')return `<div class="ov"><div class="box"><h2>SECTOR CLEAR</h2><p>${S.foes&&S.foes.length>1?'The pack is':BEST[S.enemy.key].name+' is'} silenced. Pick a reward.${topArch()?` Your build leans <b style="color:${ARCH[topArch()].c}">${ARCH[topArch()].n}</b>.`:''} You recover ${V()>=4?4:8} headroom.${S.bonus?' '+S.bonus:''}</p>${S.relicChoice&&S.relicChoice.length?`<p class="kick" style="margin-top:8px">CHOOSE A RELIC</p>${S.relicChoice.map(k=>`<button class="rbox" data-act="relicpick" data-k="${k}"><span class="relic" style="--g:${RELICS[k].c}">${RELICS[k].a}</span><span><b>${RELICS[k].n}</b><br><small>${RELICS[k].d}</small></span></button>`).join('')}<p class="kick" style="margin-top:12px">AND A CARD</p>`:''}<div class="choices">${S.rewards.map(k=>k==='seqlen'?`<button class="card skill" data-act="reward" data-k="seqlen" style="--c:#ff5a4e"><span class="cname">Longer Pattern</span><span class="ctype">Upgrade</span><span class="cdesc">Your Sequencer gets 2 more steps (${S.seq.len} → ${S.seq.len+2}). More steps, more chances to hit.</span></button>`:k==='seqgate'?`<button class="card skill" data-act="reward" data-k="seqgate" style="--c:#ff5a4e"><span class="cname">Sequencer Step</span><span class="ctype">Upgrade</span><span class="cdesc">Your Sequencer can fire one more gate (${S.seq.max} → ${S.seq.max+1}).</span></button>`:k==='outjack'?`<button class="card skill" data-act="reward" data-k="outjack" style="--c:#efe6d8"><span class="cname">Output Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">Your Output gets one more input jack for the rest of the run (${3+(S.outx||0)} → ${4+(S.outx||0)}). One more voice reaches the cannon.</span></button>`:k==='fxslot'?`<button class="card skill" data-act="reward" data-k="fxslot" style="--c:#c58bff"><span class="cname">FX Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">+1 FX slot for the rest of the run (${S.fxSlots??2} → ${(S.fxSlots??2)+1}).</span></button>`:k==='slot'?`<button class="card skill" data-act="reward" data-k="slot" style="--c:#efe6d8"><span class="cname">Rack Expansion</span><span class="ctype">Upgrade</span><span class="cdesc">+1 rack slot for the rest of the run (${S.slots} → ${S.slots+1}).</span></button>`:cardHTML({key:k},0,'reward')).join('')}</div><p style="font-size:13px">Your rack (${used()}/${S.slots} slots) and its cables carry into the next room.</p><button class="ghost" data-act="skip">Skip</button></div></div>`;
   if(S.phase==='win')return `<div class="ov"><div class="box"><h2>${S.trueEnd?ENDINGS[S.trueEnd].h:'THE CITY CAN HEAR AGAIN'}</h2>${S.trueEnd?`<p class="evtext">${ENDINGS[S.trueEnd].t}</p>`:''}<p>As ${CHARS[S.char||'patcher'].n}, you reached the bottom with ${S.hp} headroom left and a ${S.rack.length}-module rack${V()?` at Voltage ${V()}`:''}.</p>${endHTML()}<button class="wide" data-act="newrun">NEW RUN</button></div></div>`;
@@ -4042,6 +4103,7 @@ function act(ds){
   else if(a==='char')beginRun(b.dataset.k);
   else if(a==='relicpick'){S.relics.push(b.dataset.k);S.relicChoice=null;fanfare();render()}
   else if(a==='bossrelic')takeBossRelic(b.dataset.k);
+  else if(a==='instpick')takeInst(b.dataset.k);
   else if(a==='actchoice')chooseAct(b.dataset.k);
   else if(a==='endchoice')chooseEnding(b.dataset.k);
   else if(a==='volt'){S.pendVolt=Math.max(0,Math.min(PROF.maxVolt,(S.pendVolt||0)+(+b.dataset.d)));tick();render()}
@@ -4065,6 +4127,7 @@ function jumpAct(n,ch){newRun();applyChar(CHARS[ch]?ch:'patcher');S.practice=1;S
   ['saw','square','sine','chord','mixer','lpf','delay','drive','ratchet','lfo','reverb','fm','comb','boost','string'].filter(k=>CARDS[k]).forEach(k=>S.deck.push({id:id(),key:k}));
   const u=n-1;S.slots=Math.min(MAX_SLOTS,S.slots+u*3);S.fxSlots=Math.min(FX_MAX,(S.fxSlots??2)+u);S.seq.len=Math.min(8,S.seq.len+2*u);S.seq.max=Math.min(4,S.seq.max+u);S.maxHp+=u*20;S.hp=S.maxHp;S.scrap=150*u;
   shuffleM(Object.keys(RELICS).filter(k=>!RELICS[k].boss)).slice(0,u*2).forEach(k=>S.relics.push(k));
+  S.inst=shuffleM(Object.keys(INST)).slice(0,2);S.inst.forEach(k=>S.deck.push({id:id(),key:k,sig:1}));
   if(n>=5){S.act=4;startAct5()}else if(n===4){S.act=3;startAct4()}else if(n===3){S.act=2;startAct3()}else{S.act=1;startAct2()}
   toast('PRACTICE RUN: ACT '+['','I','II','III','IV','V'][n]+'. NOTHING IS SAVED.')}
 {const Q=new URLSearchParams(location.search),n=+Q.get('act');if(n>=2&&n<=5)jumpAct(n,Q.get('char'));else{newRun();S.phase='title';render()}}
