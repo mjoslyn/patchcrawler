@@ -37,7 +37,7 @@ img,canvas,svg{-webkit-user-drag:none}
 button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .px{font-family:Silkscreen,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#lane{position:fixed;left:0;right:0;top:50%;height:min(46vh,420px);min-height:240px;transform:translateY(-50%);z-index:60;display:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(rgba(6,5,4,0),rgba(6,5,4,.95) 10%,rgba(6,5,4,.95) 90%,rgba(6,5,4,0));cursor:pointer}
+#lane{position:fixed;left:0;right:0;top:50%;height:min(32vh,290px);min-height:190px;transform:translateY(-50%);z-index:60;display:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;background:rgba(6,5,4,.95);cursor:pointer}
 #lane.on{display:block}#lane canvas{width:100%;height:100%;display:block}#lane.edit{z-index:72;outline:2px dashed var(--audio);outline-offset:-2px;cursor:ns-resize}#lane .ldone{display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);min-height:48px;min-width:88px;font:14px Silkscreen,monospace;background:var(--audio);color:#000;border:2px solid #000}#lane.edit .ldone{display:block}.lmodal.hide{display:none}
 @keyframes ltap{0%{background:var(--b);color:#000}100%{}}
 .lmodal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
@@ -127,7 +127,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 /* hand: every card visible at once, a wrapping grid of compact cards. Headline first; full text in the details modal */
 .hand{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 8px!important;overflow:visible!important;padding:18px 2px 6px!important}
 .card.cmp{width:auto!important;min-height:0!important;padding:8px 8px 6px!important;border-top-width:6px!important}
-.cmp .cname{font-size:12px!important;margin:6px 26px 0 14px!important;line-height:1.1}
+.cmp .cname{font-size:12px!important;margin:6px 2px 0 14px!important;line-height:1.1}
 .cmp .chead{display:block;font-family:VT323;font-size:22px;line-height:1;color:#fff2dc;margin:6px 0 2px}
 .cmp .ctype{font-size:11px!important;margin:0!important}
 .cmp .cdesc{display:none}
@@ -1930,14 +1930,14 @@ function livePad(on){let el=$('#lane');if(!el){el=document.createElement('div');
     const up=e=>{if(!LANE.edit)liveUp('p'+e.pointerId,e.timeStamp)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
   el.classList.toggle('on',!!on);lanePlace(el);LANE.on=!!on;if(on){LANE.taps=[];LANE.fx=[];LANE.bad=[];requestAnimationFrame(laneDraw)}else LANE.cues=null}
 // where the lane sits: PROF.laneC is its center as a share of the screen height (drag it in the guide)
-function lanePlace(el){const h=el.offsetHeight||Math.max(240,Math.min(innerHeight*.46,420)),c=(PROF.laneC??1)*innerHeight;el.style.top=Math.max(h/2+6,Math.min(innerHeight-h/2-6,c))+'px'}
+function lanePlace(el){const h=el.offsetHeight||Math.max(190,Math.min(innerHeight*.32,290)),c=(PROF.laneC??1)*innerHeight;el.style.top=Math.max(h/2+6,Math.min(innerHeight-h/2-6,c))+'px'}
 function laneDrag(el,e){const y0=e.clientY,c0=el.getBoundingClientRect(),m0=c0.top+c0.height/2;el.setPointerCapture&&el.setPointerCapture(e.pointerId);
   const mv=ev=>{PROF.laneC=(m0+ev.clientY-y0)/innerHeight;lanePlace(el)},up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);const r=el.getBoundingClientRect();PROF.laneC=(r.top+r.height/2)/innerHeight;saveProf()};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=$('#lane'),cv=el&&el.firstChild;if(!cv)return;
   const dpr=Math.min(2,devicePixelRatio||1),W=el.clientWidth,H=el.clientHeight;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-  const now=performance.now(),one=LV()===1,LS=LANES(),NL=one?3:LS.length,top=H*.1,bot=H*.9,bh=(bot-top)/NL,Y={any:top+bh*NL/2};LS.forEach((b,i)=>{if(b!=='any')Y[b]=top+bh*(i+.5)});
+  const now=performance.now(),one=LV()===1,LS=LANES(),NL=one?3:LS.length,top=H*.02,bot=H*.98,bh=(bot-top)/NL,Y={any:top+bh*NL/2};LS.forEach((b,i)=>{if(b!=='any')Y[b]=top+bh*(i+.5)});
   const hx=W*.5,B=LANE.B,sp=hx/(B*1.3),X=t=>hx+(t-now)*sp,T=px=>now+(px-hx)/sp,cues=LANE.cues||[],sig=B/(cues.some(c=>c.k&&c.k%2)?9:5);
   const due=cues.find(c=>c.r===null),nx=due&&cues.slice(cues.indexOf(due)+1).find(c=>c.r===null);
   // bands
@@ -2008,11 +2008,13 @@ function liveStart(steps,onHit){
   const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
   const G=gates(),cues=[],L5=FIVE(),LO=['bot','low','mid','high','top'],mainL=s=>{const b=noteAt(s);if(tapOnly)return'any';if(!L5)return b;const r=riffAt(s);return b==='high'&&r>=10?'top':b==='low'&&r<0?'bot':b};steps.forEach((st,s)=>{if(st.dmg>0){if(!G.includes(s)){cues.push({s,b:mainL(s),at:T(s),k:0,r:null,tail:1});return}cues.push({s,b:mainL(s),at:T(s),k:0,r:null});
     // in-between notes follow the riff: its rhythm says where, and the line steps up or down with the melody
-    const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s);if(L5){const i=LO.indexOf(mainL(s));return LO[Math.max(0,Math.min(4,i+(d>5?2:d>2?1:d<-5?-2:d<-2?-1:0)))]}const i=NOTES.indexOf(noteAt(s));return NOTES[Math.max(0,Math.min(2,i+(d>2?1:d<-2?-1:0)))]};
+    const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s),L=L5?LO:NOTES,i=L.indexOf(L5?mainL(s):noteAt(s)),st=d===0?0:L5&&Math.abs(d)>=5?2*Math.sign(d):Math.sign(d);
+      // in-between notes move with the melody; at the edge of the lane they bounce back so they still change note
+      let j=i+st;if(j<0||j>=L.length)j=i-st;return L[Math.max(0,Math.min(L.length-1,j))]};
     if(sub===2&&m&4&&keepSub(s,2))cues.push({s,b:sb(2),at:T(s)+B/2,k:2,and:1,r:null});
     if(sub===4)for(let k=1;k<4;k++)if(m&(1<<k)&&keepSub(s,k))cues.push({s,b:sb(k),at:T(s)+B*k/4,k,and:1,r:null});
     // a ratchet's repeat is its own note on the &: tap it to hear it
-    if(st.voices.some(x=>x.rat)){const a=cues.find(q=>q.s===s&&q.k===2);if(a)a.rat=1;else cues.push({s,b:mainL(s),at:T(s)+B/2,k:2,and:1,rat:1,r:null})}}});
+    if(st.voices.some(x=>x.rat)){const a=cues.find(q=>q.s===s&&q.k===2);if(a)a.rat=1;else{let rb=mainL(s);if(!tapOnly){const L=L5?LO:NOTES,i=L.indexOf(rb);rb=sb(2);if(rb===mainL(s))rb=L[i+1<L.length?i+1:i-1]}cues.push({s,b:rb,at:T(s)+B/2,k:2,and:1,rat:1,r:null})}}}});
   // gate notes: a note with at least a beat of rest after it gets a tail. Hold until the tail ends for full power; let go early and it deals less
   {const tap=cues.filter(c=>!c.tail);tap.forEach((c,i)=>{const nx=tap[i+1],gap=(nx?nx.at:T(n))-c.at;if(gap>=B*1.5)c.len=Math.min(B*2.5,gap-B/2)});
    // a tail step stretches the note before it into a hold that runs through its beat
@@ -2032,7 +2034,7 @@ function liveStart(steps,onHit){
   // the whole riff stays on screen above the lane (below it if the lane sits at the top): the step now playing lights, hits go green, misses red
   const tapC=cues.filter(q=>!q.tail),RY=(()=>{const o={any:46},LS=LANES();LS.forEach((b,i)=>{if(b!=='any')o[b]=Math.round(10+80*(i+.5)/LS.length)});return o})(),bw=sub===4?.2:sub===2?.4:.7;
   const grid=document.createElement('div');grid.className='lgrid';grid.innerHTML=`<div class="lroll">${steps.map((st,s)=>`<i class="lcol${st.dmg>0?'':' off'}" style="left:${s/n*100}%;width:${100/n}%;--n:${tapOnly?'#f5e6c8':BANDCOL[noteAt(s)]}"></i>`).join('')}${tapC.map((c,q)=>{const x=(c.at-t0)/B,nx=tapC.filter(o=>o.at>c.at).reduce((m,o)=>Math.min(m,o.at),T(n)),w=c.len?c.len/B:Math.min(1,(nx-c.at)/B);return `<b data-q="${q}" style="left:calc(${x/n*100}% + 1px);width:calc(${w/n*100}% - 4px);top:${RY[c.b]}%;--b:${c.b==='any'?'#f5e6c8':BANDCOL[c.b]}" class="${c.len?'hl':''}"></b>`}).join('')}</div>`;document.body.appendChild(grid);
-  const seqH=grid.offsetHeight||40;if(lr){if(lr.top>seqH+70)grid.style.bottom=(innerHeight-lr.top+6)+'px';else grid.style.top=(lr.bottom+6)+'px'}
+  const seqH=grid.offsetHeight||40;if(lr){if(lr.top>seqH+70)grid.style.bottom=(innerHeight-lr.top)+'px';else grid.style.top=lr.bottom+'px'}
   const gsp=[...grid.querySelectorAll('.lcol')],gb=[...grid.querySelectorAll('.lroll>b')];steps.forEach((st,s)=>at(T(s)-30,()=>{gsp.forEach((x,q)=>x.classList.toggle('now',q===s))}));
   const gmark=()=>tapC.forEach((c,q)=>{if(c.r!==null&&gb[q]&&!gb[q].className.match(/hit|miss/))gb[q].classList.add(c.r?'hit':'miss')});
   let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-(seqH+150)):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${cues.filter(q=>!q.tail).length} NOTES · ${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small>`;document.body.appendChild(cnt);
@@ -3988,7 +3990,7 @@ function cardHTML(c,i,act){
   const ports=d.type==='module'?[...d.ins,...d.outs].map(([,t])=>`<span style="border-color:var(--${t})"></span>`).join(''):'';
   const rar=d.type!=='curse'&&act!=='play'&&CARDS[c.key]&&(POOL.includes(c.key)||RARES.includes(c.key))?RARITY(c.key):'';
   const cmp=act==='play'||act==='reward'||act==='buycard',view=act==='reward'||act==='buycard';
-  return `<button class="card ${cmp?'cmp':''} ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${view?'cview':act}" ${view?`data-to="${act}"`:''} data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span>${d.short?`<span class="chead">${d.short}</span>`:''}<span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span>${act==='play'?`<span class="cinfo" data-act="cinfo" data-i="${i}" aria-label="Card details">i</span>`:''}</button>`;
+  return `<button class="card ${cmp?'cmp':''} ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span>${d.short?`<span class="chead">${d.short}</span>`:''}<span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
 }
 // card details: hold a card in hand, or tap its i
 function cardInfo(i){const c=S.hand[i];if(!c)return;const d=CARDS[c.key];showCard(c,d.type!=='curse'&&costOf(c)<=S.energy&&S.phase==='play'?{l:'PLAY',ds:{act:'play',i:String(i)}}:null)}
@@ -4160,7 +4162,7 @@ function drawCables(){
 }
 
 let down=null,lastAct=0;
-let lpT=0;document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-act]');down=b&&!b.disabled?{x:ev.clientX,y:ev.clientY,ds:{...b.dataset}}:null;clearTimeout(lpT);if(down&&down.ds.act==='play'){const d0=down;lpT=setTimeout(()=>{if(down===d0){down=null;lastAct=performance.now();cardInfo(+d0.ds.i)}},420)}},{passive:true});
+let lpT=0;document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-act]');down=b&&!b.disabled?{x:ev.clientX,y:ev.clientY,ds:{...b.dataset}}:null;clearTimeout(lpT);if(down&&['play','reward','buycard'].includes(down.ds.act)){const d0=down;lpT=setTimeout(()=>{if(down===d0){down=null;lastAct=performance.now();d0.ds.act==='play'?cardInfo(+d0.ds.i):cardView({to:d0.ds.act,i:d0.ds.i,k:d0.ds.k})}},420)}},{passive:true});
 document.addEventListener('pointerup',ev=>{if(!down)return;const d=down;down=null;if(Math.hypot(ev.clientX-d.x,ev.clientY-d.y)>12)return;lastAct=performance.now();act(d.ds)});
 document.addEventListener('pointercancel',()=>{down=null});
 document.addEventListener('click',ev=>{if(performance.now()-lastAct<700)return;const b=ev.target.closest('[data-act]');if(b&&!b.disabled)act({...b.dataset})});
