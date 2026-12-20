@@ -123,6 +123,36 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 @media(max-width:700px){.hand .card{width:224px;min-height:300px;padding:14px 14px 12px;border-top-width:12px}.hand .cname{font-size:21px;margin-top:10px}.hand .ctype{font-size:16px;margin-bottom:8px}.hand .cdesc{font-size:19px;line-height:1.3}.hand .cost{width:46px;height:46px;font-size:36px;top:-22px;left:-8px}.hand .cports span{width:16px;height:16px;border-width:3px}.hand{padding-top:26px;gap:12px}}
 .cports{margin-top:auto;display:flex;gap:4px;padding-top:6px}
 .cports span{width:10px;height:10px;border-radius:50%;border:2.5px solid}
+/* hand: every card visible at once, a wrapping grid of compact cards. Headline first; full text in the details modal */
+.hand{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 8px!important;overflow:visible!important;padding:18px 2px 6px!important}
+.hand .card{width:auto!important;min-height:0!important;padding:8px 8px 6px!important;border-top-width:6px!important}
+.hand .cname{font-size:12px!important;margin:6px 26px 0 14px!important;line-height:1.1}
+.hand .chead{display:block;font-family:VT323;font-size:22px;line-height:1;color:#fff2dc;margin:6px 0 2px}
+.hand .ctype{font-size:11px!important;margin:0!important}
+.hand .cdesc{display:none}
+.hand .cost{width:30px!important;height:30px!important;font-size:24px!important;top:-14px!important;left:-6px!important}
+.hand .cports span{width:9px!important;height:9px!important;border-width:2px!important}
+.hand .cports{padding-top:4px}
+.handwrap .hscroll{display:none!important}
+.chead{display:none}
+.cinfo{position:absolute;top:-2px;right:-2px;width:34px;height:34px;display:grid;place-items:center;font-family:VT323;font-size:20px;color:var(--mute)}
+.cinfo::before{content:'';position:absolute;inset:-6px}
+.cinfo::after{content:'';position:absolute;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%}
+@media(max-width:700px){.hand{grid-template-columns:repeat(3,1fr)}.hand .chead{font-size:21px}.hand .cname{font-size:12px!important}}
+#cmodal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
+#cmodal .cm{width:min(380px,100%);background:linear-gradient(#2a231e,#171310);border:1px solid #000;border-top:10px solid var(--c);box-shadow:0 0 0 1px #3a302a,0 10px 40px #000;padding:18px;position:relative}
+#cmodal .cmc{position:absolute;top:-18px;left:-10px;width:44px;height:44px;display:grid;place-items:center;font-family:VT323;font-size:34px;color:#1a1b20;background:linear-gradient(#ffc04a,#e07a10);border:2px solid #000}
+#cmodal h3{font-family:Silkscreen;font-size:20px;margin:8px 0 2px}
+#cmodal .cmh{font-family:VT323;font-size:30px;color:#fff2dc;margin:4px 0}
+#cmodal .cmt{color:var(--mute);font-size:14px}
+#cmodal .cmd{font-size:17px;line-height:1.4;margin:10px 0}
+#cmodal .cmj{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:13px}
+#cmodal .cmj span{border:2px solid var(--j);border-radius:12px;padding:2px 8px}
+#cmodal .lore{display:block;color:var(--mute);font-size:13px;margin-top:8px}
+#cmodal .cmb{display:flex;gap:10px;margin-top:14px}
+#cmodal .cmb button{flex:1;min-height:48px;font-size:18px}
+#cmodal .cmplay{border:2px solid #000;background:linear-gradient(#ff3d16,#8e1206);color:#fff}
+.hand .cname{margin-left:20px!important}
 .plabel{display:flex;justify-content:space-between;font-family:Silkscreen;font-size:11px;color:var(--mute);margin:10px 2px 4px}
 .preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:5px}
 .preview.long{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -581,6 +611,8 @@ const has=k=>S&&S.relics&&S.relics.includes(k);
 // live-play relics only show up once live play has started (Act II on)
 const relicOK=k=>!RELICS[k].boss&&(!RELICS[k].live||(S&&S.act>=2));
 /* build archetypes: tags drive reward weighting and payoff cards */
+// one-line headlines for cards that have no 'short' (skills)
+Object.entries({"slide": "+1, change +3", "sustain": "+1, after rest +4", "drop": "first gate ×3", "choir": "+1 per FX", "detune": "+1 per osc", "foldback": "→ weak +2", "meltdown": "→ weak, +2/osc", "autopilot": "auto-play notes", "tune": "→ weak +1", "overload": "all ×1.5", "siphon": "4 dmg, +4 HP", "chain": "+2 per gate", "recharge": "+2 power next", "reboot": "clear, +3 armor", "trig": "+1 gate", "octave": "notes up", "accentn": "first gate ×2", "spark": "6 dmg now", "gain": "gates +3", "bypass": "no resist, +1", "cells": "+1 power", "coolant": "+4 armor, cool 3", "sink": "cool 4", "limiter": "+6 armor, cool 2", "subdrop": "LOW +3", "tapestop": "LOW +2, draw", "swell": "all +2", "feedback": "best step +50%", "brickwall": "+14 armor", "fuse": "+3 armor, draw", "softclip": "+5 armor, no heat", "surge": "+3 armor +2/mod", "trimpot": "+4 armor, +4 HP", "patchbay": "draw 2", "breakbeat": "gates +1/drum", "undertow": "→ LOW +2", "cluster": "+1 per voice", "vent": "cool all, burn", "afterburn": "gates +heat/2", "heatshield": "armor from heat", "wobble": "+1 per CV", "bench": "+1 per module", "retake": "draw 3, +1 power", "stillness": "+6 armor, LOW +2", "chaos": "S&H 4, +1", "cleansig": "+2, half heat", "hum": "unplayable"}).forEach(([k,v])=>{if(CARDS[k]&&!CARDS[k].short)CARDS[k].short=v});
 const ARCH={
   drums:{n:'Drums',c:'#ff5a3a',k:['boom','kick','snare','hat','noise','ratchet','euclid','trig','accent','accentn','side','logic','breakbeat','drumbus','stutter','transient']},
   drone:{n:'Drone',c:'#3fa0c8',k:['tines','sine','drone','ghost','subosc','lpf','ladder','tube','subdrop','tapestop','swell','reverb','monolith','undertow','om','mantra','stillness','shimmer']},
@@ -3922,8 +3954,15 @@ function cardHTML(c,i,act){
   const d=CARDS[c.key],afford=d.type!=='curse'&&costOf(c)<=S.energy;
   const ports=d.type==='module'?[...d.ins,...d.outs].map(([,t])=>`<span style="border-color:var(--${t})"></span>`).join(''):'';
   const rar=d.type!=='curse'&&act!=='play'&&CARDS[c.key]&&(POOL.includes(c.key)||RARES.includes(c.key))?RARITY(c.key):'';
-  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span><span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span></button>`;
+  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span>${d.short?`<span class="chead">${d.short}</span>`:''}<span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span>${act==='play'?`<span class="cinfo" data-act="cinfo" data-i="${i}" aria-label="Card details">i</span>`:''}</button>`;
 }
+// card details: hold a card in hand, or tap its i
+function cardInfo(i){const c=S.hand[i];if(!c)return;const d=CARDS[c.key],a=archOf(c.key),afford=d.type!=='curse'&&costOf(c)<=S.energy&&S.phase==='play';closeInfo();
+  const jk=d.type==='module'?[...d.ins.map(([n,t])=>[n,t,'in']),...d.outs.map(([n,t])=>[n,t,'out'])].map(([n,t,w])=>`<span style="--j:var(--${t})">${w==='in'?'in':'out'}: ${n}</span>`).join(''):'';
+  const m=document.createElement('div');m.id='cmodal';m.innerHTML=`<div class="cm" style="--c:${d.color}">${d.cost!=null?`<span class="cmc">${costOf(c)}</span>`:''}<h3>${d.name}${c.up?'+':''}</h3><div class="cmt">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${a?` · <span class="ctag" style="--tc:${ARCH[a].c}">${ARCH[a].n}</span>`:''}${c.sig?' · Signature':''}</div>${d.short?`<div class="cmh">${d.short}</div>`:''}<div class="cmd">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}</div>${jk?`<div class="cmj">${jk}</div>`:''}${d.lore?`<i class="lore">${d.lore}</i>`:''}<div class="cmb">${afford?`<button class="cmplay" data-cm="play">PLAY</button>`:''}<button data-cm="x">CLOSE</button></div></div>`;
+  const t0=performance.now();m.addEventListener('pointerup',e=>{e.stopPropagation();if(performance.now()-t0<350)return;const b=e.target.closest('[data-cm]');if(e.target===m||b&&b.dataset.cm==='x'){closeInfo();return}if(b&&b.dataset.cm==='play'){closeInfo();playCard(i)}});
+  m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m)}
+function closeInfo(){const m=$('#cmodal');if(m)m.remove()}
 function render(){
   if(typeof S!=='undefined'&&S)syncCodex();
   const e=S.enemy,steps=computeSteps(),total=steps.reduce((a,s)=>a+s.dmg,0);
@@ -4069,13 +4108,13 @@ function drawCables(){
 }
 
 let down=null,lastAct=0;
-document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-act]');down=b&&!b.disabled?{x:ev.clientX,y:ev.clientY,ds:{...b.dataset}}:null},{passive:true});
+let lpT=0;document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-act]');down=b&&!b.disabled?{x:ev.clientX,y:ev.clientY,ds:{...b.dataset}}:null;clearTimeout(lpT);if(down&&down.ds.act==='play'){const d0=down;lpT=setTimeout(()=>{if(down===d0){down=null;lastAct=performance.now();cardInfo(+d0.ds.i)}},420)}},{passive:true});
 document.addEventListener('pointerup',ev=>{if(!down)return;const d=down;down=null;if(Math.hypot(ev.clientX-d.x,ev.clientY-d.y)>12)return;lastAct=performance.now();act(d.ds)});
 document.addEventListener('pointercancel',()=>{down=null});
 document.addEventListener('click',ev=>{if(performance.now()-lastAct<700)return;const b=ev.target.closest('[data-act]');if(b&&!b.disabled)act({...b.dataset})});
 ['contextmenu','selectstart','dragstart'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault()));
 function act(ds){
-  const b={dataset:ds};
+  const b={dataset:ds};if(ds.act==='cinfo'){cardInfo(+ds.i);return}
   audio();
   const a=ds.act;
   if(a==='jack')tapJack({m:b.dataset.m,p:b.dataset.p,dir:b.dataset.dir,t:b.dataset.t});
