@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .lcount b{position:absolute;left:-80px;width:160px;top:-44px;text-align:center;font:64px Silkscreen,monospace;color:#fff;text-shadow:3px 3px 0 #000,0 0 18px #ff5a3a}
 .lcount b.pop{animation:lpop .2s ease-out}
 @keyframes lpop{from{transform:scale(1.5);opacity:.4}to{transform:scale(1);opacity:1}}
-.lgrid{position:fixed;left:0;right:0;z-index:61;pointer-events:none;background:rgba(6,5,4,.94);padding:6px;border-top:1px solid #3a302a;border-bottom:1px solid #3a302a}.lroll{position:relative;height:40px;background:#121012;border:1px solid #2a2420;border-radius:4px;overflow:hidden}.lroll .lcol{position:absolute;top:0;bottom:0;border-right:1px solid #2a2420;background:color-mix(in srgb,var(--n) 16%,#141216);border-top:3px solid color-mix(in srgb,var(--n) 70%,transparent)}.lroll .lcol.off{background:#0e0c0e}.lroll .lcol.now{background:color-mix(in srgb,var(--n) 34%,#141216);box-shadow:inset 0 0 0 2px var(--n)}.lroll b{position:absolute;height:5px;margin-top:-2px;background:var(--b);border-radius:1px;opacity:.85}.lroll b.hl{height:5px;box-shadow:0 0 4px var(--b)}.lroll b.hit{opacity:1;box-shadow:0 0 6px var(--b)}.lroll b.miss{background:#ff3a3a;opacity:.6}
+.lgrid{position:fixed;left:0;right:0;z-index:61;pointer-events:none;background:rgba(6,5,4,.94);padding:6px;border-top:1px solid #3a302a;border-bottom:1px solid #3a302a}.lroll{position:relative;height:40px;background:#121012;border:1px solid #2a2420;border-radius:4px;overflow:hidden}.lroll .lcol{position:absolute;top:0;bottom:0;border-right:1px solid #2a2420;background:color-mix(in srgb,var(--n) 16%,#141216)}.lroll .lcol.off{background:#0e0c0e}.lroll .lcol.now{background:color-mix(in srgb,var(--n) 34%,#141216);box-shadow:inset 0 0 0 2px var(--n)}.lroll b{position:absolute;height:5px;margin-top:-2px;background:var(--b);border-radius:1px;opacity:.85}.lroll b.hl{height:5px;box-shadow:0 0 4px var(--b)}.lroll b.hit{opacity:1;box-shadow:0 0 6px var(--b)}.lroll b.miss{background:#ff3a3a;opacity:.6}
 .lseq span{display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(0,0,0,.75);border:1px solid #4a3f35;font:11px Silkscreen,monospace}
 .lseq span.off{opacity:.4}.lseq em{font-style:normal;color:#a89880;margin-right:2px}
 .lseq i{font-style:normal;color:var(--b)}.lseq i.rest{color:#a89880}.lseq u{text-decoration:none;color:#fff}.lseq i.hold{font-size:.7em;opacity:.8;margin-left:2px}
@@ -1951,7 +1951,9 @@ function liveStart(steps,onHit){
     // in-between notes follow the riff: its rhythm says where, and the line steps up or down with the melody
     const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s);if(L5){const i=LO.indexOf(mainL(s));return LO[Math.max(0,Math.min(4,i+(d>5?2:d>2?1:d<-5?-2:d<-2?-1:0)))]}const i=NOTES.indexOf(noteAt(s));return NOTES[Math.max(0,Math.min(2,i+(d>2?1:d<-2?-1:0)))]};
     if(sub===2&&m&4&&keepSub(s,2))cues.push({s,b:sb(2),at:T(s)+B/2,k:2,and:1,r:null});
-    if(sub===4)for(let k=1;k<4;k++)if(m&(1<<k)&&keepSub(s,k))cues.push({s,b:sb(k),at:T(s)+B*k/4,k,and:1,r:null})}});
+    if(sub===4)for(let k=1;k<4;k++)if(m&(1<<k)&&keepSub(s,k))cues.push({s,b:sb(k),at:T(s)+B*k/4,k,and:1,r:null});
+    // a ratchet's repeat is its own note on the &: tap it to hear it
+    if(st.voices.some(x=>x.rat)){const a=cues.find(q=>q.s===s&&q.k===2);if(a)a.rat=1;else cues.push({s,b:mainL(s),at:T(s)+B/2,k:2,and:1,rat:1,r:null})}}});
   // gate notes: a note with at least a beat of rest after it gets a tail. Hold until the tail ends for full power; let go early and it deals less
   {const tap=cues.filter(c=>!c.tail);tap.forEach((c,i)=>{const nx=tap[i+1],gap=(nx?nx.at:T(n))-c.at;if(gap>=B*1.5)c.len=Math.min(B*2.5,gap-B/2)});
    // a tail step stretches the note before it into a hold that runs through its beat
@@ -1980,9 +1982,9 @@ function liveStart(steps,onHit){
   const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(!c.tail){if(ok&&v>=1)LANE.combo++;else if(!ok)LANE.combo=0}if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));pay(c,c.f);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});gmark();settle()};
   // a wrong or off-time note sounds sour: the step's lead a semitone off, quiet
   const sour=c=>{if(!AC||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.wave!=='noise');if(v)voice({...v,semi:(c.k?riffSub(c.s,c.k):riffAt(c.s))+1,dmg:3,echo:0,rat:0,loud:.5},c.s,AC.currentTime)};
-  const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===baseB(c.b)&&x.wave!=='noise')||{band:baseB(c.b),wave:'triangle',fx:[]};const w2=insts()[1]&&CARDS[insts()[1]].wave;voice({...v,wave:w2||v.wave,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
+  const ping=c=>{if(!AC||!c.k||auto)return;if(c.rat){steps[c.s].voices.filter(x=>x.rat).forEach(x=>voice({...x,rat:0},c.s,AC.currentTime));if(!keepSub(c.s,2)||!(riff().r[c.s%8]&4)||sub<2)return}const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===baseB(c.b)&&x.wave!=='noise')||{band:baseB(c.b),wave:'triangle',fx:[]};const w2=insts()[1]&&CARDS[insts()[1]].wave;voice({...v,wave:w2||v.wave,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
   if(!auto)cues.forEach(c=>{
-    if(c.tail){at(c.at,()=>{if(c.owner&&c.owner.hold){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else if(!c.owner){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else fin(c,false)});return}
+    if(c.tail){at(c.at,()=>{if(c.owner&&c.owner.hold){playStep(steps[c.s],c.s,1);Scene.fire(steps[c.s]);fin(c,true,1)}else if(!c.owner){playStep(steps[c.s],c.s,1);Scene.fire(steps[c.s]);fin(c,true,1)}else fin(c,false)});return}
     // a missed hold note stays catchable until its tail ends: catch it late and hold on for part of its power
     at(c.at+W[1],()=>{if(!c.hold){if(c.len&&c.r===null)c.lateOK=1;else fin(c,false)}});
     if(c.len)at(c.at+c.len,()=>{if(c.hold)fin(c,true,c.hold.late?lateF(c,c.at+c.len):1);else fin(c,false)})});
@@ -1990,10 +1992,10 @@ function liveStart(steps,onHit){
   const extra=c=>{if(has('gridsnap'))return;LANE.combo=0;if(c)c.pen=Math.min(.6,(c.pen||0)+.15);LANE.bad.push({t:performance.now()});S.extraT=(S.extraT||0)+1};
   const lateF=(c,t)=>.5+.4*Math.max(0,Math.min(1,(t-c.hold.t)/c.len));
   LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold&&!q.tail&&!q.lateOK),lc=cues.find(q=>q.lateOK&&q.r===null&&!q.hold&&now<q.at+q.len&&(q.b==='any'||q.b===x));
-    if(lc&&(!c||now-c.at<W[0]-150||(c.b!=='any'&&c.b!==x))){lc.hold={id,t:now,late:1};pay(lc,.5);playStep(steps[lc.s],lc.s);Scene.fire(steps[lc.s]);LANE.fx.push({b:lc.b,t:now});return}
+    if(lc&&(!c||now-c.at<W[0]-150||(c.b!=='any'&&c.b!==x))){lc.hold={id,t:now,late:1};pay(lc,.5);playStep(steps[lc.s],lc.s,2);Scene.fire(steps[lc.s]);LANE.fx.push({b:lc.b,t:now});return}
     if(!c)return extra(null);const dt=now-c.at;if(dt<W[0]-150)return extra(c);const right=c.b==='any'||x===c.b,ok=right&&dt>=W[0]&&dt<=W[1];
     if(!ok&&!right&&dt>=W[0]&&dt<=W[1]){sour(c);fin(c,false,.35);return}
-    if(ok){if(c.k)ping(c);else{playStep(steps[c.s],c.s);Scene.fire(steps[c.s])}}else if(dt>=W[0]&&dt<=W[1])sour(c);if(ok&&c.len){c.hold={id,t:now};pay(c,.5);LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
+    if(ok){if(c.k)ping(c);else{playStep(steps[c.s],c.s,2);Scene.fire(steps[c.s])}}else if(dt>=W[0]&&dt<=W[1])sour(c);if(ok&&c.len){c.hold={id,t:now};pay(c,.5);LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
   // letting go: a gate note held to 85% of its tail or more counts as full
   LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;if(c.hold.late){fin(c,true,lateF(c,now));return}const h=(now-c.at)/c.len;const H=has('sustain')?.6:.85;fin(c,true,h>=H?1:.5+.5*Math.max(0,h)/H)};
   return{auto,T,
@@ -2687,15 +2689,16 @@ function voice(v,s,t){
   if(v.rat)voice({...v,rat:0},s,t+.11);
   if(!v.echo&&gr<=0)nz(master,st,.06,has_('transient')?.22:.08,'bandpass',has_('transient')?4200:2600,1.2);
 }
-function playStep(step,s){
+// live: only notes you hit sound. 1 = a tail step (plays as is), 2 = a tapped note (its ratchet repeat is a separate note)
+function playStep(step,s,live){
   if(!AC)return;const t=AC.currentTime+.01;
   const o=AC.createOscillator(),g=AC.createGain();
   if(gates().includes(s)){o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2)}
   else{o.type='square';o.frequency.value=3000;g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.001,t+.03)}
   o.connect(g);g.connect(master);o.start(t);o.stop(t+.22);
-  step.voices.forEach(v=>voice(v,s,t));
-  // before 8th-note play, the patch's lead voice plays the riff's in-between notes itself (later you tap them)
-  if(LV()<3&&step.voices.length){const v=step.voices.find(x=>x.wave!=='noise'&&!x.drum);const m=riff().r[s%8],bt=Math.max(.2,(LV()?LIVEB(S.act):500)/1000);
+  step.voices.forEach(v=>voice(live===2&&step.voices.some(x=>x.rat)&&LV()?{...v,rat:0}:v,s,t));
+  // outside live play, the patch's lead voice plays the riff's in-between notes itself
+  if(!live&&step.voices.length){const v=step.voices.find(x=>x.wave!=='noise'&&!x.drum);const m=riff().r[s%8],bt=Math.max(.2,(LV()?LIVEB(S.act):500)/1000);
     if(v)for(let k=1;k<4;k++)if(m&(1<<k))voice({...v,semi:riffSub(s,k),dmg:Math.min(4,v.dmg),echo:0,rat:0,loud:.6},s,t+bt*k/4)}
 }
 function blip_unused(f){audio();if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g);g.connect(master);o.start(t);o.stop(t+.08)}
