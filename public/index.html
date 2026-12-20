@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 #livepad{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:rgba(8,6,5,.92);border-top:2px solid #000}
 #livepad.on{display:grid}
 #livepad.one{grid-template-columns:1fr}#livepad.one button:not([data-b=any]),#livepad:not(.one) button[data-b=any]{display:none}
-#livepad button{min-height:72px;border:2px solid #000;background:linear-gradient(#2a2420,#14100e);color:var(--b);font:20px Silkscreen,monospace;box-shadow:inset 0 0 0 2px var(--b);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#livepad{touch-action:none}#livepad button{min-height:clamp(96px,22vh,190px);border:2px solid #000;background:linear-gradient(#2a2420,#14100e);color:var(--b);font:20px Silkscreen,monospace;box-shadow:inset 0 0 0 2px var(--b);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #livepad button small{font-size:11px;opacity:.5}
 #livepad button.tap{animation:ltap .18s}
 #livepad button.nextn{animation:lnext .3s steps(2) infinite}
@@ -62,6 +62,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .lseq i{font-style:normal;color:var(--b)}.lseq i.rest{color:#a89880}.lseq u{text-decoration:none;color:#fff}
 .lcount small{position:absolute;left:-140px;width:280px;top:34px;text-align:center;font:13px Silkscreen,monospace;color:#f5e6c8;text-shadow:2px 2px 0 #000}
 .lcue{position:fixed;z-index:61;pointer-events:none;width:0;height:0}
+.lcue.sm{transform:scale(.72)}
 .lcue i,.lcue b{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;box-sizing:border-box}
 .lcue b{border:3px solid var(--b);opacity:.9;box-shadow:0 0 14px var(--b)}
 .lcue i{border:3px solid var(--b);animation:lring var(--d) linear forwards!important}
@@ -1453,7 +1454,7 @@ function startFight(key,depth,extra){
   /* health = your average fire so far (mostly recent turns) x target turns (4 normal, 5 elite, 8.5 boss), then up to 50% more so some fights run long. Before your first fire of the run it keeps the preset. */
   /* the patch you carry in is re-scored against this foe: if it beats your average (you mounted more since), that counts instead */
   let base=S.lastDmg||0;if(base>0&&S.rack.length){try{base=Math.max(base,computeSteps().reduce((a,x)=>a+x.dmg,0))}catch(e){}}
-  if(base>0){const want=Math.max(20,base*(d.boss?8.5:d.elite?5:4)*(1+Math.random()*.5)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;S.foes.forEach(f=>{f.hp=f.maxHp=Math.max(5,Math.round(f.maxHp*r))})}
+  if(base>0){base*=liveF();const want=Math.max(20,base*(d.boss?8.5:d.elite?5:4)*(1+Math.random()*.5)*(V()>=1?1.1:1)*(d.boss&&V()>=5?1.25:1)),r=want/hp;S.foes.forEach(f=>{f.hp=f.maxHp=Math.max(5,Math.round(f.maxHp*r))})}
   const inRack=new Set(S.rack.map(m=>m.card.id));
   S.draw=shuffle(S.deck.filter(c=>!inRack.has(c.id)).map(c=>({...c})));S.discard=[];S.hand=[];
   if(S.tut!=null){const order=['limiter','lpf','square','saw','ratchet','mixer','limiter','sine','lfo','saw'],pool=[...S.draw];S.draw=[];order.forEach(k=>{const i=pool.findIndex(c=>c.key===k);if(i>=0)S.draw.push(pool.splice(i,1)[0])});S.draw=pool.concat(S.draw)}
@@ -1793,19 +1794,22 @@ async function previewPatch(){
   duck(0);previewing=0}
 /* ---------- act III: play live. Each damaging step must be matched with its note, in time ---------- */
 const LIVE={cb:null};
-const liveTap=b=>{const btn=document.querySelector(`#livepad button[data-b="${b}"]`);if(btn){btn.classList.remove('tap');void btn.offsetWidth;btn.classList.add('tap')}LIVE.cb&&LIVE.cb(b)};
+// live level: 0 off, 1 taps (Act II), 2 notes (Act III), 3 8th notes (Act IV), 4 16th notes (Act V)
+const LV=()=>S&&S.act>=2?Math.min(4,S.act-1):0;
+const liveTap=(b,t)=>{const btn=document.querySelector(`#livepad button[data-b="${b}"]`);if(btn){btn.classList.remove('tap');void btn.offsetWidth;btn.classList.add('tap')}const n=performance.now();if(!(t>0)||Math.abs(t-n)>1000)t=n;LIVE.cb&&LIVE.cb(b,t)};
 function livePad(on){let el=$('#livepad');if(!el){el=document.createElement('div');el.id='livepad';el.innerHTML=`<button data-b="any" style="--b:#f5e6c8">TAP<small>any key</small></button>`+NOTES.map((b,i)=>`<button data-b="${b}" style="--b:${BANDCOL[b]}">${BAND[b]}<small>${i+1}</small></button>`).join('');document.body.appendChild(el);
-    el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();liveTap(b.dataset.b)})}
-  el.classList.toggle('one',S.act===3);el.classList.toggle('on',!!on)}
-addEventListener('keydown',e=>{if(!LIVE.cb)return;let b={'1':'low','2':'mid','3':'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'}[e.key];if(b&&S.act===3)b='any';if(b){e.preventDefault();liveTap(b)}});
+    el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();liveTap(b.dataset.b,e.timeStamp)})}
+  el.classList.toggle('one',LV()===1);el.classList.toggle('on',!!on)}
+addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;let b={'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'}[e.key.length===1?e.key.toLowerCase():e.key];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp)}});
 // before live play: a how-to modal the first time in each act, then a count-in every time you fire
-function liveHelp(){return new Promise(res=>{const A=S.act,el=document.createElement('div');el.className='lmodal';
+function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElement('div');el.className='lmodal';
   const N=`<b style="color:${BANDCOL.low}">LOW</b>, <b style="color:${BANDCOL.mid}">MID</b> or <b style="color:${BANDCOL.high}">HIGH</b>`;
-  const li=A===3?['A click track counts you in. Then a ring closes on the beat for each step that deals damage.','Tap the big TAP button just as the ring closes. On a keyboard, press any of 1, 2, 3 or space.','On beat: full damage. Too early or too late: that step deals half.']
-    :A===4?['A click track counts you in. Then a ring closes on the beat for each step that deals damage.',`The ring shows that step's note: ${N}. The matching button lights up, and the next one flashes.`,'Tap it just as the ring closes. On a keyboard, press 1, 2 or 3.','On beat with the right note: full damage. Wrong note, too early or too late: that step deals half.']
-    :['Same as before: tap each step\'s note on the beat.','Some steps also have a second note on the off-beat, marked &amp;. Tap it halfway between clicks. Not every step has one, so watch the pattern in the count-in.','A step with two notes splits its damage between them. Each miss halves its part.'];
-  el.innerHTML=`<div class="box"><p class="kick">${['','','','ACT III · KEEP THE BEAT','ACT IV · PLAY THE NOTES','ACT V · 8TH NOTES'][A]}</p><h2>${A===3?'YOU ARE THE GATE':A===4?'PLAY THE NOTES':'PLAY THE 8TH NOTES'}</h2>
-  <p class="evtext">${A===3?'Your Sequencer is fried. It still picks the notes, but it cannot fire them. You keep the beat.':A===4?'Now the note circuit is gone too. You keep the beat and pick every note.':'The clock is going. Some steps now land twice.'}</p>
+  const li=A===1?['A click track counts you in. Then a ring closes on the beat for each step that deals damage.','Tap the big TAP button just as the ring closes. On a keyboard, press space or any note key.','On beat: full damage. Too early or too late: that step deals half.']
+    :A===2?['A click track counts you in. Then a ring closes on the beat for each step that deals damage.',`The ring shows that step's note: ${N}. The matching button lights up, and the next one flashes.`,'Tap it just as the ring closes. On a keyboard, press 1, 2, 3 (or A, S, D).','On beat with the right note: full damage. Wrong note, too early or too late: that step deals half.']
+    :A===3?['Same as before: tap each step\'s note on the beat.','Some steps also have a second note on the off-beat, marked &amp;. Tap it halfway between clicks. Not every step has one, so watch the pattern in the count-in.','A step with two notes splits its damage between them. Each miss halves its part.']
+    :['Same as before, but a beat can now hold up to four notes: on the click, then e, &amp; and a between clicks.','Soft ticks mark the 16ths. Watch the pattern in the count-in.','Rest your fingers on the pad (or on 1, 2, 3) and tap lightly. A step splits its damage across its notes, and each miss halves its part.'];
+  el.innerHTML=`<div class="box"><p class="kick">${['','ACT II · KEEP THE BEAT','ACT III · PLAY THE NOTES','ACT IV · 8TH NOTES','ACT V · 16TH NOTES'][A]}</p><h2>${['','YOU ARE THE GATE','PLAY THE NOTES','PLAY THE 8TH NOTES','PLAY THE 16TH NOTES'][A]}</h2>
+  <p class="evtext">${['','Your Sequencer is fried. It still picks the notes, but it cannot fire them. You keep the beat.','Now the note circuit is gone too. You keep the beat and pick every note.','The clock is going. Some steps now land twice.','The clock is gone. Notes come four to a beat.'][A]}</p>
   <ol class="lhow">${li.map(x=>`<li>${x}</li>`).join('')}</ol>
   <button class="wide">GOT IT, COUNT ME IN</button></div>`;document.body.appendChild(el);
   const go=()=>{removeEventListener('keydown',kd);el.remove();res()},kd=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
@@ -1813,31 +1817,37 @@ function liveHelp(){return new Promise(res=>{const A=S.act,el=document.createEle
 // live run on a fixed grid: a 4-beat count-in, then one beat per step (two 8ths in Act IV), with a click track.
 // Each damaging step gets a ring that closes on its beat; the pad button for the note due next lights up.
 const LIVEB=act=>act>=5?560:520; // ms per live beat. Act III to V songs use this tempo
+const SUBL=['','e','&amp;','a'];
 function liveStart(steps){
-  const tapOnly=S.act===3,e8=S.act>=5,B=LIVEB(S.act),W=e8?[-150,140]:[-200,180],n=LEN(),auto=!!window.__autoLive,CI=auto?0:4,lead=Math.round(B*.85);
+  const lv=LV(),tapOnly=lv===1,sub=lv>=4?4:lv>=3?2:1,e8=sub>1,B=LIVEB(S.act),W=sub===4?[-70,66]:e8?[-150,140]:[-200,180],n=LEN(),auto=!!window.__autoLive,CI=auto?0:4,lead=Math.round(B*.85);
   const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
-  const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),r:null});if(e8&&Math.random()<.5)cues.push({s,b:noteAt((s+1)%n),at:T(s)+B/2,and:1,r:null})}});
-  const pair=s=>cues.filter(c=>c.s===s).length>1;
+  const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null});
+    if(sub===2&&Math.random()<.5)cues.push({s,b:noteAt((s+1)%n),at:T(s)+B/2,k:2,and:1,r:null});
+    if(sub===4)for(let k=1;k<4;k++)if(Math.random()<.4)cues.push({s,b:noteAt((s+k)%n),at:T(s)+B*k/4,k,and:1,r:null})}});
+  const grp=s=>cues.filter(c=>c.s===s),off=c=>{const g=grp(c.s);return (g.indexOf(c)-(g.length-1)/2)*(g.length>2?72:120)};
   const waits=[],settle=()=>waits.forEach(w=>{if(!w.done&&cues.filter(c=>c.s===w.s).every(c=>c.r!==null)){w.done=1;w.res(cues.filter(c=>c.s===w.s).map(c=>c.r))}});
   if(auto)cues.forEach(c=>c.r=true);
   const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=v.left+v.width/2,cy=v.top+v.height*.45;
   // click track, scheduled on the audio clock
   if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
-    Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(e8)clk(T(s)+B/2,0,1)}}
+    Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(sub===2)clk(T(s)+B/2,0,1);if(sub===4)for(let k=1;k<4;k++)tone(master,'square',k===2?1250:1000,a0+(T(s)+B*k/4)/1000,.015,k===2?.03:.018)}}
   // count-in
-  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(v.top+v.height*.2)+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.and?'<u>&amp;</u>':'')+c(q.b)).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
+  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(v.top+v.height*.2)+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
     for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
   const fin=(c,ok)=>{if(c.r!==null)return;c.r=ok;const el=c.el;if(el){el.classList.add(ok?'ok':'bad');el.querySelector('span').textContent=ok?'ON BEAT':'MISS';setTimeout(()=>el.remove(),260)}settle()};
   if(!auto)cues.forEach(c=>{
-    at(c.at-lead,()=>{if(c.r!==null)return;const el=c.el=document.createElement('div');el.className='lcue';el.style.left=(cx+(pair(c.s)?(c.and?60:-60):0))+'px';el.style.top=cy+'px';el.style.setProperty('--b',c.b==='any'?'#f5e6c8':BANDCOL[c.b]);
-      el.innerHTML=`<i style="--d:${lead}ms"></i><b></b><span>${c.and?'& ':''}${c.b==='any'?'TAP':BAND[c.b]}</span>`;document.body.appendChild(el)});
+    at(c.at-lead,()=>{if(c.r!==null)return;const el=c.el=document.createElement('div');el.className='lcue';el.style.left=(cx+off(c))+'px';if(grp(c.s).length>2)el.classList.add('sm');el.style.top=cy+'px';el.style.setProperty('--b',c.b==='any'?'#f5e6c8':BANDCOL[c.b]);
+      el.innerHTML=`<i style="--d:${lead}ms"></i><b></b><span>${c.k?SUBL[c.k]+' ':''}${c.b==='any'?'TAP':BAND[c.b]}</span>`;document.body.appendChild(el)});
     at(c.at+W[1],()=>fin(c,false))});
-  LIVE.cb=auto?null:x=>{const now=performance.now(),c=cues.find(q=>q.r===null);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;fin(c,(c.b==='any'||x===c.b)&&dt>=W[0]&&dt<=W[1])};
+  LIVE.cb=auto?null:(x,now)=>{const c=cues.find(q=>q.r===null);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;fin(c,(c.b==='any'||x===c.b)&&dt>=W[0]&&dt<=W[1])};
   const btns=[...document.querySelectorAll('#livepad button')],hl=auto?0:setInterval(()=>{const now=performance.now(),i=cues.findIndex(q=>q.r===null&&q.at-now<=lead),c=cues[i],nx=c?cues.slice(i+1).find(q=>q.r===null):cues.find(q=>q.r===null);btns.forEach(b=>{b.classList.toggle('want',!!c&&b.dataset.b===c.b);b.classList.toggle('nextn',!!nx&&b.dataset.b===nx.b)})},25);
   return{T,
     until:t=>sleep(Math.max(0,t-performance.now())),
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
     stop(){timers.forEach(clearTimeout);clearInterval(hl);cues.forEach(c=>{c.r=c.r??false;c.el&&c.el.remove()});cnt&&cnt.remove();LIVE.cb=null;btns.forEach(b=>b.classList.remove('want','nextn'));settle()}}}
+// expected share of planned damage before you have played a level (a miss deals half)
+const LIVEG=[1,.9,.82,.74,.66];
+const liveF=()=>{const k=LV();return k?(S.liveF&&S.liveF[k])??LIVEG[k]:1};
 async function runPatch(){
   Music.tick(2);
   awFinish();
@@ -1851,12 +1861,12 @@ async function runPatch(){
   if(S.tut==null){const t=steps.reduce((a,x)=>a+x.dmg,0);S.lastDmg=S.lastDmg>0?S.lastDmg*.65+t*.35:t}
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=S.act>=3&&steps.some(x=>x.dmg>0);let L=null;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};if(!PROF.liveSeen[S.act]){await liveHelp();PROF.liveSeen[S.act]=1;saveProf()}}L=liveStart(steps)}
+  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};const sk='v'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps)}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
     if(L)await L.until(L.T(s));
     S.runStep=s;render();playStep(st,s);Scene.fire(st);
-    if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,ok)=>a+(ok?1:.5),0)/res.length,miss=res.filter(x=>!x).length;
+    if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,ok)=>a+(ok?1:.5),0)/res.length,miss=res.filter(x=>!x).length;lp+=st.dmg;lr+=st.dmg*f;
       if(f<1){st.per.forEach(p=>p.dmg=Math.floor(p.dmg*f));st.dmg=Math.floor(st.dmg*f)}
       S.missT=(S.missT||0)+miss;
       if(miss)alive().forEach(fo=>{if(fo.key==='hushprime'||fo.key==='signalleech'){const h=Math.round(fo.maxHp*.03*miss);fo.hp=Math.min(fo.maxHp,fo.hp+h);floatView(fo,'+'+h,'#7ee08a')}})}}
@@ -1867,6 +1877,8 @@ async function runPatch(){
     render();if(!L)await sleep(290*sd);
     if(!alive().length||S.hp<=0)break;
   }
+  /* how much of the planned damage your taps delivered, per live level: enemy health assumes the same misses */
+  if(L&&lp>0&&!window.__autoLive){S.liveF=S.liveF||{};const k=LV(),o=S.liveF[k]??LIVEG[k];S.liveF[k]=o*.7+(lr/lp)*.3}
   if(L){L.stop();await sleep(250);if((S.missT||0)>=2)alive().forEach(fo=>{if(fo.key==='transmitter'){fo.str+=4;toast('THE TRANSMITTER: +4 POWER')}})}
   S.missT=0;
   S.runStep=-1;duck(0);S.enemy=primary();if(live)livePad(0);
@@ -1979,7 +1991,7 @@ const CHAPTERS=[
   {t:['Snow on an old screen. Whole seconds go missing. Your sequencer stutters.'],vox:'It is trying to forget you. Keep playing.'},
   {t:['A quiet bedroom, a lamp, a bench. Your own handwriting on a note: keep going.'],vox:'Rest here. The worst of it is behind that door.'},
   {t:['The door opens on the oldest room in the dream. Something in the corner has your face, then the Core\'s, then the Sleeper\'s.','It has been waiting a thousand years for someone loud enough.']}
-  ,{t:['A stairwell that climbs forever. Every footstep lands twice, a beat and an echo.'],vox:'Feel that? Up here, you pick every note.'},
+  ,{t:['A stairwell that climbs forever. Every footstep lands twice, a beat and an echo.'],vox:'Feel that? Up here, notes land twice.'},
   {t:['Old subway tunnels. Trains that have not run in years rattle past in the dark, right on the off-beat.'],vox:'Count every beat. The machines up here do.'},
   {t:['Storm drains roaring with rain. The low end shakes the walls.'],vox:'Rain makes the low notes heavy. Lean on them.'},
   {t:['A street market, empty but loud. Speakers on every stall replay the last songs the city heard.'],vox:'Echoes everywhere. Use them before they use you.'},
@@ -1987,8 +1999,8 @@ const CHAPTERS=[
   {t:['Cables run bare across the floor. Everything here bites harder, you included.'],vox:'Fast and careful. Mostly fast.'},
   {t:['A rooftop, a bench, and the first sunrise you have seen in years.'],vox:'Rest. One more climb.'},
   {t:['The broadcast tower. At the top, the oldest machine of the Hush counts the beat, and it has never once been late.','It hears you coming.']}
-  ,{t:['The tower\'s top floors. Wind howls through the girders, and every antenna is singing a different station.'],vox:'Some steps land twice now. Watch the pattern.'},
-  {t:['Racks of old radios, all tuned to dead air. They crackle on the off-beat.'],vox:'Off-beats too. One and two and.'},
+  ,{t:['The tower\'s top floors. Wind howls through the girders, and every antenna is singing a different station.'],vox:'Four notes a beat now. Watch the pattern.'},
+  {t:['Racks of old radios, all tuned to dead air. They crackle on the off-beat.'],vox:'Every 16th counts. One e and a.'},
   {t:['A control room, every screen showing the same flat line. Silence, ready to send.'],vox:'Not tonight.'},
   {t:['The cooling fans have stopped. The whole floor is hot to the touch.'],vox:'High notes cut through up here. Mind your heat.'},
   {t:['Coils as tall as houses pull at your cables. Your CV jumps on its own.'],vox:'Use the pull. Let it swing.'},
@@ -2017,7 +2029,7 @@ function storyKey(){const st=S.story,pg=st.pages[st.i];if(pg.art)return pg.art;i
 let SART=0;
 /* custom story art: assets/story/<id>.webp, id = storyId(page). Only ids listed in STORY_ART are fetched; others use the corridor scene. */
 const STORY_ART=new Set(['act-ii-the-undercore','act-ii-who-is-vox','act-iii-a-fried-sequencer','act-iii-the-dream','act-iii-why-it-cannot-wake','act-iv-play-the-notes','act-iv-the-surface','act-v-8th-notes','act-v-the-broadcast','floor-1-loading-dock','floor-10-fossil-choir','floor-11-magnet-wells','floor-12-the-vault','floor-13-black-signal','floor-14-glass-halls','floor-15-last-light','floor-16-the-sleeper','floor-17-the-shallows','floor-18-lucid-halls','floor-19-undertow','floor-2-cable-tunnels','floor-20-mirror-lake','floor-21-fever-ward','floor-22-static-sleep','floor-23-night-bench','floor-24-the-nightmare','floor-25-the-stairwell','floor-26-old-subway','floor-27-storm-drains','floor-28-street-market','floor-29-power-station','floor-3-coolant-vats','floor-30-live-wire','floor-31-rooftop','floor-32-broadcast-tower','floor-33-the-mast','floor-34-radio-room','floor-35-control-room','floor-36-hot-floor','floor-37-coil-hall','floor-38-glass-floor','floor-39-mast-bench','floor-4-server-crypt','floor-40-the-transmitter','floor-5-furnace-grid','floor-6-static-halls','floor-7-the-last-rack','floor-8-the-core','floor-9-the-roots','the-broadcast-the-transmitter','the-broadcast-the-whole-world-hears-it','the-core-mainframe-moloch','the-core-the-hive-mother','the-core-the-taskmaster','the-core-the-unblinking','the-dream-the-nightmare-breaks','the-dream-the-nightmare','the-last-signal-the-core-falls-silent','the-last-signal-the-sleeper-falters','the-last-signal-the-world-went-quiet','the-last-signal-wait','the-last-signal-you-are-a-patcher','the-surface-hush-prime-goes-quiet','the-surface-hush-prime','the-undercore-the-sleeper']),STORYIMG={};
-const storyId=pg=>pg.art||((pg.k||'')+' '+pg.h).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const storyId=pg=>pg.img||pg.art||((pg.k||'')+' '+pg.h).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function storyImg(id){if(!STORY_ART.has(id))return null;let o=STORYIMG[id];if(!o){o=STORYIMG[id]={im:new Image(),ok:0};o.im.onload=()=>{o.ok=1};o.im.onerror=()=>{o.ok=-1};o.im.src=`assets/story/${id}.webp?v=${ART_V}`}return o.ok>0?o.im:o.ok<0?null:'wait'}
 function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)return;const id=++SART,key=storyKey(),ar=key&&artLoad(key),x=cv.getContext('2d'),W0=cv.width,H0=cv.height,tint=STORYTINT[S.act||1],t0=performance.now();
   const sid=storyId(S.story.pages[S.story.i]);{const keep=new Set(S.story.pages.map(storyId));for(const k in STORYIMG)if(!keep.has(k)){STORYIMG[k].im.onload=null;STORYIMG[k].im.src='';delete STORYIMG[k]}keep.forEach(storyImg)}
@@ -2037,7 +2049,8 @@ function paintStory(){const cv=document.querySelector('.sart');if(!cv||!S.story)
 function tell(pages,then,extra){S.story={pages,i:0,then,...(extra||{})};S.phase='story';render()}
 const ACT2=[
   {k:'ACT II',h:'THE UNDERCORE',t:['Below the Core, the walls stop being metal. They are roots, bone and wire, grown together over centuries.','Your rack hums louder down here, as if it remembers something.'],vox:'I owe you the truth, Patcher.'},
-  {k:'ACT II',h:'WHO IS VOX',t:['VOX was never a rescuer. VOX built the Core.','It was never eating sound for the Hush. It was feeding silence to the thing below, to keep it dreaming.'],vox:'I am sorry. Every song we stole kept the Sleeper asleep. Now it is waking, and your music is the only thing loud enough to face it.'}];
+  {k:'ACT II',h:'WHO IS VOX',t:['VOX was never a rescuer. VOX built the Core.','It was never eating sound for the Hush. It was feeding silence to the thing below, to keep it dreaming.'],vox:'I am sorry. Every song we stole kept the Sleeper asleep. Now it is waking, and your music is the only thing loud enough to face it.'},
+  {k:'ACT II',h:'A FRIED SEQUENCER',img:'act-iii-a-fried-sequencer',t:['Down here the Sleeper\'s hum comes up every cable. Your Sequencer smokes. Its LEDs still blink, but the gate circuit is dead. It can show you the pattern. It cannot play it.','So you keep the beat: when you fire, tap as each step comes around. Miss the beat, and that step comes out half as loud.'],vox:'Your hands are the gate now. Keep time.'}];
 const ENDINGS={
   silence:{h:'SILENCE',t:'You patch one last cable: a loop of perfect silence, fed straight into its dreams. The Sleeper sinks back into the dark, and the city above keeps its music for as long as your patch holds.'},
   broadcast:{h:'BROADCAST',t:'For one night the whole world hears the same song: yours. The Hush is gone, the Sleeper keeps time far below, and every radio on Earth hums along. Somewhere, a kid hears it and starts building a rack.'},
@@ -2046,14 +2059,14 @@ const ENDINGS={
   retune:{h:'RETUNED',t:'You turn every speaker in the Core toward the Sleeper and play. It does not wake. It hums back. By morning the whole city can hear it: a new note, underneath everything, that was never there before.'}};
 const ACT3=[
   {k:'ACT III',h:'THE DREAM',t:['You plug a cable into the Sleeper and the cavern folds away. The floor is soft. The walls breathe. Every demon you ever fought is here, pale and wrong, the way you remember them at night.'],vox:'I can barely reach you in there. Whatever it dreams is real until it wakes.'},
-  {k:'ACT III',h:'A FRIED SEQUENCER',t:['Something in the Sleeper\'s signal came back up the cable. Your Sequencer smokes. Its LEDs still blink, but the gate circuit is dead. It can show you the pattern. It cannot play it.','It still picks the notes. It just cannot fire them. So you keep the beat: when you fire, tap as each step comes around. Miss the beat, and that step comes out half as loud.'],vox:'Your hands are the gate now. Keep time.'},
+  {k:'ACT III',h:'PLAY THE NOTES',img:'act-iv-play-the-notes',t:['Something in the dream came back up the cable and cooked your Sequencer\'s note circuit. It still shows the pattern, but it cannot pick a single note.','From here on you pick every note. When you fire, tap LOW, MID or HIGH to match each step as it lands. Wrong note or off the beat, and that step deals half.'],vox:'You know this pattern. You wrote it.'},
   {k:'ACT III',h:'WHY IT CANNOT WAKE',t:['Deep in the dream, something holds the Sleeper down: a nightmare it had a thousand years ago and never shook off.','Silence fed it. Your music can starve it.'],vox:'Find it. Play louder than it can dream.'}];
 const ACT4=[
-  {k:'ACT IV',h:'THE SURFACE',t:['The Sleeper wakes, and its first breath comes up every cable at once. The surge cooks your Sequencer\'s note circuit. It still shows the pattern, but now it cannot pick a single note.','Above you, the last machines of the Hush are still running, and they have heard the Sleeper wake.'],vox:'Climb, Patcher. All the way to the top.'},
-  {k:'ACT IV',h:'PLAY THE NOTES',t:['From here on you pick every note. When you fire, tap LOW, MID or HIGH to match each step as it lands.','Wrong note or off the beat, and that step deals half.'],vox:'You know this pattern. You wrote it.'}];
+  {k:'ACT IV',h:'THE SURFACE',t:['The Sleeper wakes, and its first breath comes up every cable at once. The surge hits your Sequencer\'s clock. It starts counting in 8th notes, and some steps land twice.','Above you, the last machines of the Hush are still running, and they have heard the Sleeper wake.'],vox:'Climb, Patcher. All the way to the top.'},
+  {k:'ACT IV',h:'8TH NOTES',img:'act-v-8th-notes',t:['Some steps now have a second note on the off-beat, marked &. Play it halfway between clicks. Not every step has one, so watch the pattern in the count-in.','A step with two notes splits its damage between them.'],vox:'One and two and. You have got this.'}];
 const ACT5=[
-  {k:'ACT V',h:'THE BROADCAST',t:['At the top of the tower, the Hush\'s transmitter hums awake. It can reach every radio in the world. Whatever you play into it, everyone will hear.','Your Sequencer\'s clock finally gives out. It starts counting in 8th notes, and some steps land twice.'],vox:'Last act, Patcher. Make it loud.'},
-  {k:'ACT V',h:'8TH NOTES',t:['Some steps now have a second note on the off-beat, marked &. Play it halfway between clicks. Not every step has one, so watch the pattern in the count-in.','A step with two notes splits its damage between them.'],vox:'One and two and. You have got this.'}];
+  {k:'ACT V',h:'THE BROADCAST',t:['At the top of the tower, the Hush\'s transmitter hums awake. It can reach every radio in the world. Whatever you play into it, everyone will hear.','Your Sequencer\'s clock finally gives out. It counts in 16th notes now: up to four notes a beat.'],vox:'Last act, Patcher. Make it loud.'},
+  {k:'ACT V',h:'16TH NOTES',img:'act-v-8th-notes',t:['A beat can now hold four notes: on the click, then e, & and a between clicks. Soft ticks mark them. Watch the pattern in the count-in.','Rest your fingers on the pad and tap lightly. A step splits its damage across its notes.'],vox:'One e and a. You have got this.'}];
 function startAct5(){S.act=5;S.map=withSeed('map5',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function startAct4(){S.act=4;S.map=withSeed('map4',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
 function startAct3(){S.act=3;S.map=withSeed('map3',genMap);S.at=null;S.chap=-1;S.enemy=null;S.maxHp+=15;S.hp=S.maxHp;S.slots=Math.min(MAX_SLOTS,S.slots+1);toMap()}
@@ -3532,9 +3545,10 @@ const chip=b=>b?`<span class="chip" style="--b:${BANDCOL[b]}">${BAND[b]}</span>`
 function statPanel(f,letter){
   const d=BEST[f.key],rows=[],rx=bio()===3||bio()===15?3:2,row=(l,v,c='')=>rows.push(`<span class="sl ${c}">${l}</span><span class="sv ${c}">${v}</span>`);
   if(f.weak||f.resist)row('DAMAGE',[f.weak?`${chip(f.weak)} <b class="g">1.5×</b>`:'',f.resist?`${chip(f.resist)} <b class="r">0.5×</b>`:''].filter(Boolean).join('&nbsp; '));
-  if(S.act===3)row('KEEP THE BEAT','Your Sequencer is fried. When you fire, tap on the beat as each step lands. A late or early tap deals half.');
-  if(S.act===4)row('PLAY THE NOTES','When you fire, tap LOW, MID or HIGH to match each step as it lands. A miss deals half.');
-  if(S.act>=5)row('8TH NOTES','Tap each step\'s note on the beat. Some steps add a note on the &. Each miss halves its part.');
+  if(LV()===1)row('KEEP THE BEAT','Your Sequencer is fried. When you fire, tap on the beat as each step lands. A late or early tap deals half.');
+  if(LV()===2)row('PLAY THE NOTES','When you fire, tap LOW, MID or HIGH to match each step as it lands. A miss deals half.');
+  if(LV()===3)row('8TH NOTES','Tap each step\'s note on the beat. Some steps add a note on the &. Each miss halves its part.');
+  if(LV()===4)row('16TH NOTES','Tap each step\'s note on the beat, plus any e, & or a notes between clicks. Each miss halves its part.');
   if(f.reso&&f.reso.length)row('WEAK SPOT',`${f.reso.map(z=>`${chip(z.b)} on step ${z.st+1}`).join(' or ')} for <b class="y">${rx}×</b>`);
   if(d.passive){const k=d.passive.indexOf(':');{const t=d.passive.slice(k+1).trim();row(d.passive.slice(0,k).toUpperCase(),t[0].toUpperCase()+t.slice(1))}}
   if(PHASES[f.key]&&f.key!=='sleeper')row(f.p2?'PHASE 2':'AT ½ HP',PHASES[f.key].d.replace(/^it /,'It '),f.p2?'hot2':'');
