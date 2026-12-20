@@ -1932,6 +1932,8 @@ async function runPatch(){
   awFinish();
   if(S.phase!=='play')return;
   if(S.tut!=null&&!TUT[S.tut].run){toast('FOLLOW THE GUIDE FIRST');coach();return}
+  // no firing an empty rack while a module in hand could still be mounted (with nothing playable, firing is how you pass the turn)
+  if(!S.rack.some(m=>CARDS[m.key].type==='module')&&S.hand.some(c=>CARDS[c.key].type==='module'&&costOf(c)<=S.energy)){toast('MOUNT A MODULE FIRST');return}
   audio();S.phase='running';S.sel=null;duck(1);
   const vr=$('#view').getBoundingClientRect();
   if(vr.top<0||vr.bottom>innerHeight-80){window.scrollTo({top:Math.max(0,scrollY+vr.top-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});render();await sleep(380)}
