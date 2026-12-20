@@ -2627,7 +2627,12 @@ function unlockIOS(){
 function audio(){
   unlockIOS();
   try{
-    if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const comp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=.55;master.connect(comp);comp.connect(AC.destination);musicBus=AC.createGain();musicBus.gain.value=0;musicBus.connect(master);applySnd();Music.next=AC.currentTime+.1}
+    if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const comp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=.55;
+      // tame harsh highs: the band above ~3kHz gets its own fast compressor (a de-esser for big patches), then a gentle shelf and a top cut, then the glue compressor and a brickwall limiter
+      {const B=(t,f,q,g)=>{const x=AC.createBiquadFilter();x.type=t;x.frequency.value=f;if(q!=null)x.Q.value=q;if(g!=null)x.gain.value=g;return x},lo=B('lowpass',3000,.5),hi=B('highpass',3000,.5),hc=AC.createDynamicsCompressor(),sum=AC.createGain(),sh=B('highshelf',6000,null,-4),cut=B('lowpass',10500,.6),lim=AC.createDynamicsCompressor();
+       hc.threshold.value=-38;hc.knee.value=6;hc.ratio.value=8;hc.attack.value=.002;hc.release.value=.08;
+       lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.1;
+       master.connect(lo);master.connect(hi);hi.connect(hc);lo.connect(sum);hc.connect(sum);sum.connect(sh);sh.connect(cut);cut.connect(comp);comp.connect(lim);lim.connect(AC.destination)}musicBus=AC.createGain();musicBus.gain.value=0;musicBus.connect(master);applySnd();Music.next=AC.currentTime+.1}
     if(AC.state!=='running'){const p=AC.resume();if(p&&p.then)p.then(()=>{applySnd();render&&S&&render()}).catch(()=>{})}
     if(!AC._primed){const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);AC._primed=1}
   }catch(e){}
