@@ -1781,9 +1781,9 @@ function hurtPlayer(n){
   floatAt('.hud',n?'-'+n:'BLOCKED',n?'#ff5a4e':'#4fb3e8');
   if(n){Scene.pain();oof()}else ping();
 }
-function hurtEnemy(n,f){
+function hurtEnemy(n,f,col){
   const e=f||S.enemy;if(!e||e.hp<=0)return;const a=Math.min(e.block,n);e.block-=a;n-=a;e.hp=Math.max(0,e.hp-n);
-  floatView(e,n?'-'+n:'BLOCKED',n?'#f5b942':'#a89c8a');
+  floatView(e,n?'-'+n:'BLOCKED',n?col||'#f5b942':'#a89c8a');
   if(n){Scene.hit(e.slot||0,e.key);growl(e.key)}else ping();
   if(e.hp<=0&&!e.dead){e.dead=1;if(S.stats)S.stats.kills++;Scene.die(e.slot||0,e.key);boom();deathCry();if(S.foes)S.enemy=primary()}
   if(PHASES[e.key]&&!e.p2&&e.hp>0&&e.hp<e.maxHp/2){e.p2=1;const P2=PHASES[e.key];setTimeout(()=>toast(P2.n+': '+P2.d.toUpperCase()),400);Scene.shake=10;roar()}
@@ -1812,7 +1812,7 @@ function livePad(on){let el=$('#lane');if(!el){el=document.createElement('div');
     const up=e=>{if(!LANE.edit)liveUp('p'+e.pointerId,e.timeStamp)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
   el.classList.toggle('on',!!on);lanePlace(el);LANE.on=!!on;if(on){LANE.taps=[];LANE.fx=[];LANE.bad=[];requestAnimationFrame(laneDraw)}else LANE.cues=null}
 // where the lane sits: PROF.laneC is its center as a share of the screen height (drag it in the guide)
-function lanePlace(el){const h=el.offsetHeight||Math.max(240,Math.min(innerHeight*.46,420)),c=(PROF.laneC??.5)*innerHeight;el.style.top=Math.max(h/2+6,Math.min(innerHeight-h/2-6,c))+'px'}
+function lanePlace(el){const h=el.offsetHeight||Math.max(240,Math.min(innerHeight*.46,420)),c=(PROF.laneC??1)*innerHeight;el.style.top=Math.max(h/2+6,Math.min(innerHeight-h/2-6,c))+'px'}
 function laneDrag(el,e){const y0=e.clientY,c0=el.getBoundingClientRect(),m0=c0.top+c0.height/2;el.setPointerCapture&&el.setPointerCapture(e.pointerId);
   const mv=ev=>{PROF.laneC=(m0+ev.clientY-y0)/innerHeight;lanePlace(el)},up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);const r=el.getBoundingClientRect();PROF.laneC=(r.top+r.height/2)/innerHeight;saveProf()};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
@@ -1852,6 +1852,7 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
   LANE.fx=LANE.fx.filter(f=>now-f.t<700);for(const f of LANE.fx){const a=(now-f.t)/700,col=f.b==='any'?'#f5e6c8':BANDCOL[f.b];
     x.strokeStyle=col;x.lineWidth=3*(1-a);x.globalAlpha=1-a;x.beginPath();x.arc(hx,Y[f.b],18+a*30,0,7);x.stroke();
     for(let k=0;k<6;k++){const px=hx-a*(40+k*22),py=wy(px)+Math.sin(k*2.1+a*9)*6*(1-a);x.fillStyle=k%2?'#fff':col;x.fillRect(px-2,py-2,4,4)}x.globalAlpha=1}
+  if(!LANE.edit&&LANE.combo>=3){x.fillStyle=LANE.combo>=10?'#ff7a1a':'#f5b942';x.font='16px Silkscreen,monospace';x.textAlign='right';x.textBaseline='top';x.fillText('COMBO ×'+LANE.combo,W-12,top+8)}
   if(LANE.edit){x.fillStyle='#f5b942';x.font='14px Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('DRAG UP OR DOWN',W/2,top+12);x.fillText('▲',W/2,top-2+bh*.5);x.fillText('▼',W/2,bot-bh*.5)}
   else if(!cues.length){x.fillStyle='rgba(245,230,200,.5)';x.font='12px Silkscreen,monospace';x.textAlign='center';x.fillText(one?'TAP ANYWHERE HERE':'TAP HIGH / MID / LOW HERE',hx,bot-8)}}
 addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;let b={'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'}[e.key.length===1?e.key.toLowerCase():e.key];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp,'k'+e.key.toLowerCase())}});
@@ -1877,38 +1878,46 @@ function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElem
 // Each damaging step gets a ring that closes on its beat; the pad button for the note due next lights up.
 const LIVEB=act=>act>=5?560:520; // ms per live beat. Act III to V songs use this tempo
 const SUBL=['','e','&amp;','a'];
-function liveStart(steps){
+function liveStart(steps,onHit){
   const lv=LV(),tapOnly=lv===1,sub=lv>=4?4:lv>=3?2:1,e8=sub>1,B=LIVEB(S.act),W=(sub===4?[-70,66]:e8?[-150,140]:[-200,180]).map(x=>has('metronome')?x+Math.sign(x)*60:x),n=LEN(),auto=!!window.__autoLive||!!(S.tf&&S.tf.autoP),CI=auto?0:4;
   const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
-  const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null});
+  const G=gates(),cues=[];steps.forEach((st,s)=>{if(st.dmg>0){if(!G.includes(s)){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null,tail:1});return}cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null});
     // in-between notes follow the riff: its rhythm says where, and the line steps up or down with the melody
     const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s),i=NOTES.indexOf(noteAt(s));return NOTES[Math.max(0,Math.min(2,i+(d>2?1:d<-2?-1:0)))]};
     if(sub===2&&m&4)cues.push({s,b:sb(2),at:T(s)+B/2,k:2,and:1,r:null});
     if(sub===4)for(let k=1;k<4;k++)if(m&(1<<k))cues.push({s,b:sb(k),at:T(s)+B*k/4,k,and:1,r:null})}});
   // gate notes: a note with at least a beat of rest after it gets a tail. Hold until the tail ends for full power; let go early and it deals less
-  cues.forEach((c,i)=>{const nx=cues[i+1],gap=(nx?nx.at:T(n))-c.at;if(gap>=B*1.5)c.len=Math.min(B*2.5,gap-B/2)});
+  {const tap=cues.filter(c=>!c.tail);tap.forEach((c,i)=>{const nx=tap[i+1],gap=(nx?nx.at:T(n))-c.at;if(gap>=B*1.5)c.len=Math.min(B*2.5,gap-B/2)});
+   // a tail step stretches the note before it into a hold that runs through its beat
+   cues.forEach(c=>{if(!c.tail)return;const o=tap.filter(q=>q.at<c.at).pop();if(o){c.owner=o;o.len=Math.max(o.len||0,c.at-o.at+B*.4);c.b=o.b}});}
+  // each note carries its share of the step's damage and lands it on the enemy the moment it resolves (a hold pays half on press)
+  cues.forEach(c=>{c.sh=1/cues.filter(q=>q.s===c.s).length;c.paid=0});
+  // combo: each clean hit in a row adds 5% damage (10% with a Pulse VCO or Daisy Chain), up to +50%. A miss, wrong note or extra tap resets it
+  const crate=S.rack.some(m=>m.key==='pulse')||(S.tf&&S.tf.chain)?.1:.05;LANE.combo=0;
+  const pay=(c,f)=>{const d=f-c.paid;if(d>0&&onHit&&!auto){c.paid=f;onHit(c,d*c.sh*(1+Math.min(.5,LANE.combo*crate)))}};
   const waits=[],settle=()=>waits.forEach(w=>{if(!w.done&&cues.filter(c=>c.s===w.s).every(c=>c.r!==null)){w.done=1;w.res(cues.filter(c=>c.s===w.s).map(c=>c.f))}});
   if(auto)cues.forEach(c=>{c.r=true;c.f=window.__autoLive?1:.85});
-  const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=innerWidth/2,ln=$('#lane'),lr=ln&&ln.getBoundingClientRect();LANE.cues=cues;LANE.B=B;
+  const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=innerWidth/2,ln=$('#lane'),lr=ln&&ln.getBoundingClientRect();LANE.cues=cues.filter(c=>!c.tail);LANE.B=B;
   // click track, scheduled on the audio clock
   if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
     Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(sub===2)clk(T(s)+B/2,0,1);if(sub===4)for(let k=1;k<4;k++)tone(master,'square',k===2?1250:1000,a0+(T(s)+B*k/4)/1000,.015,k===2?.03:.018)}}
   // count-in
-  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-150):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)+(q.len?'<i class="hold" style="--b:'+(q.b==='any'?'#f5e6c8':BANDCOL[q.b])+'">HOLD</i>':'')).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
+  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-150):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${cues.filter(q=>!q.tail).length} NOTES · ${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>q.tail?'<i class="rest">~ hold</i>':(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)+(q.len?'<i class="hold" style="--b:'+(q.b==='any'?'#f5e6c8':BANDCOL[q.b])+'">HOLD</i>':'')).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
     for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
   let sw=has('secondwind')?1:0;
-  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
+  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(!c.tail){if(ok&&v>=1)LANE.combo++;else if(!ok)LANE.combo=0}if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));pay(c,c.f);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
   // a wrong or off-time note sounds sour: the step's lead a semitone off, quiet
   const sour=c=>{if(!AC||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.wave!=='noise');if(v)voice({...v,semi:(c.k?riffSub(c.s,c.k):riffAt(c.s))+1,dmg:3,echo:0,rat:0,loud:.5},c.s,AC.currentTime)};
   const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===c.b&&x.wave!=='noise')||{band:c.b,wave:'triangle',fx:[]};voice({...v,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
   if(!auto)cues.forEach(c=>{
+    if(c.tail){at(c.at,()=>{if(c.owner&&c.owner.hold){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else if(!c.owner){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else fin(c,false)});return}
     at(c.at+W[1],()=>{if(!c.hold)fin(c,false)});
     if(c.len)at(c.at+c.len,()=>{if(c.hold)fin(c,true,1)})});
   // penalties: a wrong note deals .35 (a miss .5); an extra tap with no note near takes .15 off the next note
-  const extra=c=>{if(has('gridsnap'))return;if(c)c.pen=Math.min(.6,(c.pen||0)+.15);LANE.bad.push({t:performance.now()});S.extraT=(S.extraT||0)+1};
-  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold);if(!c)return extra(null);const dt=now-c.at;if(dt<W[0]-150)return extra(c);const right=c.b==='any'||x===c.b,ok=right&&dt>=W[0]&&dt<=W[1];
+  const extra=c=>{if(has('gridsnap'))return;LANE.combo=0;if(c)c.pen=Math.min(.6,(c.pen||0)+.15);LANE.bad.push({t:performance.now()});S.extraT=(S.extraT||0)+1};
+  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold&&!q.tail);if(!c)return extra(null);const dt=now-c.at;if(dt<W[0]-150)return extra(c);const right=c.b==='any'||x===c.b,ok=right&&dt>=W[0]&&dt<=W[1];
     if(!ok&&!right&&dt>=W[0]&&dt<=W[1]){sour(c);fin(c,false,.35);return}
-    if(ok){if(c.k)ping(c);else{playStep(steps[c.s],c.s);Scene.fire(steps[c.s])}}else if(dt>=W[0]&&dt<=W[1])sour(c);if(ok&&c.len){c.hold={id,t:now};LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
+    if(ok){if(c.k)ping(c);else{playStep(steps[c.s],c.s);Scene.fire(steps[c.s])}}else if(dt>=W[0]&&dt<=W[1])sour(c);if(ok&&c.len){c.hold={id,t:now};pay(c,.5);LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
   // letting go: a gate note held to 85% of its tail or more counts as full
   LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;const h=(now-c.at)/c.len;const H=has('sustain')?.6:.85;fin(c,true,h>=H?1:.5+.5*Math.max(0,h)/H)};
   return{auto,T,
@@ -1931,22 +1940,23 @@ async function runPatch(){
   if(S.tut==null){const t=steps.reduce((a,x)=>a+x.dmg,0);S.lastDmg=S.lastDmg>0?S.lastDmg*.65+t*.35:t}
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive&&!(S.tf&&S.tf.autoP)){PROF.liveSeen=PROF.liveSeen||{};const sk='p'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps)}
+  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive&&!(S.tf&&S.tf.autoP)){PROF.liveSeen=PROF.liveSeen||{};const sk='p'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps,(c,fr)=>{const st=steps[c.s];st.per.forEach(p=>{const d=Math.round(p.dmg*fr),bc={};(p.v||[]).forEach(v=>bc[v.band]=(bc[v.band]||0)+v.dmg);const top=Object.keys(bc).sort((a,b)=>bc[b]-bc[a])[0];if(d&&p.f.hp>0){hurtEnemy(d,p.f,BANDCOL[top]);if(!st.mir&&p.f.hp>0&&(p.f.key==='sentinel'||p.f.key==='glasssentinel')){st.mir=1;if(p.f.key==='sentinel'){toast('MIRRORED 1');hurtPlayer(1)}else hurtPlayer(2)}}});render();if(!alive().length)L&&L.stop()})}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
     if(L)await L.until(L.T(s));
     S.runStep=s;render();if(!L||L.auto){playStep(st,s);Scene.fire(st)}
-    if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,v)=>a+v,0)/res.length,miss=res.filter(v=>v<=.5).length;lp+=st.dmg;lr+=st.dmg*f;
-      if(f<1){st.per.forEach(p=>p.dmg=Math.floor(p.dmg*f));st.dmg=Math.floor(st.dmg*f)}
-      S.missT=(S.missT||0)+miss;
-      if(miss)alive().forEach(fo=>{if(fo.key==='hushprime'||fo.key==='signalleech'){const h=Math.round(fo.maxHp*.03*miss);fo.hp=Math.min(fo.maxHp,fo.hp+h);floatView(fo,'+'+h,'#7ee08a')}})}}
-    else await sleep(210*sd);
+    // live: notes hit the enemy as you play them (see liveStart's onHit); this loop only keeps the beat
+    const lv=L&&!L.auto;
+    if(L&&L.auto&&st.dmg>0)await L.result(s);else if(!L)await sleep(210*sd);
     if(st.arm){S.shield+=st.arm;floatAt('.hud','+'+st.arm+' ARMOR','#4fb3e8')}
-    st.per.forEach(p=>{if(p.dmg&&p.f.hp>0){hurtEnemy(p.dmg,p.f);if(p.f.key==='sentinel'&&p.f.hp>0){setTimeout(()=>toast('MIRRORED 1'),100);hurtPlayer(1)}if(p.f.key==='glasssentinel'&&p.f.hp>0)hurtPlayer(2)}});
+    if(!lv)st.per.forEach(p=>{if(p.dmg&&p.f.hp>0){hurtEnemy(p.dmg,p.f);if(p.f.key==='sentinel'&&p.f.hp>0){setTimeout(()=>toast('MIRRORED 1'),100);hurtPlayer(1)}if(p.f.key==='glasssentinel'&&p.f.hp>0)hurtPlayer(2)}});
     alive().forEach(f=>{if(f.key==='banshee'&&!st.per.some(p=>p.f===f&&p.dmg)){f.hp=Math.min(f.maxHp,f.hp+2);floatView(f,'+2','#7ee08a')}});
     render();if(!L)await sleep(290*sd);
     if(!alive().length||S.hp<=0)break;
   }
+  // live: wait for the last notes (and holds) to resolve, then count hits and misses
+  if(L&&!L.auto){if(alive().length)for(let s=0;s<LEN();s++){const st=steps[s];if(!(st.dmg>0))continue;const res=await L.result(s),f=res.reduce((a,v)=>a+v,0)/res.length,miss=res.filter(v=>v<=.5).length;lp+=st.dmg;lr+=st.dmg*f;
+    S.missT=(S.missT||0)+miss;if(miss)alive().forEach(fo=>{if(fo.key==='hushprime'||fo.key==='signalleech'){const h=Math.round(fo.maxHp*.03*miss);fo.hp=Math.min(fo.maxHp,fo.hp+h);floatView(fo,'+'+h,'#7ee08a')}})}}
   /* how much of the planned damage your taps delivered, per live level: enemy health assumes the same misses */
   if(L&&lp>0&&!L.auto){S.liveF=S.liveF||{};const k=LV(),o=S.liveF[k]??LIVEG[k];S.liveF[k]=o*.7+(lr/lp)*.3}
   if(L){L.stop();await sleep(250);if((S.missT||0)>=2)alive().forEach(fo=>{if(fo.key==='transmitter'){fo.str+=4;toast('THE TRANSMITTER: +4 POWER')}})}
@@ -3877,7 +3887,7 @@ function render(){
   <div class="plabel"><span>Patch preview</span><span class="heat ${(S.heat||0)>=7?'hot':''}" aria-label="Heat ${S.heat||0} of 10">HEAT&nbsp;${Array.from({length:HEATMAX},(_,i)=>`<i class="${i<(S.heat||0)?'on':''}"></i>`).join('')}</span></div>
   <div class="preview ${LEN()>4?'long':''}">${steps.map((s,i)=>`<div class="step ${s.hit?'rzhit':''} ${S.mute===i&&bio()===5||S.jam&&S.jam.includes(i)?'muted':''} ${gates().includes(i)?'g':''} ${S.runStep===i?'on':''}" ${e&&e.key==='conductor'&&e.mark===i?'style="border-color:#ff3a3a;box-shadow:0 0 10px #ff3a3a"':''}><div class="sn"><span class="led"></span>${i+1}</div><div class="sd">${s.dmg}</div>${s.rz?`<div class="rz" style="color:${BANDCOL[s.rz.b]}">◆${NOTEL[s.rz.b]}×2${s.hit?' ✓':''}</div>`:''}</div>`).join('')}<div class="total">TOTAL<b>${total}</b></div></div>
   <div class="awrow"><button class="ghost uiaw ${autoOn&&!S.autoPause?'awon':''} ${autoOn&&S.autoPause?'awpause':''}" data-act="autowire" aria-pressed="${autoOn?'true':'false'}">AUTO-WIRE: ${autoOn?(S.autoPause?'PAUSED · TAP TO REWIRE':'ON'):'OFF'}</button></div>
-  <div class="rackwrap" id="wrap"><div class="rack">${modHTML({uid:'seq',key:'seq'})}${S.rack.filter(m=>!CARDS[m.key].fx&&!CARDS[m.key].rail).map(modHTML).join('')}${slots.join('')}${modHTML({uid:'out',key:'out'})}</div><div class="fxlabel raillabel"><span>UTILITY RAIL</span><span>${railUsed()}/${RAIL_MAX} · no slot cost</span></div><div class="rack railrack">${S.rack.filter(m=>CARDS[m.key].rail).map(modHTML).join('')}${Array.from({length:Math.max(0,RAIL_MAX-railUsed())},()=>'<div class="mod empty">rail</div>').join('')}</div><div class="fxlabel"><span>FX RACK</span><span>${fxUsed()}/${S.fxSlots??2}</span></div><div class="rack fxrack">${S.rack.filter(m=>CARDS[m.key].fx).map(modHTML).join('')}${Array.from({length:Math.max(0,(S.fxSlots??2)-fxUsed())},()=>'<div class="mod empty">fx slot</div>').join('')}</div><svg class="cables" id="cab"></svg></div>
+  <div class="rackwrap" id="wrap"><div class="rack">${modHTML({uid:'seq',key:'seq'})}${S.rack.filter(m=>!CARDS[m.key].fx&&!CARDS[m.key].rail).map(modHTML).join('')}${slots.join('')}</div><div class="fxlabel raillabel"><span>OUTPUT + UTILITY RAIL</span><span>${railUsed()}/${RAIL_MAX} · no slot cost</span></div><div class="rack railrack">${modHTML({uid:'out',key:'out'})}${S.rack.filter(m=>CARDS[m.key].rail).map(modHTML).join('')}${Array.from({length:Math.max(0,RAIL_MAX-railUsed())},()=>'<div class="mod empty">rail</div>').join('')}</div><div class="fxlabel"><span>FX RACK</span><span>${fxUsed()}/${S.fxSlots??2}</span></div><div class="rack fxrack">${S.rack.filter(m=>CARDS[m.key].fx).map(modHTML).join('')}${Array.from({length:Math.max(0,(S.fxSlots??2)-fxUsed())},()=>'<div class="mod empty">fx slot</div>').join('')}</div><svg class="cables" id="cab"></svg></div>
   ${e?`<button class="prev" id="prev" data-act="preview" aria-label="Hear the patch" ${S.phase!=='play'?'disabled':''}>HEAR THE PATCH ♪</button>`:''}
   <p class="hint">${hint}</p>`;
   S.fresh=null;
