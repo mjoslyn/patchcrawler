@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .lcount b{position:absolute;left:-80px;width:160px;top:-44px;text-align:center;font:64px Silkscreen,monospace;color:#fff;text-shadow:3px 3px 0 #000,0 0 18px #ff5a3a}
 .lcount b.pop{animation:lpop .2s ease-out}
 @keyframes lpop{from{transform:scale(1.5);opacity:.4}to{transform:scale(1);opacity:1}}
-.lcount .lseq{position:absolute;left:-180px;width:360px;top:62px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.lgrid{position:fixed;left:0;right:0;z-index:61;pointer-events:none;background:rgba(6,5,4,.94);padding:6px;border-top:1px solid #3a302a;border-bottom:1px solid #3a302a}.lgrid .lseq{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.lgrid .lseq span{flex:1 1 0;min-width:72px;justify-content:center;transition:background .1s}.lgrid .lseq span.now{background:#3a2a12;border-color:#f5b942;box-shadow:0 0 10px rgba(245,185,66,.6)}.lgrid .lseq span.hit{border-color:#7ee08a}.lgrid .lseq span.miss{border-color:#ff3a3a;background:rgba(60,8,8,.85)}
 .lseq span{display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(0,0,0,.75);border:1px solid #4a3f35;font:11px Silkscreen,monospace}
 .lseq span.off{opacity:.4}.lseq em{font-style:normal;color:#a89880;margin-right:2px}
 .lseq i{font-style:normal;color:var(--b)}.lseq i.rest{color:#a89880}.lseq u{text-decoration:none;color:#fff}.lseq i.hold{font-size:.7em;opacity:.8;margin-left:2px}
@@ -1902,10 +1902,15 @@ function liveStart(steps,onHit){
   if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
     Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(sub===2)clk(T(s)+B/2,0,1);if(sub===4)for(let k=1;k<4;k++)tone(master,'square',k===2?1250:1000,a0+(T(s)+B*k/4)/1000,.015,k===2?.03:.018)}}
   // count-in
-  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-150):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${cues.filter(q=>!q.tail).length} NOTES · ${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>q.tail?'<i class="rest">~ hold</i>':(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)+(q.len?'<i class="hold" style="--b:'+(q.b==='any'?'#f5e6c8':BANDCOL[q.b])+'">HOLD</i>':'')).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
+  // the whole riff stays on screen above the lane (below it if the lane sits at the top): the step now playing lights, hits go green, misses red
+  const grid=document.createElement('div');grid.className='lgrid';grid.innerHTML=`<div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>q.tail?'<i class="rest">~ hold</i>':(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)+(q.len?'<i class="hold" style="--b:'+(q.b==='any'?'#f5e6c8':BANDCOL[q.b])+'">HOLD</i>':'')).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(grid);
+  const seqH=grid.offsetHeight||40;if(lr){if(lr.top>seqH+70)grid.style.bottom=(innerHeight-lr.top+6)+'px';else grid.style.top=(lr.bottom+6)+'px'}
+  const gsp=[...grid.querySelectorAll('.lseq>span')];steps.forEach((st,s)=>at(T(s)-30,()=>{gsp.forEach((x,q)=>x.classList.toggle('now',q===s))}));
+  const gmark=s=>{const cs=cues.filter(q=>q.s===s),sp=gsp[s];if(!sp)return;if(cs.some(q=>q.r===false))sp.classList.add('miss');else if(cs.every(q=>q.r===true))sp.classList.add('hit')};
+  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-(seqH+150)):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${cues.filter(q=>!q.tail).length} NOTES · ${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small>`;document.body.appendChild(cnt);
     for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
   let sw=has('secondwind')?1:0;
-  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(!c.tail){if(ok&&v>=1)LANE.combo++;else if(!ok)LANE.combo=0}if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));pay(c,c.f);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
+  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(!c.tail){if(ok&&v>=1)LANE.combo++;else if(!ok)LANE.combo=0}if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));pay(c,c.f);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});gmark(c.s);settle()};
   // a wrong or off-time note sounds sour: the step's lead a semitone off, quiet
   const sour=c=>{if(!AC||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.wave!=='noise');if(v)voice({...v,semi:(c.k?riffSub(c.s,c.k):riffAt(c.s))+1,dmg:3,echo:0,rat:0,loud:.5},c.s,AC.currentTime)};
   const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===c.b&&x.wave!=='noise')||{band:c.b,wave:'triangle',fx:[]};voice({...v,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
@@ -1923,7 +1928,7 @@ function liveStart(steps,onHit){
   return{auto,T,
     until:t=>sleep(Math.max(0,t-performance.now())),
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
-    stop(){timers.forEach(clearTimeout);cues.forEach(c=>{if(c.r===null){c.r=!!c.hold;c.f=c.hold?1:.5;c.hold=null}});cnt&&cnt.remove();LIVE.cb=LIVE.up=null;settle()}}}
+    stop(){timers.forEach(clearTimeout);cues.forEach(c=>{if(c.r===null){c.r=!!c.hold;c.f=c.hold?1:.5;c.hold=null}});cnt&&cnt.remove();grid.remove();LIVE.cb=LIVE.up=null;settle()}}}
 // expected share of planned damage before you have played a level (a miss deals half)
 const LIVEG=[1,.9,.82,.74,.66];
 const liveF=()=>{const k=LV();return k?(S.liveF&&S.liveF[k])??LIVEG[k]:1};
