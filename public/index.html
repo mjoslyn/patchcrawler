@@ -162,6 +162,10 @@ body.inplay .hudcards{display:block}body.inplay #scope{display:none}
 #hsheet.on{transform:none;pointer-events:auto}
 #hsheet .shd{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;background:#2a231e;padding:6px 0 0;font-family:Silkscreen;font-size:13px;color:var(--mute)}
 #hsheet .shd b{color:var(--audio)}
+#hsheet .fb{margin:4px 0 2px;padding:6px 8px;background:rgba(0,0,0,.35);border-left:3px solid #ff5a3a;font-size:14px;line-height:1.35}
+#hsheet .fbn{font-family:Silkscreen;font-size:11px;color:var(--mute)}
+#hsheet .fbl .chip{font-size:11px;padding:0 4px}#hsheet .fbl .g{color:var(--good)}#hsheet .fbl .r{color:#ff6b5a}#hsheet .fbl .y{color:#ffc04a}
+#hsheet .fbr{color:#e8dccb;font-size:13px}#hsheet .fbr b{color:#ffc04a}
 #hsheet .shd button{width:48px;height:44px;font-size:26px;padding:0;margin:0}
 @media(min-width:1000px){#hsheet,.hudcards{display:none!important}body.inplay #scope{display:block}}
 #cmodal .swl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
@@ -3807,6 +3811,12 @@ function statPanel(f,letter){
   if(PHASES[f.key]&&f.key!=='sleeper')row(f.p2?'PHASE 2':'AT ½ HP',PHASES[f.key].d.replace(/^it /,'It '),f.p2?'hot2':'');
   return `<div class="spanel">${letter?`<div class="sph">${letter} · ${d.name}</div>`:''}<div class="sgrid">${rows.join('')}</div></div>`;
 }
+// short foe summary for the phone hand sheet: what it takes extra, its weak spot and its rule, so you can pick cards without scrolling
+function foeBrief(f){const d=BEST[f.key],rx=bio()===3||bio()===15?3:2,p=[];
+  if(f.weak||f.resist)p.push([f.weak?`${chip(f.weak)} <b class="g">1.5×</b>`:'',f.resist?`${chip(f.resist)} <b class="r">0.5×</b>`:''].filter(Boolean).join(' '));
+  if(f.reso&&f.reso.length)p.push(`Weak spot ${f.reso.map(z=>`${chip(z.b)} step ${z.st+1}`).join(' or ')} <b class="y">${rx}×</b>`);
+  let r='';if(d.passive){const k=d.passive.indexOf(':');r=`<div class="fbr"><b>${d.passive.slice(0,k)}</b> ${d.passive.slice(k+1).trim()}</div>`}
+  return `<div class="fb"><div class="fbn">${d.name}</div><div class="fbl">${p.join(' · ')}</div>${r}</div>`}
 function intentText(it,str){
   const p=[];
   if(it.atk)p.push('ATTACK '+atkVal(it,{str})+(it.hits?' ×'+it.hits:''));
@@ -4001,7 +4011,7 @@ function sheetDraw(){const sh=$('#hsheet');if(!sh)return;const play=S&&S.phase==
   const can=S&&S.hand&&S.hand.some(c=>CARDS[c.key].type!=='curse'&&costOf(c)<=S.energy);if(SHEET&&!can)SHEET=0;
   if(!play||!SHEET){sh.classList.remove('on');return}
   const hud=document.querySelector('.hud');if(hud)document.documentElement.style.setProperty('--hudh',hud.offsetHeight+'px');
-  sh.innerHTML=`<div class="shd"><span>YOUR HAND · <b>${S.energy}</b> POWER</span><button data-act="sheet" data-v="0" aria-label="Hide cards">×</button></div><div class="hand">${S.hand.map((c,i)=>cardHTML(c,i,'play')).join('')}</div>`;sh.classList.add('on')}
+  sh.innerHTML=`<div class="shd"><span>YOUR HAND · <b>${S.energy}</b> POWER</span><button data-act="sheet" data-v="0" aria-label="Hide cards">×</button></div>${(S.foes?alive():S.enemy?[S.enemy]:[]).map(foeBrief).join('')}<div class="hand">${S.hand.map((c,i)=>cardHTML(c,i,'play')).join('')}</div>`;sh.classList.add('on')}
 function render(){
   if(typeof S!=='undefined'&&S)syncCodex();sheetDraw();
   const e=S.enemy,steps=computeSteps(),total=steps.reduce((a,s)=>a+s.dmg,0);
