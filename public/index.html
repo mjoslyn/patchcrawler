@@ -50,7 +50,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .lcount .lseq{position:absolute;left:-180px;width:360px;top:62px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
 .lseq span{display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(0,0,0,.75);border:1px solid #4a3f35;font:11px Silkscreen,monospace}
 .lseq span.off{opacity:.4}.lseq em{font-style:normal;color:#a89880;margin-right:2px}
-.lseq i{font-style:normal;color:var(--b)}.lseq i.rest{color:#a89880}.lseq u{text-decoration:none;color:#fff}
+.lseq i{font-style:normal;color:var(--b)}.lseq i.rest{color:#a89880}.lseq u{text-decoration:none;color:#fff}.lseq i.hold{font-size:.7em;opacity:.8;margin-left:2px}
 .lcount small{position:absolute;left:-140px;width:280px;top:34px;text-align:center;font:13px Silkscreen,monospace;color:#f5e6c8;text-shadow:2px 2px 0 #000}
 @keyframes lring{from{transform:scale(2.6);opacity:.2}to{transform:scale(1);opacity:1}}
 </style>
@@ -1779,12 +1779,15 @@ async function previewPatch(){
 const LIVE={cb:null};
 // live level: 0 off, 1 taps (Act II), 2 notes (Act III), 3 8th notes (Act IV), 4 16th notes (Act V)
 const LV=()=>S&&S.act>=2?Math.min(4,S.act-1):0;
-const liveTap=(b,t)=>{const n=performance.now();if(!(t>0)||Math.abs(t-n)>1000)t=n;LANE.taps.push({b,t:n});LIVE.cb&&LIVE.cb(b,t)};
+const liveT=t=>{const n=performance.now();return t>0&&Math.abs(t-n)<1000?t:n};
+const liveTap=(b,t,id)=>{LANE.taps.push({b,t:performance.now()});LIVE.cb&&LIVE.cb(b,liveT(t),id)};
+const liveUp=(id,t)=>{LIVE.up&&LIVE.up(id,liveT(t))};
 /* the live lane: a waveform line across the middle of the screen. Notes ride the line from the right to the hit point at the center;
    tap the top third for HIGH, the middle for MID, the bottom for LOW (anywhere in Act II). Hit sparks and misses stay on the line. */
 const LANE={cues:null,taps:[],fx:[],B:520,on:0};
 function livePad(on){let el=$('#lane');if(!el){el=document.createElement('div');el.id='lane';el.innerHTML='<canvas></canvas><button class="ldone">DONE</button>';document.body.appendChild(el);addEventListener('resize',()=>lanePlace(el));
-    el.addEventListener('pointerdown',e=>{if(e.target.closest('.ldone'))return;e.preventDefault();if(LANE.edit){laneDrag(el,e);return}const r=el.getBoundingClientRect(),f=(e.clientY-r.top)/r.height;liveTap(LV()===1?'any':f<1/3?'high':f<2/3?'mid':'low',e.timeStamp)})}
+    el.addEventListener('pointerdown',e=>{if(e.target.closest('.ldone'))return;e.preventDefault();if(LANE.edit){laneDrag(el,e);return}const r=el.getBoundingClientRect(),f=(e.clientY-r.top)/r.height;el.setPointerCapture&&el.setPointerCapture(e.pointerId);liveTap(LV()===1?'any':f<1/3?'high':f<2/3?'mid':'low',e.timeStamp,'p'+e.pointerId)});
+    const up=e=>{if(!LANE.edit)liveUp('p'+e.pointerId,e.timeStamp)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
   el.classList.toggle('on',!!on);lanePlace(el);LANE.on=!!on;if(on){LANE.taps=[];LANE.fx=[];requestAnimationFrame(laneDraw)}else LANE.cues=null}
 // where the lane sits: PROF.laneC is its center as a share of the screen height (drag it in the guide)
 function lanePlace(el){const h=el.offsetHeight||Math.max(240,Math.min(innerHeight*.46,420)),c=(PROF.laneC??.5)*innerHeight;el.style.top=Math.max(h/2+6,Math.min(innerHeight-h/2-6,c))+'px'}
@@ -1802,7 +1805,7 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
     const tp=LANE.taps.filter(q=>now-q.t<160&&(q.b===b||one)).length;if(tp){x.globalAlpha=.18;x.fillRect(0,top+bh*a0,W,bh*(a1-a0))}x.globalAlpha=1});
   if(!one){x.strokeStyle='rgba(255,255,255,.08)';x.setLineDash([4,6]);x.beginPath();x.moveTo(0,top+bh);x.lineTo(W,top+bh);x.moveTo(0,top+bh*2);x.lineTo(W,top+bh*2);x.stroke();x.setLineDash([])}
   // the waveform: pulled through every note, with a live ripple
-  const wy=px=>{const t=T(px);let sw=.04,sy=Y.mid*.04;for(const c of cues){const d=(t-c.at)/sig;if(d>-4&&d<4){const w=Math.exp(-d*d);sw+=w;sy+=w*Y[c.b]}}const hot=LANE.fx.reduce((a,f)=>a+Math.max(0,1-(now-f.t)/400),0);
+  const wy=px=>{const t=T(px);let sw=.04,sy=Y.mid*.04;for(const c of cues){if(c.len&&t>=c.at&&t<=c.at+c.len){sw+=1;sy+=Y[c.b];continue}const e=c.len&&t>c.at?t-c.at-c.len:t-c.at,d=e/sig;if(d>-4&&d<4){const w=Math.exp(-d*d);sw+=w;sy+=w*Y[c.b]}}const hot=LANE.fx.reduce((a,f)=>a+Math.max(0,1-(now-f.t)/400),0);
     return sy/sw+Math.sin(px*.09-now*.012)*(2+hot*5)+Math.sin(px*.23+now*.007)*1.2};
   const pts=[];for(let px=0;px<=W;px+=3)pts.push([px,wy(px)]);
   x.lineJoin='round';[[9,'rgba(255,90,40,.18)'],[4,'rgba(255,190,120,.55)'],[1.6,'#fff6e8']].forEach(([lw,c])=>{x.lineWidth=lw;x.strokeStyle=c;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()});
@@ -1812,9 +1815,14 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
     x.lineWidth=3;x.strokeStyle=col;x.globalAlpha=w?1:.45;x.beginPath();x.arc(hx,y,18,0,7);x.stroke();if(w){x.fillStyle=col;x.globalAlpha=.35;x.fill();x.shadowColor=col;x.shadowBlur=18;x.stroke();x.shadowBlur=0}
     if(n2){x.setLineDash([4,4]);x.globalAlpha=.9;x.beginPath();x.arc(hx,y,25,0,7);x.stroke();x.setLineDash([])}
     x.globalAlpha=w?1:.6;x.fillStyle=col;x.font='13px Silkscreen,monospace';x.textAlign='right';x.textBaseline='middle';x.fillText(b==='any'?'TAP':BAND[b],hx-30,y);x.globalAlpha=1});
+  // gate tails ride the line; while you hold, the part past the center burns away
+  for(const c of cues){if(!c.len||c.r===false)continue;const a=X(c.at),e=X(c.at+c.len);let s0=c.hold||c.r===true?hx:a;if(c.r===true&&!c.hold&&now-c.rt>0)continue;if(e<s0||s0>W)continue;
+    const col=c.b==='any'?'#f5e6c8':BANDCOL[c.b];x.lineCap='round';x.strokeStyle=col;x.globalAlpha=c.hold?.9:.5;x.lineWidth=c.hold?12:9;if(c.hold){x.shadowColor=col;x.shadowBlur=16}
+    x.beginPath();for(let px=Math.max(0,s0);px<=Math.min(W,e);px+=4){const y=wy(px);px===Math.max(0,s0)?x.moveTo(px,y):x.lineTo(px,y)}x.stroke();x.shadowBlur=0;x.globalAlpha=1;
+    if(c.hold){const k=Math.floor(now/60)%3;x.fillStyle='#fff';x.globalAlpha=.8;x.beginPath();x.arc(hx,Y[c.b],10+k*3,0,7);x.fill();x.globalAlpha=1}}
   // notes ride the line
   for(const c of cues){const px=X(c.at);if(px<-30||px>W+30)continue;const y=wy(px),col=c.b==='any'?'#f5e6c8':BANDCOL[c.b],rad=c.k?10:14;
-    if(c.r===true)continue;
+    if(c.r===true||c.hold)continue;
     x.globalAlpha=c.r===false?Math.max(0,1-(now-(c.rt||now))/500):1;
     x.fillStyle=c.r===false?'#3a0d08':col;x.strokeStyle=c.r===false?'#ff3a2a':'#000';x.lineWidth=2;x.beginPath();x.arc(px,y,rad,0,7);x.fill();x.stroke();
     x.fillStyle=c.r===false?'#ff5a3a':'#000';x.font=(c.k?'10px':'12px')+' Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(c.r===false?'X':c.k?SUBL[c.k].replace('&amp;','&'):c.b==='any'?'':BAND[c.b][0],px,y+1);x.globalAlpha=1}
@@ -1824,14 +1832,15 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
     for(let k=0;k<6;k++){const px=hx-a*(40+k*22),py=wy(px)+Math.sin(k*2.1+a*9)*6*(1-a);x.fillStyle=k%2?'#fff':col;x.fillRect(px-2,py-2,4,4)}x.globalAlpha=1}
   if(LANE.edit){x.fillStyle='#f5b942';x.font='14px Silkscreen,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('DRAG UP OR DOWN',W/2,top+12);x.fillText('▲',W/2,top-2+bh*.5);x.fillText('▼',W/2,bot-bh*.5)}
   else if(!cues.length){x.fillStyle='rgba(245,230,200,.5)';x.font='12px Silkscreen,monospace';x.textAlign='center';x.fillText(one?'TAP ANYWHERE HERE':'TAP HIGH / MID / LOW HERE',hx,bot-8)}}
-addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;let b={'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'}[e.key.length===1?e.key.toLowerCase():e.key];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp)}});
+addEventListener('keydown',e=>{if(!LIVE.cb)return;if(e.repeat)return;let b={'1':'low','2':'mid','3':'high',a:'low',s:'mid',d:'high',j:'low',k:'mid',l:'high',ArrowLeft:'low',ArrowDown:'mid',ArrowRight:'high',' ':'any'}[e.key.length===1?e.key.toLowerCase():e.key];if(b&&LV()===1)b='any';if(b){e.preventDefault();liveTap(b,e.timeStamp,'k'+e.key.toLowerCase())}});
+addEventListener('keyup',e=>{if(LIVE.up)liveUp('k'+e.key.toLowerCase(),e.timeStamp)});
 // before live play: a how-to modal the first time in each act, then a count-in every time you fire
 function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElement('div');el.className='lmodal';
   const N=`<b style="color:${BANDCOL.low}">LOW</b>, <b style="color:${BANDCOL.mid}">MID</b> or <b style="color:${BANDCOL.high}">HIGH</b>`;
-  const li=A===1?['A click track counts you in. Then notes ride the glowing line toward the center.','Tap anywhere on the line\'s band just as a note reaches the center. On a keyboard, press space or any note key.','On beat: full damage. Too early or too late: that step deals half.']
-    :A===2?['A click track counts you in. Then notes ride the line toward the center.',`Each note sits at its height: HIGH at the top, MID in the middle, LOW at the bottom (${N}). The target for the next note lights up.`,'Tap that height just as the note reaches the center. On a keyboard, press 1, 2, 3 (or A, S, D) for LOW, MID, HIGH.','On beat with the right note: full damage. Wrong note, too early or too late: that step deals half.']
-    :A===3?['Same as before: tap each note\'s height as it reaches the center.','Some steps also have a second note on the off-beat, marked &amp;, halfway between clicks. Not every step has one, so watch the line.','A step with two notes splits its damage between them. Each miss halves its part.']
-    :['Same as before, but a beat can now hold up to four notes: on the click, then e, &amp; and a between clicks.','Soft ticks mark the 16ths. Small notes on the line are the in-between ones.','Rest your fingers on the line (or on 1, 2, 3) and tap lightly. A step splits its damage across its notes, and each miss halves its part.'];
+  const li=A===1?['A click track counts you in. Then notes ride the glowing line toward the center.','Tap anywhere on the line\'s band just as a note reaches the center. On a keyboard, press space or any note key.','On beat: full damage. Too early or too late: that step deals half.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
+    :A===2?['A click track counts you in. Then notes ride the line toward the center.',`Each note sits at its height: HIGH at the top, MID in the middle, LOW at the bottom (${N}). The target for the next note lights up.`,'Tap that height just as the note reaches the center. On a keyboard, press 1, 2, 3 (or A, S, D) for LOW, MID, HIGH.','On beat with the right note: full damage. Wrong note, too early or too late: that step deals half.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
+    :A===3?['Same as before: tap each note\'s height as it reaches the center.','Some steps also have a second note on the off-beat, marked &amp;, halfway between clicks. Not every step has one, so watch the line.','A step with two notes splits its damage between them. Each miss halves its part.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
+    :['Same as before, but a beat can now hold up to four notes: on the click, then e, &amp; and a between clicks.','Soft ticks mark the 16ths. Small notes on the line are the in-between ones.','Rest your fingers on the line (or on 1, 2, 3) and tap lightly. A step splits its damage across its notes, and each miss halves its part.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.'];
   el.innerHTML=`<div class="box"><p class="kick">${['','ACT II · KEEP THE BEAT','ACT III · PLAY THE NOTES','ACT IV · 8TH NOTES','ACT V · 16TH NOTES'][A]}</p><h2>${['','YOU ARE THE GATE','PLAY THE NOTES','PLAY THE 8TH NOTES','PLAY THE 16TH NOTES'][A]}</h2>
   <p class="evtext">${['','Your Sequencer is fried. It still picks the notes, but it cannot fire them. You keep the beat.','Now the note circuit is gone too. You keep the beat and pick every note.','The clock is going. Some steps now land twice.','The clock is gone. Notes come four to a beat.'][A]}</p>
   <ol class="lhow">${li.map(x=>`<li>${x}</li>`).join('')}</ol>
@@ -1852,23 +1861,29 @@ function liveStart(steps){
   const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null});
     if(sub===2&&Math.random()<.5)cues.push({s,b:noteAt((s+1)%n),at:T(s)+B/2,k:2,and:1,r:null});
     if(sub===4)for(let k=1;k<4;k++)if(Math.random()<.4)cues.push({s,b:noteAt((s+k)%n),at:T(s)+B*k/4,k,and:1,r:null})}});
-  const waits=[],settle=()=>waits.forEach(w=>{if(!w.done&&cues.filter(c=>c.s===w.s).every(c=>c.r!==null)){w.done=1;w.res(cues.filter(c=>c.s===w.s).map(c=>c.r))}});
-  if(auto)cues.forEach(c=>c.r=true);
+  // gate notes: a note with at least a beat of rest after it gets a tail. Hold until the tail ends for full power; let go early and it deals less
+  cues.forEach((c,i)=>{const nx=cues[i+1],gap=(nx?nx.at:T(n))-c.at;if(gap>=B*1.5)c.len=Math.min(B*2.5,gap-B/2)});
+  const waits=[],settle=()=>waits.forEach(w=>{if(!w.done&&cues.filter(c=>c.s===w.s).every(c=>c.r!==null)){w.done=1;w.res(cues.filter(c=>c.s===w.s).map(c=>c.f))}});
+  if(auto)cues.forEach(c=>{c.r=true;c.f=1});
   const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=innerWidth/2,ln=$('#lane'),lr=ln&&ln.getBoundingClientRect();LANE.cues=cues;LANE.B=B;
   // click track, scheduled on the audio clock
   if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
     Music.sync(a0+p0/1000,B/1000);for(let k=0;k<CI;k++)clk(p0+k*B,k===0);for(let s=0;s<n;s++){clk(T(s),s%4===0);if(sub===2)clk(T(s)+B/2,0,1);if(sub===4)for(let k=1;k<4;k++)tone(master,'square',k===2?1250:1000,a0+(T(s)+B*k/4)/1000,.015,k===2?.03:.018)}}
   // count-in
-  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-150):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
+  let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-150):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)+(q.len?'<i class="hold" style="--b:'+(q.b==='any'?'#f5e6c8':BANDCOL[q.b])+'">HOLD</i>':'')).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
     for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
-  const fin=(c,ok)=>{if(c.r!==null)return;c.r=ok;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
+  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;c.f=f??(ok?1:.5);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
   if(!auto)cues.forEach(c=>{
-    at(c.at+W[1],()=>fin(c,false))});
-  LIVE.cb=auto?null:(x,now)=>{const c=cues.find(q=>q.r===null);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;fin(c,(c.b==='any'||x===c.b)&&dt>=W[0]&&dt<=W[1])};
+    at(c.at+W[1],()=>{if(!c.hold)fin(c,false)});
+    if(c.len)at(c.at+c.len,()=>{if(c.hold)fin(c,true,1)})});
+  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;const ok=(c.b==='any'||x===c.b)&&dt>=W[0]&&dt<=W[1];
+    if(ok&&c.len){c.hold={id,t:now};LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
+  // letting go: a gate note held to 85% of its tail or more counts as full
+  LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;const h=(now-c.at)/c.len;fin(c,true,h>=.85?1:.5+.5*Math.max(0,h)/.85)};
   return{T,
     until:t=>sleep(Math.max(0,t-performance.now())),
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
-    stop(){timers.forEach(clearTimeout);cues.forEach(c=>{c.r=c.r??false});cnt&&cnt.remove();LIVE.cb=null;settle()}}}
+    stop(){timers.forEach(clearTimeout);cues.forEach(c=>{if(c.r===null){c.r=!!c.hold;c.f=c.hold?1:.5;c.hold=null}});cnt&&cnt.remove();LIVE.cb=LIVE.up=null;settle()}}}
 // expected share of planned damage before you have played a level (a miss deals half)
 const LIVEG=[1,.9,.82,.74,.66];
 const liveF=()=>{const k=LV();return k?(S.liveF&&S.liveF[k])??LIVEG[k]:1};
@@ -1885,12 +1900,12 @@ async function runPatch(){
   if(S.tut==null){const t=steps.reduce((a,x)=>a+x.dmg,0);S.lastDmg=S.lastDmg>0?S.lastDmg*.65+t*.35:t}
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};const sk='v'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps)}
+  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};const sk='h'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps)}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
     if(L)await L.until(L.T(s));
     S.runStep=s;render();playStep(st,s);Scene.fire(st);
-    if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,ok)=>a+(ok?1:.5),0)/res.length,miss=res.filter(x=>!x).length;lp+=st.dmg;lr+=st.dmg*f;
+    if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,v)=>a+v,0)/res.length,miss=res.filter(v=>v<=.5).length;lp+=st.dmg;lr+=st.dmg*f;
       if(f<1){st.per.forEach(p=>p.dmg=Math.floor(p.dmg*f));st.dmg=Math.floor(st.dmg*f)}
       S.missT=(S.missT||0)+miss;
       if(miss)alive().forEach(fo=>{if(fo.key==='hushprime'||fo.key==='signalleech'){const h=Math.round(fo.maxHp*.03*miss);fo.hp=Math.min(fo.maxHp,fo.hp+h);floatView(fo,'+'+h,'#7ee08a')}})}}
