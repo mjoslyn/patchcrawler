@@ -125,16 +125,19 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .cports span{width:10px;height:10px;border-radius:50%;border:2.5px solid}
 /* hand: every card visible at once, a wrapping grid of compact cards. Headline first; full text in the details modal */
 .hand{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 8px!important;overflow:visible!important;padding:18px 2px 6px!important}
-.hand .card{width:auto!important;min-height:0!important;padding:8px 8px 6px!important;border-top-width:6px!important}
-.hand .cname{font-size:12px!important;margin:6px 26px 0 14px!important;line-height:1.1}
-.hand .chead{display:block;font-family:VT323;font-size:22px;line-height:1;color:#fff2dc;margin:6px 0 2px}
-.hand .ctype{font-size:11px!important;margin:0!important}
-.hand .cdesc{display:none}
-.hand .cost{width:30px!important;height:30px!important;font-size:24px!important;top:-14px!important;left:-6px!important}
-.hand .cports span{width:9px!important;height:9px!important;border-width:2px!important}
-.hand .cports{padding-top:4px}
+.card.cmp{width:auto!important;min-height:0!important;padding:8px 8px 6px!important;border-top-width:6px!important}
+.cmp .cname{font-size:12px!important;margin:6px 26px 0 14px!important;line-height:1.1}
+.cmp .chead{display:block;font-family:VT323;font-size:22px;line-height:1;color:#fff2dc;margin:6px 0 2px}
+.cmp .ctype{font-size:11px!important;margin:0!important}
+.cmp .cdesc{display:none}
+.cmp .cost{width:30px!important;height:30px!important;font-size:24px!important;top:-14px!important;left:-6px!important}
+.cmp .cports span{width:9px!important;height:9px!important;border-width:2px!important}
+.cmp .cports{padding-top:4px}
 .handwrap .hscroll{display:none!important}
 .chead{display:none}
+.choices .card.cmp,.shoprow .card.cmp{width:124px!important;min-height:132px!important}
+.choices .cmp .cname,.shoprow .cmp .cname{margin-right:2px!important}
+@media(max-width:700px){.choices .card.cmp,.shoprow .card.cmp{width:calc(33.3% - 8px)!important}.choices,.shoprow{gap:14px 8px!important}}
 .cinfo{position:absolute;top:-2px;right:-2px;width:34px;height:34px;display:grid;place-items:center;font-family:VT323;font-size:20px;color:var(--mute)}
 .cinfo::before{content:'';position:absolute;inset:-6px}
 .cinfo::after{content:'';position:absolute;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%}
@@ -161,8 +164,13 @@ body.inplay .hudcards{display:block}body.inplay #scope{display:none}
 #hsheet .shd b{color:var(--audio)}
 #hsheet .shd button{width:48px;height:44px;font-size:26px;padding:0;margin:0}
 @media(min-width:1000px){#hsheet,.hudcards{display:none!important}body.inplay #scope{display:block}}
+#cmodal .swl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+#cmodal .swl button{position:relative;min-height:64px;margin:0;padding:8px;text-align:left;border:1px solid #000;border-top:5px solid var(--c);background:linear-gradient(#3a322b,#241f1b);display:flex;flex-direction:column;gap:2px}
+#cmodal .swl button b{font-family:Silkscreen;font-size:12px}#cmodal .swl button span{font-family:VT323;font-size:19px;color:#fff2dc}
+#cmodal .swl button i{position:absolute;top:2px;right:4px;font-style:normal;font-size:9px;color:#ffb35a;font-family:Silkscreen}
+#cmodal .swl button[disabled]{opacity:.4}
 #cmodal .cmplay{border:2px solid #000;background:linear-gradient(#ff3d16,#8e1206);color:#fff}
-.hand .cname{margin-left:20px!important}
+.cmp .cname{margin-left:20px!important}
 .plabel{display:flex;justify-content:space-between;font-family:Silkscreen;font-size:11px;color:var(--mute);margin:10px 2px 4px}
 .preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:5px}
 .preview.long{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1810,7 +1818,7 @@ function playCard(i){
   if(costOf(c)>S.energy){toast('Not enough power');return}
   if(d.type==='module'&&d.rail&&railUsed()>=RAIL_MAX){toast('Utility rail full ('+RAIL_MAX+')');return}
   if(d.type==='module'&&d.fx&&fxUsed()>=(S.fxSlots??2)){toast('FX rack full: unmount one');return}
-  if(d.type==='module'&&!d.rail&&!d.fx&&used()>=S.slots){SWAP=SWAP===c?null:c;if(SWAP){SHEET=0;toast('Rack full: tap × on a module to swap')}render();return}
+  if(d.type==='module'&&!d.rail&&!d.fx&&used()>=S.slots){SWAP=SWAP===c?null:c;if(SWAP){SHEET=0;render();swapPick();return}render();return}
   S.hand.splice(i,1);S.energy-=costOf(c);if(S.stats)S.stats.cards++;
   if(d.type==='module'){const uid='m'+id();S.rack.push({uid,key:c.key,card:c});S.fresh=uid}
   else{
@@ -3966,15 +3974,26 @@ function cardHTML(c,i,act){
   const d=CARDS[c.key],afford=d.type!=='curse'&&costOf(c)<=S.energy;
   const ports=d.type==='module'?[...d.ins,...d.outs].map(([,t])=>`<span style="border-color:var(--${t})"></span>`).join(''):'';
   const rar=d.type!=='curse'&&act!=='play'&&CARDS[c.key]&&(POOL.includes(c.key)||RARES.includes(c.key))?RARITY(c.key):'';
-  return `<button class="card ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${act}" data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span>${d.short?`<span class="chead">${d.short}</span>`:''}<span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span>${act==='play'?`<span class="cinfo" data-act="cinfo" data-i="${i}" aria-label="Card details">i</span>`:''}</button>`;
+  const cmp=act==='play'||act==='reward'||act==='buycard',view=act==='reward'||act==='buycard';
+  return `<button class="card ${cmp?'cmp':''} ${d.type} ${d.fx?'fxc':''} ${rar?'r-'+rar:''} ${act==='play'&&!afford?'dim':''} ${act==='play'&&c===SWAP?'swapping':''}" data-act="${view?'cview':act}" ${view?`data-to="${act}"`:''} data-i="${i}" data-k="${c.key}" style="--c:${d.color}">${d.cost!=null?`<span class="cost">${costOf(c)}</span>`:''}<span class="cname">${d.name}${c.up?'+':''}</span>${d.short?`<span class="chead">${d.short}</span>`:''}<span class="ctype">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${archOf(c.key)?` · <span class="ctag" style="--tc:${ARCH[archOf(c.key)].c}">${ARCH[archOf(c.key)].n}</span>`:''}</span><span class="cdesc">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}${d.lore&&act!=='play'?`<i class="lore">${d.lore}</i>`:''}</span><span class="cports">${ports}</span>${act==='play'?`<span class="cinfo" data-act="cinfo" data-i="${i}" aria-label="Card details">i</span>`:''}</button>`;
 }
 // card details: hold a card in hand, or tap its i
-function cardInfo(i){const c=S.hand[i];if(!c)return;const d=CARDS[c.key],a=archOf(c.key),afford=d.type!=='curse'&&costOf(c)<=S.energy&&S.phase==='play';closeInfo();
+function cardInfo(i){const c=S.hand[i];if(!c)return;const d=CARDS[c.key];showCard(c,d.type!=='curse'&&costOf(c)<=S.energy&&S.phase==='play'?{l:'PLAY',ds:{act:'play',i:String(i)}}:null)}
+// reward and shop cards open here first; the button takes or buys
+function cardView(ds){const to=ds.to,i=+ds.i;if(to==='reward'){showCard({key:ds.k},{l:'TAKE',ds:{act:'reward',k:ds.k}});return}
+  if(to==='buycard'){const it=S.shop&&S.shop.items[i];if(!it)return;showCard({key:it.k},it.sold?null:{l:`BUY · ${it.p}V`,ds:{act:'buycard',i:String(i)}})}}
+function showCard(c,btn){const d=CARDS[c.key],a=archOf(c.key);closeInfo();
   const jk=d.type==='module'?[...d.ins.map(([n,t])=>[n,t,'in']),...d.outs.map(([n,t])=>[n,t,'out'])].map(([n,t,w])=>`<span style="--j:var(--${t})">${w==='in'?'in':'out'}: ${n}</span>`).join(''):'';
-  const m=document.createElement('div');m.id='cmodal';m.innerHTML=`<div class="cm" style="--c:${d.color}">${d.cost!=null?`<span class="cmc">${costOf(c)}</span>`:''}<h3>${d.name}${c.up?'+':''}</h3><div class="cmt">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${a?` · <span class="ctag" style="--tc:${ARCH[a].c}">${ARCH[a].n}</span>`:''}${c.sig?' · Signature':''}</div>${d.short?`<div class="cmh">${d.short}</div>`:''}<div class="cmd">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}</div>${jk?`<div class="cmj">${jk}</div>`:''}${d.lore?`<i class="lore">${d.lore}</i>`:''}<div class="cmb">${afford?`<button class="cmplay" data-cm="play">PLAY</button>`:''}<button data-cm="x">CLOSE</button></div></div>`;
-  const t0=performance.now();m.addEventListener('pointerup',e=>{e.stopPropagation();if(performance.now()-t0<350)return;const b=e.target.closest('[data-cm]');if(e.target===m||b&&b.dataset.cm==='x'){closeInfo();return}if(b&&b.dataset.cm==='play'){closeInfo();playCard(i)}});
+  const m=document.createElement('div');m.id='cmodal';m.innerHTML=`<div class="cm" style="--c:${d.color}">${d.cost!=null?`<span class="cmc">${costOf(c)}</span>`:''}<h3>${d.name}${c.up?'+':''}</h3><div class="cmt">${d.note?'Note':d.fx?'FX':d.rail?'Rail utility':d.type==='module'?'Module':d.type==='skill'?'Skill':'Curse'}${a?` · <span class="ctag" style="--tc:${ARCH[a].c}">${ARCH[a].n}</span>`:''}${c.sig?' · Signature':''}</div>${d.short?`<div class="cmh">${d.short}</div>`:''}<div class="cmd">${d.desc}${c.up?`<b style="color:var(--good)"> ${upNote(c)}</b>`:''}</div>${jk?`<div class="cmj">${jk}</div>`:''}${d.lore?`<i class="lore">${d.lore}</i>`:''}<div class="cmb">${btn?`<button class="cmplay" data-cm="play">${btn.l}</button>`:''}<button data-cm="x">CLOSE</button></div></div>`;
+  const t0=performance.now();m.addEventListener('pointerup',e=>{e.stopPropagation();if(performance.now()-t0<350)return;const b=e.target.closest('[data-cm]');if(e.target===m||b&&b.dataset.cm==='x'){closeInfo();return}if(b&&b.dataset.cm==='play'){closeInfo();act({...btn.ds})}});
   m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m)}
 function closeInfo(){const m=$('#cmodal');if(m)m.remove()}
+// rack full: pick the module to swap out in one tap. The card you played takes its slot; on phones the hand sheet comes back
+function swapPick(){if(!SWAP)return;const d=CARDS[SWAP.key],ms=S.rack.filter(m=>{const x=CARDS[m.key];return !x.rail&&!x.fx}),rk=x=>(x.card&&x.card.sig?2:0)-(S.cables.some(c=>c.fm===x.uid||c.tm===x.uid)?0:1);ms.sort((a,b)=>rk(a)-rk(b));closeInfo();
+  const m=document.createElement('div');m.id='cmodal';m.innerHTML=`<div class="cm swp" style="--c:${d.color}"><h3>RACK FULL</h3><div class="cmt">Swap out a module for <b style="color:${d.color}">${d.name}</b> (${d.short||''})</div><div class="swl">${ms.map(x=>{const k=CARDS[x.key],lk=x.card&&x.card.sig,idle=!S.cables.some(c=>c.fm===x.uid||c.tm===x.uid);return `<button data-sw="${x.uid}" ${lk?'disabled':''} style="--c:${k.color}"><b>${k.name}${x.card&&x.card.up?'+':''}</b><span>${lk?'Signature: stays':k.short||''}</span>${idle&&!lk?'<i>UNPATCHED</i>':''}</button>`}).join('')}</div><div class="cmb"><button data-cm="x">CANCEL</button></div></div>`;
+  const t0=performance.now();m.addEventListener('pointerup',e=>{e.stopPropagation();if(performance.now()-t0<350)return;const b=e.target.closest('[data-sw],[data-cm]');if(e.target===m||b&&b.dataset.cm==='x'){closeInfo();SWAP=null;render();return}
+    if(b&&b.dataset.sw&&!b.disabled){closeInfo();unmount(b.dataset.sw);if(!WIDE.matches){SHEET=1;sheetDraw()}}});
+  m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(m)}
 // phone hand sheet: opens itself at the start of each turn, closes when you fire, swap, or have nothing left to play
 let SHEET=0;
 function sheetDraw(){const sh=$('#hsheet');if(!sh)return;const play=S&&S.phase==='play'&&S.tut==null&&!WIDE.matches;document.body.classList.toggle('inplay',!!(S&&S.phase==='play'&&!WIDE.matches));
@@ -4134,7 +4153,7 @@ document.addEventListener('pointercancel',()=>{down=null});
 document.addEventListener('click',ev=>{if(performance.now()-lastAct<700)return;const b=ev.target.closest('[data-act]');if(b&&!b.disabled)act({...b.dataset})});
 ['contextmenu','selectstart','dragstart'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault()));
 function act(ds){
-  const b={dataset:ds};if(ds.act==='sheet'){SHEET=+ds.v;if(SHEET&&!S.hand.some(c=>CARDS[c.key].type!=='curse'&&costOf(c)<=S.energy))toast('NO CARD YOU CAN PLAY');sheetDraw();return}if(ds.act==='cinfo'){cardInfo(+ds.i);return}
+  const b={dataset:ds};if(ds.act==='sheet'){SHEET=+ds.v;if(SHEET&&!S.hand.some(c=>CARDS[c.key].type!=='curse'&&costOf(c)<=S.energy))toast('NO CARD YOU CAN PLAY');sheetDraw();return}if(ds.act==='cinfo'){cardInfo(+ds.i);return}if(ds.act==='cview'){cardView(ds);return}
   audio();
   const a=ds.act;
   if(a==='jack')tapJack({m:b.dataset.m,p:b.dataset.p,dir:b.dataset.dir,t:b.dataset.t});
