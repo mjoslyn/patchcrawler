@@ -429,6 +429,12 @@ const CARDS={
   drone:{name:'Drone VCO',cost:1,type:'module',color:'#3fa0c8',base:2,band:'low',wave:'sine',ins:[['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'2 LOW, every step',lore:'It never stops. It never needed to.',desc:'Deals 2 LOW dmg on every step, gated or not. CV adds dmg.'},
   chord:{name:'Chord VCO',cost:1,type:'module',color:'#ffb3ff',base:2,band:'mid',wave:'triangle',ins:[['gate','gate'],['cv','cv']],outs:[['out','audio']],short:'3 voices',desc:'On each gated step, plays 3 voices (LOW, MID, HIGH) of 2 dmg each. CV adds to each.'},
   hat:{name:'Hi-Hat',cost:1,type:'module',color:'#f0f0c0',base:3,band:'high',wave:'noise',ins:[['gate','gate'],['pitch','pitch']],outs:[['out','audio']],short:'3 HIGH + tick',desc:'Deals 3 HIGH dmg on each gated step, and 1 on the step after.'},
+  pluck:{name:'Pluck',cost:1,type:'module',color:'#e8a05a',base:4,band:'mid',wave:'pluck',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'4 + note change',lore:'Six strings, one left in tune.',desc:'Electric guitar. Deals 4 dmg on each gated step, +2 when its note changes from the step before.'},
+  tines:{name:'Tines',cost:1,type:'module',color:'#9fd8ff',base:3,band:'mid',wave:'tines',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'3 MID, +3 after a rest',lore:'A piano with a cold.',desc:'Electric piano. Deals 3 MID dmg on each gated step, +3 if the step before was silent.'},
+  boom:{name:'Boom Sub',cost:1,type:'module',color:'#ff7a5a',band:'low',wave:'sub',ins:[['gate','gate'],['cv','cv']],outs:[['out','audio']],short:'7 LOW first, then 2',lore:'The floor hears it before you do.',desc:'808 bass. Deals 7 LOW dmg on the first gated step, 2 on the rest. CV adds dmg.'},
+  vox:{name:'Vox',cost:2,type:'module',color:'#f0b8ff',base:4,band:'mid',wave:'vox',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'4, +1 per FX',lore:'Nobody is singing. Something is.',desc:'Choir voice. Deals 4 dmg on each gated step, +1 for each module in your FX rack.'},
+  drift:{name:'Drift',cost:1,type:'module',color:'#ffd9a0',base:3,band:'high',wave:'drift',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'3 HIGH, +1 per oscillator',lore:'Three saws that never agree.',desc:'Detuned analog. Deals 3 HIGH dmg on each gated step, +1 for each other oscillator in your rack (up to +4).'},
+  hellsine:{name:'Hellsine',cost:2,type:'module',color:'#ff4a6a',base:5,band:'mid',wave:'hell',ins:[['gate','gate'],['cv','cv']],outs:[['out','audio']],short:'5, finds the weak spot',lore:'A sine wave folded until it screamed.',desc:'Folded sine. Deals 5 dmg on each gated step, always in the enemy\'s weak band.'},
   acid:{name:'Acid Bass',cost:1,type:'module',color:'#b8e04a',base:4,band:'low',wave:'sawtooth',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'4 LOW, CV ×2',lore:'Squelch. Then the floor moves.',desc:'Deals 4 LOW dmg on each gated step. CV adds double.'},
   string:{name:'String',cost:1,type:'module',color:'#e0c08a',base:6,band:'high',wave:'triangle',ins:[['gate','gate'],['cv','cv'],['pitch','pitch']],outs:[['out','audio']],short:'6 HIGH + echo',lore:'One plucked wire, ringing in the dark.',desc:'Deals 6 HIGH dmg on each gated step, then a 3 dmg echo on the next step. CV adds dmg.'},
   ladder:{name:'Ladder Filter',cost:1,type:'module',color:'#2f7fd0',ins:[['in','audio'],['cv','cv']],outs:[['out','audio']],short:'→ LOW +3',desc:'Shifts signal to LOW (unless the enemy resists LOW) and adds 3 dmg per voice. CV adds more.'},
@@ -445,6 +451,7 @@ const CARDS={
   sat:{name:'Tape Saturation',cost:1,type:'module',fx:1,color:'#d8603a',ins:[['in','audio']],outs:[['out','audio']],short:'+3 strongest',lore:'Hot on the reels. Warm on the way out.',desc:'The strongest voice on each step deals +3 dmg.'},
   side:{name:'Sidechain',cost:1,type:'module',fx:1,color:'#8fe0ff',ins:[['in','audio']],outs:[['out','audio']],short:'+6 first hit',desc:'+6 dmg per voice on your first gated step, +1 on the rest.'},
   phaser:{name:'Phaser',cost:1,type:'module',fx:1,color:'#b8e04a',ins:[['in','audio']],outs:[['out','audio']],short:'+1, more in chords',desc:'+1 dmg per voice, plus 1 more for every 2 voices on that step.'},
+  autopilot:{name:'Autopilot',cost:0,type:'skill',color:'#9fd8ff',desc:'Draw 1. This turn, live notes play themselves at 85% power.',lore:'Hands off. It knows the riff.'},
   tune:{name:'Tune Up',cost:1,type:'skill',color:'#7ee08a',desc:'This turn, every voice switches to the enemy\'s weak band and deals +1 dmg.'},
   overload:{name:'Overload',cost:2,type:'skill',color:'#ff3a18',desc:'This turn, all damage ×1.5. +2 heat.',lore:'Every needle in the red.'},
   siphon:{name:'Siphon',cost:1,type:'skill',color:'#c03a5a',desc:'Deal 4 damage to the front enemy. Restore 4 headroom.'},
@@ -526,7 +533,7 @@ const CARDS={
   cleansig:{name:'Clean Signal',cost:1,type:'skill',charOnly:'purist',color:'#7ee08a',desc:'This turn, every voice deals +2 dmg and your patch makes half heat.'},
   hum:{name:'60Hz Hum',cost:null,type:'curse',color:'#ff5a4e',desc:'Unplayable. Lose 2 headroom if held at end of turn.'}
 };
-const POOL=['transient','shimmer','exciter','flanger','fuzz','multiband','vibrato','saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube','fm','kick','snare','comb','logic','boost','sat','side','phaser','tune','overload','siphon','chain','recharge','reboot','drone','chord','hat','acid','string','ladder','formant','grain','follow','cvmix','vent','afterburn','heatshield','heatshield'];
+const POOL=['transient','shimmer','exciter','flanger','fuzz','multiband','vibrato','saw','square','sine','lpf','hpf','drive','delay','fold','mixer','ratchet','lfo','sh','limiter','patchbay','noise','subdrop','tapestop','swell','feedback','feedback','fuse','softclip','surge','trimpot','brickwall','env','atten','accent','ring','euclid','reson','chorus','comp','quant','reverb','trig','octave','accentn','trig','super','subosc','bpf','vca','slew','decim','fshift','sink','sink','spark','gain','bypass','cells','coolant','pulse','harm','expand','split','dc','tube','fm','kick','snare','comb','logic','boost','sat','side','phaser','tune','overload','siphon','chain','recharge','reboot','drone','chord','hat','acid','string','ladder','formant','grain','follow','cvmix','vent','afterburn','heatshield','heatshield','autopilot','pluck','pluck','tines','boom','boom','vox','drift','hellsine'];
 
 const RELICS={
   fan:{n:'Case Fan',a:'CF',c:'#4fb3e8',d:'Your rack cools 2 extra heat each turn.'},
@@ -545,21 +552,28 @@ const RELICS={
   drumkey:{n:'Drum Key',a:'DK',c:'#ff5a3a',d:'Drum voices (Kick, Snare, Hi-Hat, Noise) deal +2 dmg.'},
   fork:{n:'Tuning Fork',a:'TF',c:'#3fa0c8',d:'Steps with a LOW voice deal +2 dmg.'},
   prism:{n:'Prism',a:'PR',c:'#c58bff',d:'Steps with 3 or more voices deal +3 dmg.'},
+  metronome:{n:'Metronome',a:'MT',c:'#f5e6c8',live:1,d:'Live play: the timing window for each note is 60 ms wider.'},
+  gridsnap:{n:'Grid Snap',a:'GN',c:'#7ee08a',live:1,d:'Live play: extra taps no longer cost power.'},
+  sustain:{n:'Sustain Pedal',a:'SP',c:'#9fd8ff',live:1,d:'Live play: hold notes count as full once held 60% of the way.'},
+  safety:{n:'Safety Net',a:'NT',c:'#4fb3e8',live:1,d:'Live play: missed and wrong notes deal 75% instead of half.'},
+  secondwind:{n:'Second Wind',a:'SW',c:'#ffd27a',live:1,d:'Live play: the first missed note of each fire deals full damage.'},
   exchanger:{n:'Heat Exchanger',a:'HX',c:'#ff7a1a',d:'Overheating no longer shorts a module. It deals 12 dmg to every enemy instead.'}
 };
 const has=k=>S&&S.relics&&S.relics.includes(k);
+// live-play relics only show up once live play has started (Act II on)
+const relicOK=k=>!RELICS[k].boss&&(!RELICS[k].live||(S&&S.act>=2));
 /* build archetypes: tags drive reward weighting and payoff cards */
 const ARCH={
-  drums:{n:'Drums',c:'#ff5a3a',k:['kick','snare','hat','noise','ratchet','euclid','trig','accent','accentn','side','logic','breakbeat','drumbus','stutter','transient']},
-  drone:{n:'Drone',c:'#3fa0c8',k:['sine','drone','ghost','subosc','lpf','ladder','tube','subdrop','tapestop','swell','reverb','monolith','undertow','om','mantra','stillness','shimmer']},
-  harmony:{n:'Harmony',c:'#c58bff',k:['chord','super','fm','harm','ring','formant','bpf','phaser','chorus','grain','wt','split','cluster','unison','complex','exciter','flanger']},
-  heat:{n:'Heat',c:'#ff7a1a',k:['drive','fold','decim','sat','boost','overload','feedback','cells','sink','coolant','vent','afterburn','heatshield','redline','bitcrush','fuzz']},
-  mod:{n:'Mod',c:'#7fd6c8',k:['lfo','sh','env','atten','quant','slew','dc','cvmix','follow','acid','vca','matrix','wobble','precision','chaos','multiband','vibrato']}};
+  drums:{n:'Drums',c:'#ff5a3a',k:['boom','kick','snare','hat','noise','ratchet','euclid','trig','accent','accentn','side','logic','breakbeat','drumbus','stutter','transient']},
+  drone:{n:'Drone',c:'#3fa0c8',k:['tines','sine','drone','ghost','subosc','lpf','ladder','tube','subdrop','tapestop','swell','reverb','monolith','undertow','om','mantra','stillness','shimmer']},
+  harmony:{n:'Harmony',c:'#c58bff',k:['pluck','vox','chord','super','fm','harm','ring','formant','bpf','phaser','chorus','grain','wt','split','cluster','unison','complex','exciter','flanger']},
+  heat:{n:'Heat',c:'#ff7a1a',k:['hellsine','drive','fold','decim','sat','boost','overload','feedback','cells','sink','coolant','vent','afterburn','heatshield','redline','bitcrush','fuzz']},
+  mod:{n:'Mod',c:'#7fd6c8',k:['drift','lfo','sh','env','atten','quant','slew','dc','cvmix','follow','acid','vca','matrix','wobble','precision','chaos','multiband','vibrato']}};
 const archOf=k=>{for(const a in ARCH)if(ARCH[a].k.includes(k))return a;return null};
 const DRUMK=['kick','snare','hat','noise'];
 function topArch(){if(!S||!S.deck)return null;const n={};S.deck.forEach(c=>{const a=archOf(c.key);if(a)n[a]=(n[a]||0)+1});let b=null;for(const a in n)if(!b||n[a]>n[b])b=a;return b&&n[b]>=5?b:null}
 const rackArch=a=>S.rack.filter(m=>archOf(m.key)===a).length;
-const UNC=['shimmer','flanger','multiband','chord','string','grain','follow','fm','comb','boost','side','overload','chain','harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant','vent','afterburn'];
+const UNC=['tines','vox','drift','hellsine','shimmer','flanger','multiband','chord','string','grain','follow','fm','comb','boost','side','overload','chain','harm','expand','tube','bypass','swell','brickwall','softclip','surge','ratchet','env','vca','chorus','delay','subosc','reverb','accent','fshift','decim','euclid','accentn','comp','reson','slew','quant','vent','afterburn'];
 const RARITY=k=>RARES.includes(k)?'rare':UNC.includes(k)||CARDS[k]&&CARDS[k].charOnly?'unc':'com';
 function rollCards(n,elite){
   const ok=k=>!(isPurist()&&CARDS[k].fx)&&!locked(k);
@@ -580,7 +594,7 @@ const RAIL_MAX=3;
 const FX_MAX=6,fxUsed=()=>S.rack.filter(m=>CARDS[m.key].fx).length;
 const canMount=k=>{const d=CARDS[k];return d.rail?railUsed()<RAIL_MAX:d.fx?fxUsed()<(S.fxSlots??2):used()<S.slots};
 const used=()=>S.rack.filter(m=>!CARDS[m.key].rail&&!CARDS[m.key].fx).length,railUsed=()=>S.rack.filter(m=>CARDS[m.key].rail).length;
-function giveRelic(){const pool=Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&!RELICS[k].boss);if(!pool.length)return null;const k=pickR(pool);S.relics.push(k);return k}
+function giveRelic(){const pool=Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&relicOK(k));if(!pool.length)return null;const k=pickR(pool);S.relics.push(k);return k}
 
 /* ---------- villains: drawn as pixel sculptures ---------- */
 const BEST={
@@ -1524,6 +1538,12 @@ function evalPort(m,p,s,memo){
     case'drone':r=[{key:m,dmg:2+up+(has('cracked')?2:0)+(inp('cv')||0),band:inp('pitch')||'low',wave:'sine',fx:[]}];break;
     case'chord':{const g=inp('gate');if(!g){r=[];break}const b=2+up+(has('cracked')?1:0)+(inp('cv')||0)+(g===2?1:0);r=['low','mid','high'].map(x=>({key:m+'#'+x,dmg:b,band:x,wave:'triangle',fx:[]}));break}
     case'hat':{const g=inp('gate'),pv=s>0&&inp('gate',s-1),b=inp('pitch')||'high';r=g?[{key:m,dmg:3+up+(has('cracked')?2:0)+(g===2?1:0),band:b,wave:'noise',fx:[]}]:pv?[{key:m,dmg:1,band:b,wave:'noise',fx:[]}]:[];break}
+    case'pluck':{const g=inp('gate');if(!g){r=[];break}const b=inp('pitch')||'mid',pb=s>0?inp('pitch',s-1)||'mid':b;r=[{key:m,dmg:4+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0)+(pb!==b?2:0),band:b,wave:'pluck',fx:[]}];break}
+    case'tines':{const g=inp('gate');if(!g){r=[];break}const rest=s>0&&!inp('gate',s-1);r=[{key:m,dmg:3+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0)+(rest?3:0),band:inp('pitch')||'mid',wave:'tines',fx:[]}];break}
+    case'boom':{const g=inp('gate');if(!g){r=[];break}let first=1;for(let q=0;q<s;q++)if(inp('gate',q)){first=0;break}r=[{key:m,dmg:(first?7:2)+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0),band:'low',wave:'sub',fx:[]}];break}
+    case'vox':{const g=inp('gate');if(!g){r=[];break}r=[{key:m,dmg:4+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0)+S.rack.filter(x=>CARDS[x.key].fx).length,band:inp('pitch')||'mid',wave:'vox',fx:[]}];break}
+    case'drift':{const g=inp('gate');if(!g){r=[];break}const o=Math.min(4,S.rack.filter(x=>x.uid!==m&&UPOSC.includes(x.key)).length);r=[{key:m,dmg:3+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0)+o,band:inp('pitch')||'high',wave:'drift',fx:[]}];break}
+    case'hellsine':{const g=inp('gate');if(!g){r=[];break}r=[{key:m,dmg:5+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0),band:S.enemy&&S.enemy.weak||'mid',wave:'hell',fx:[]}];break}
     case'acid':{const g=inp('gate');r=g?[{key:m,dmg:4+up+(has('cracked')?2:0)+2*(inp('cv')||0)+(g===2?1:0),band:inp('pitch')||'low',wave:'sawtooth',fx:[]}]:[];break}
     case'string':{const g=inp('gate'),pv=s>0&&inp('gate',s-1);r=[];if(g)r.push({key:m,dmg:6+up+(has('cracked')?2:0)+(inp('cv')||0)+(g===2?1:0),band:inp('pitch')||'high',wave:'triangle',fx:[]});if(pv)r.push({key:m+'e',dmg:3,band:inp('pitch',s-1)||'high',wave:'triangle',echo:1,fx:[]});break}
     case'ladder':{const cv=inp('cv')||0;r=map(inp('in'),v=>{if(!(S.enemy&&S.enemy.resist==='low'))v.band='low';v.dmg+=3+cv;v.fx.push('ladder');return v});break}
@@ -1718,6 +1738,7 @@ function playCard(i){
     if(c.key==='sink'){S.heat=Math.max(0,(S.heat||0)-(upA(c)?6:4));shimmer()}
     if(c.key==='accentn'){S.tf.accent=1;shimmer()}
     if(c.key==='tune'){S.tf.tune=1;shimmer()}
+    if(c.key==='autopilot'){S.tf.autoP=1;drawCards(upA(c)?2:1);shimmer()}
     if(c.key==='overload'){S.tf.ol=1;S.heat=(S.heat||0)+(upB(c)?1:2);zap()}
     if(c.key==='chain'){S.tf.chain=(S.tf.chain||0)+2;shimmer()}
     if(c.key==='recharge'){S.nextE=(S.nextE||0)+2;swish()}
@@ -1789,7 +1810,7 @@ const LANE={cues:null,taps:[],fx:[],B:520,on:0};
 function livePad(on){let el=$('#lane');if(!el){el=document.createElement('div');el.id='lane';el.innerHTML='<canvas></canvas><button class="ldone">DONE</button>';document.body.appendChild(el);addEventListener('resize',()=>lanePlace(el));
     el.addEventListener('pointerdown',e=>{if(e.target.closest('.ldone'))return;e.preventDefault();if(LANE.edit){laneDrag(el,e);return}const r=el.getBoundingClientRect(),f=(e.clientY-r.top)/r.height;el.setPointerCapture&&el.setPointerCapture(e.pointerId);liveTap(LV()===1?'any':f<1/3?'high':f<2/3?'mid':'low',e.timeStamp,'p'+e.pointerId)});
     const up=e=>{if(!LANE.edit)liveUp('p'+e.pointerId,e.timeStamp)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
-  el.classList.toggle('on',!!on);lanePlace(el);LANE.on=!!on;if(on){LANE.taps=[];LANE.fx=[];requestAnimationFrame(laneDraw)}else LANE.cues=null}
+  el.classList.toggle('on',!!on);lanePlace(el);LANE.on=!!on;if(on){LANE.taps=[];LANE.fx=[];LANE.bad=[];requestAnimationFrame(laneDraw)}else LANE.cues=null}
 // where the lane sits: PROF.laneC is its center as a share of the screen height (drag it in the guide)
 function lanePlace(el){const h=el.offsetHeight||Math.max(240,Math.min(innerHeight*.46,420)),c=(PROF.laneC??.5)*innerHeight;el.style.top=Math.max(h/2+6,Math.min(innerHeight-h/2-6,c))+'px'}
 function laneDrag(el,e){const y0=e.clientY,c0=el.getBoundingClientRect(),m0=c0.top+c0.height/2;el.setPointerCapture&&el.setPointerCapture(e.pointerId);
@@ -1803,7 +1824,7 @@ function laneDraw(){if(!LANE.on)return;requestAnimationFrame(laneDraw);const el=
   const due=cues.find(c=>c.r===null),nx=due&&cues.slice(cues.indexOf(due)+1).find(c=>c.r===null);
   // bands
   (one?[['any',0,3]]:[['high',0,1],['mid',1,2],['low',2,3]]).forEach(([b,a0,a1])=>{const col=b==='any'?'#f5e6c8':BANDCOL[b];x.globalAlpha=.06;x.fillStyle=col;x.fillRect(0,top+bh*a0,W,bh*(a1-a0));
-    const tp=LANE.taps.filter(q=>now-q.t<160&&(q.b===b||one)).length;if(tp){x.globalAlpha=.18;x.fillRect(0,top+bh*a0,W,bh*(a1-a0))}x.globalAlpha=1});
+    const bd=(LANE.bad||[]).filter(q=>now-q.t<220).length;if(bd){x.globalAlpha=.22;x.fillStyle='#ff3a3a';x.fillRect(0,top+bh*a0,W,bh*(a1-a0));x.fillStyle=col}const tp=LANE.taps.filter(q=>now-q.t<160&&(q.b===b||one)).length;if(tp){x.globalAlpha=.18;x.fillRect(0,top+bh*a0,W,bh*(a1-a0))}x.globalAlpha=1});
   if(!one){x.strokeStyle='rgba(255,255,255,.08)';x.setLineDash([4,6]);x.beginPath();x.moveTo(0,top+bh);x.lineTo(W,top+bh);x.moveTo(0,top+bh*2);x.lineTo(W,top+bh*2);x.stroke();x.setLineDash([])}
   // the waveform: pulled through every note, with a live ripple
   const wy=px=>{const t=T(px);let sw=.04,sy=Y.mid*.04;for(const c of cues){if(c.len&&t>=c.at&&t<=c.at+c.len){sw+=1;sy+=Y[c.b];continue}const e=c.len&&t>c.at?t-c.at-c.len:t-c.at,d=e/sig;if(d>-4&&d<4){const w=Math.exp(-d*d);sw+=w;sy+=w*Y[c.b]}}const hot=LANE.fx.reduce((a,f)=>a+Math.max(0,1-(now-f.t)/400),0);
@@ -1838,8 +1859,8 @@ addEventListener('keyup',e=>{if(LIVE.up)liveUp('k'+e.key.toLowerCase(),e.timeSta
 // before live play: a how-to modal the first time in each act, then a count-in every time you fire
 function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElement('div');el.className='lmodal';
   const N=`<b style="color:${BANDCOL.low}">LOW</b>, <b style="color:${BANDCOL.mid}">MID</b> or <b style="color:${BANDCOL.high}">HIGH</b>`;
-  const li=A===1?['A click track counts you in. Then notes ride the glowing line toward the center.','Tap anywhere on the line\'s band just as a note reaches the center. On a keyboard, press space or any note key.','On beat: full damage. Too early or too late: that step deals half.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
-    :A===2?['A click track counts you in. Then notes ride the line toward the center.',`Each note sits at its height: HIGH at the top, MID in the middle, LOW at the bottom (${N}). The target for the next note lights up.`,'Tap that height just as the note reaches the center. On a keyboard, press 1, 2, 3 (or A, S, D) for LOW, MID, HIGH.','On beat with the right note: full damage. Wrong note, too early or too late: that step deals half.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
+  const li=A===1?['A click track counts you in. Then notes ride the glowing line toward the center.','Tap anywhere on the line\'s band just as a note reaches the center. On a keyboard, press space or any note key.','On beat: full damage. Too early or too late: that step deals half. Extra taps with no note cost power from the next note.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
+    :A===2?['A click track counts you in. Then notes ride the line toward the center.',`Each note sits at its height: HIGH at the top, MID in the middle, LOW at the bottom (${N}). The target for the next note lights up.`,'Tap that height just as the note reaches the center. On a keyboard, press 1, 2, 3 (or A, S, D) for LOW, MID, HIGH.','On beat with the right note: full damage. Too early or too late: half. Wrong note: about a third, and it sounds sour. Extra taps cost power from the next note.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
     :A===3?['Same as before: tap each note\'s height as it reaches the center.','Some steps also have a second note on the off-beat, marked &amp;, halfway between clicks. Not every step has one, so watch the line.','A step with two notes splits its damage between them. Each miss halves its part.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.']
     :['Same as before, but a beat can now hold up to four notes: on the click, then e, &amp; and a between clicks.','Soft ticks mark the 16ths. Small notes on the line are the in-between ones.','Rest your fingers on the line (or on 1, 2, 3) and tap lightly. A step splits its damage across its notes, and each miss halves its part.','A note with a tail is a hold note. Keep your finger down (or the key held) until the tail ends for full damage. Let go early and it deals less.'];
   el.innerHTML=`<div class="box"><p class="kick">${['','ACT II · KEEP THE BEAT','ACT III · PLAY THE NOTES','ACT IV · 8TH NOTES','ACT V · 16TH NOTES'][A]}</p><h2>${['','YOU ARE THE GATE','PLAY THE NOTES','PLAY THE 8TH NOTES','PLAY THE 16TH NOTES'][A]}</h2>
@@ -1857,15 +1878,17 @@ function liveHelp(){return new Promise(res=>{const A=LV(),el=document.createElem
 const LIVEB=act=>act>=5?560:520; // ms per live beat. Act III to V songs use this tempo
 const SUBL=['','e','&amp;','a'];
 function liveStart(steps){
-  const lv=LV(),tapOnly=lv===1,sub=lv>=4?4:lv>=3?2:1,e8=sub>1,B=LIVEB(S.act),W=sub===4?[-70,66]:e8?[-150,140]:[-200,180],n=LEN(),auto=!!window.__autoLive,CI=auto?0:4;
+  const lv=LV(),tapOnly=lv===1,sub=lv>=4?4:lv>=3?2:1,e8=sub>1,B=LIVEB(S.act),W=(sub===4?[-70,66]:e8?[-150,140]:[-200,180]).map(x=>has('metronome')?x+Math.sign(x)*60:x),n=LEN(),auto=!!window.__autoLive||!!(S.tf&&S.tf.autoP),CI=auto?0:4;
   const p0=performance.now()+(auto?0:150),t0=p0+CI*B,T=s=>t0+s*B,timers=[],at=(t,f)=>timers.push(setTimeout(f,Math.max(0,t-performance.now())));
   const cues=[];steps.forEach((st,s)=>{if(st.dmg>0){cues.push({s,b:tapOnly?'any':noteAt(s),at:T(s),k:0,r:null});
-    if(sub===2&&Math.random()<.5)cues.push({s,b:noteAt((s+1)%n),at:T(s)+B/2,k:2,and:1,r:null});
-    if(sub===4)for(let k=1;k<4;k++)if(Math.random()<.4)cues.push({s,b:noteAt((s+k)%n),at:T(s)+B*k/4,k,and:1,r:null})}});
+    // in-between notes follow the riff: its rhythm says where, and the line steps up or down with the melody
+    const m=riff().r[s%8],sb=k=>{const d=riffSub(s,k)-riffAt(s),i=NOTES.indexOf(noteAt(s));return NOTES[Math.max(0,Math.min(2,i+(d>2?1:d<-2?-1:0)))]};
+    if(sub===2&&m&4)cues.push({s,b:sb(2),at:T(s)+B/2,k:2,and:1,r:null});
+    if(sub===4)for(let k=1;k<4;k++)if(m&(1<<k))cues.push({s,b:sb(k),at:T(s)+B*k/4,k,and:1,r:null})}});
   // gate notes: a note with at least a beat of rest after it gets a tail. Hold until the tail ends for full power; let go early and it deals less
   cues.forEach((c,i)=>{const nx=cues[i+1],gap=(nx?nx.at:T(n))-c.at;if(gap>=B*1.5)c.len=Math.min(B*2.5,gap-B/2)});
   const waits=[],settle=()=>waits.forEach(w=>{if(!w.done&&cues.filter(c=>c.s===w.s).every(c=>c.r!==null)){w.done=1;w.res(cues.filter(c=>c.s===w.s).map(c=>c.f))}});
-  if(auto)cues.forEach(c=>{c.r=true;c.f=1});
+  if(auto)cues.forEach(c=>{c.r=true;c.f=window.__autoLive?1:.85});
   const v=($('#cv')||$('#view')).getBoundingClientRect(),cx=innerWidth/2,ln=$('#lane'),lr=ln&&ln.getBoundingClientRect();LANE.cues=cues;LANE.B=B;
   // click track, scheduled on the audio clock
   if(!auto&&AC){const a0=AC.currentTime-performance.now()/1000,clk=(t,acc,soft)=>tone(master,'square',acc?2200:soft?1250:1600,a0+t/1000,.025,soft?.03:acc?.08:.05);
@@ -1873,15 +1896,22 @@ function liveStart(steps){
   // count-in
   let cnt=null;if(CI){cnt=document.createElement('div');cnt.className='lcount';cnt.style.left=cx+'px';cnt.style.top=(lr&&lr.bottom+200>innerHeight?Math.max(60,lr.top-150):Math.min(innerHeight-150,(lr?lr.bottom:v.top+v.height*.2)+52))+'px';cnt.innerHTML=`<b></b><small>${tapOnly?'Tap on the beat':sub===4?'Tap the lit note. Up to four a beat':e8?'Tap the lit note. Watch for the & notes':'Tap the lit note on the beat'}</small><div class="lseq">${steps.map((st,s)=>{const on=st.dmg>0,c=x=>x==='any'?'<i style="--b:#f5e6c8">TAP</i>':`<i style="--b:${BANDCOL[x]}">${BAND[x]}</i>`,cs=cues.filter(q=>q.s===s);return `<span class="${on?'':'off'}"><em>${s+1}</em>${on?cs.map(q=>(q.k?`<u>${SUBL[q.k]}</u>`:'')+c(q.b)+(q.len?'<i class="hold" style="--b:'+(q.b==='any'?'#f5e6c8':BANDCOL[q.b])+'">HOLD</i>':'')).join(''):'<i class="rest">rest</i>'}</span>`}).join('')}</div>`;document.body.appendChild(cnt);
     for(let k=0;k<CI;k++)at(p0+k*B,()=>{const b=cnt.querySelector('b');b.textContent=k+1;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});at(t0-40,()=>cnt.remove())}
-  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;c.f=f??(ok?1:.5);c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
+  let sw=has('secondwind')?1:0;
+  const fin=(c,ok,f)=>{if(c.r!==null)return;c.r=ok;let v=f??(ok?1:.5);if(v<1&&!ok){if(sw){sw=0;v=1}else if(has('safety'))v=Math.max(v,.75)}c.f=Math.max(.2,v-(c.pen||0));c.hold=null;c.rt=performance.now();if(ok)LANE.fx.push({b:c.b,t:c.rt});settle()};
+  // a wrong or off-time note sounds sour: the step's lead a semitone off, quiet
+  const sour=c=>{if(!AC||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.wave!=='noise');if(v)voice({...v,semi:(c.k?riffSub(c.s,c.k):riffAt(c.s))+1,dmg:3,echo:0,rat:0,loud:.5},c.s,AC.currentTime)};
+  const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===c.b&&x.wave!=='noise')||{band:c.b,wave:'triangle',fx:[]};voice({...v,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
   if(!auto)cues.forEach(c=>{
     at(c.at+W[1],()=>{if(!c.hold)fin(c,false)});
     if(c.len)at(c.at+c.len,()=>{if(c.hold)fin(c,true,1)})});
-  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold);if(!c)return;const dt=now-c.at;if(dt<W[0]-150)return;const ok=(c.b==='any'||x===c.b)&&dt>=W[0]&&dt<=W[1];
-    if(ok&&c.len){c.hold={id,t:now};LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
+  // penalties: a wrong note deals .35 (a miss .5); an extra tap with no note near takes .15 off the next note
+  const extra=c=>{if(has('gridsnap'))return;if(c)c.pen=Math.min(.6,(c.pen||0)+.15);LANE.bad.push({t:performance.now()});S.extraT=(S.extraT||0)+1};
+  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold);if(!c)return extra(null);const dt=now-c.at;if(dt<W[0]-150)return extra(c);const right=c.b==='any'||x===c.b,ok=right&&dt>=W[0]&&dt<=W[1];
+    if(!ok&&!right&&dt>=W[0]&&dt<=W[1]){sour(c);fin(c,false,.35);return}
+    if(ok){if(c.k)ping(c);else{playStep(steps[c.s],c.s);Scene.fire(steps[c.s])}}else if(dt>=W[0]&&dt<=W[1])sour(c);if(ok&&c.len){c.hold={id,t:now};LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
   // letting go: a gate note held to 85% of its tail or more counts as full
-  LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;const h=(now-c.at)/c.len;fin(c,true,h>=.85?1:.5+.5*Math.max(0,h)/.85)};
-  return{T,
+  LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;const h=(now-c.at)/c.len;const H=has('sustain')?.6:.85;fin(c,true,h>=H?1:.5+.5*Math.max(0,h)/H)};
+  return{auto,T,
     until:t=>sleep(Math.max(0,t-performance.now())),
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
     stop(){timers.forEach(clearTimeout);cues.forEach(c=>{if(c.r===null){c.r=!!c.hold;c.f=c.hold?1:.5;c.hold=null}});cnt&&cnt.remove();LIVE.cb=LIVE.up=null;settle()}}}
@@ -1901,11 +1931,11 @@ async function runPatch(){
   if(S.tut==null){const t=steps.reduce((a,x)=>a+x.dmg,0);S.lastDmg=S.lastDmg>0?S.lastDmg*.65+t*.35:t}
   if(S.stats){const T=S.stats,tot=steps.reduce((a,x)=>a+x.dmg,0);T.turns++;T.dmg+=tot;T.bestStep=Math.max(T.bestStep,...steps.map(x=>x.dmg));if(tot>T.bestTurn){T.bestTurn=tot;T.patch=S.rack.map(m=>CARDS[m.key].name+(m.card&&m.card.up?'+':''))}}
   const sd=Math.max(.6,4/LEN());
-  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive){PROF.liveSeen=PROF.liveSeen||{};const sk='h'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps)}
+  const live=LV()>=1&&steps.some(x=>x.dmg>0);let L=null,lp=0,lr=0;if(live){livePad(1);if(!window.__autoLive&&!(S.tf&&S.tf.autoP)){PROF.liveSeen=PROF.liveSeen||{};const sk='p'+LV();if(!PROF.liveSeen[sk]){await liveHelp();PROF.liveSeen[sk]=1;saveProf()}}L=liveStart(steps)}
   for(let s=0;s<LEN();s++){
     const st=steps[s];
     if(L)await L.until(L.T(s));
-    S.runStep=s;render();playStep(st,s);Scene.fire(st);
+    S.runStep=s;render();if(!L||L.auto){playStep(st,s);Scene.fire(st)}
     if(L){if(st.dmg>0){const res=await L.result(s),f=res.reduce((a,v)=>a+v,0)/res.length,miss=res.filter(v=>v<=.5).length;lp+=st.dmg;lr+=st.dmg*f;
       if(f<1){st.per.forEach(p=>p.dmg=Math.floor(p.dmg*f));st.dmg=Math.floor(st.dmg*f)}
       S.missT=(S.missT||0)+miss;
@@ -1918,7 +1948,7 @@ async function runPatch(){
     if(!alive().length||S.hp<=0)break;
   }
   /* how much of the planned damage your taps delivered, per live level: enemy health assumes the same misses */
-  if(L&&lp>0&&!window.__autoLive){S.liveF=S.liveF||{};const k=LV(),o=S.liveF[k]??LIVEG[k];S.liveF[k]=o*.7+(lr/lp)*.3}
+  if(L&&lp>0&&!L.auto){S.liveF=S.liveF||{};const k=LV(),o=S.liveF[k]??LIVEG[k];S.liveF[k]=o*.7+(lr/lp)*.3}
   if(L){L.stop();await sleep(250);if((S.missT||0)>=2)alive().forEach(fo=>{if(fo.key==='transmitter'){fo.str+=4;toast('THE TRANSMITTER: +4 POWER')}})}
   S.missT=0;
   S.runStep=-1;duck(0);S.enemy=primary();if(live)livePad(0);
@@ -1984,7 +2014,7 @@ function checkEnd0(){
       const el=BEST[S.enemy.key].elite;if(el)S.elites=(S.elites||0)+1;const bo=BEST[S.enemy.key].boss,sc=Math.round((bo?80:el?55+S.depth*3:18+Math.floor(Math.random()*9)+S.depth*3)*(S.foes&&S.foes.length>1?1.3:1));S.scrap+=sc;
       S.bonus=`+${sc} volts.`;
       {const nk=S.foes&&S.foes.length>1?S.foes.length:1,add=Math.min(nk,MAX_SLOTS-S.slots);if(add>0){S.slots+=add;S.bonus+=` +${add} rack slot${add>1?'s':''} (now ${S.slots}).`}}
-      if(el){S.maxHp+=10;S.hp+=10;const add=Math.min(2,MAX_SLOTS-S.slots);S.slots+=add;const fxa=!isPurist()&&(S.fxSlots??2)<FX_MAX?1:0;S.fxSlots=(S.fxSlots??2)+fxa;S.relicChoice=shuffle(Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&!RELICS[k].boss)).slice(0,2);S.bonus+=` Elite bonus: +10 max headroom${add?`, +${add} rack slots`:''}${fxa?', +1 FX slot':''}, and a relic of your choice.`}
+      if(el){S.maxHp+=10;S.hp+=10;const add=Math.min(2,MAX_SLOTS-S.slots);S.slots+=add;const fxa=!isPurist()&&(S.fxSlots??2)<FX_MAX?1:0;S.fxSlots=(S.fxSlots??2)+fxa;S.relicChoice=shuffle(Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&relicOK(k))).slice(0,2);S.bonus+=` Elite bonus: +10 max headroom${add?`, +${add} rack slots`:''}${fxa?', +1 FX slot':''}, and a relic of your choice.`}
     }
     render();return true;
   }
@@ -2231,7 +2261,7 @@ const CHARS={
 const isPurist=()=>S&&S.char==='purist';
 
 /* ---------- module upgrades ---------- */
-const UPOSC=['saw','square','sine','ghost','wt','noise','super','pulse','fm','kick','snare','drone','chord','hat','acid','string','monolith','om','complex'];
+const UPOSC=['pluck','tines','boom','vox','drift','hellsine','saw','square','sine','ghost','wt','noise','super','pulse','fm','kick','snare','drone','chord','hat','acid','string','monolith','om','complex'];
 const outJacks=()=>Array.from({length:3+Math.min(3,S.outx||0)},(_,i)=>'in'+(i+1)),insOf=m=>{const d=CARDS[m.key];if(m.key==='out')return outJacks().map(p=>[p,'audio']);return m.key==='mixer'&&upA(m.card)?[...d.ins,['d','audio']]:d.ins};
 const upA=c=>!!(c&&c.up&&c.path!=='b'),upB=c=>!!(c&&c.up&&c.path==='b');
 function canUp(c){const d=CARDS[c.key];if(!d||c.up||d.type==='curse')return false;if(UPOSC.includes(c.key)||['mixer','lfo','sh','limiter','patchbay','sink','brickwall','fuse','softclip','surge','trimpot','subdrop','tapestop','swell','feedback'].includes(c.key))return true;return d.cost>0}
@@ -2297,7 +2327,7 @@ function loadSave(){try{const o=JSON.parse(localStorage.getItem(SAVEK)||'null');
 function clearSave(){if(S&&S.practice)return;try{localStorage.removeItem(SAVEK)}catch(e){}}
 function cont(){const o=loadSave();if(!o){newRun();return}S=o.S;idc=o.idc;S.stats=S.stats||{dmg:0,bestTurn:0,bestStep:0,turns:0,fights:0,kills:0,cards:0,patch:[]};if(!S.slot6){S.slot6=1;S.slots=Math.min(MAX_SLOTS,(S.slots||4)+1)}S.slots=Math.min(MAX_SLOTS,S.slots);S.phase='map';if(S.tut!=null)S.tut=0;S.boss=S.boss||'drone';S.fxSlots=S.fxSlots??2;S.seq=S.seq||{gates:[0,2],notes:['low','mid','high','mid'],max:2};S.seq.len=S.seq.len||4;while(S.seq.notes.length<8)S.seq.notes.push(['low','high','mid','high'][S.seq.notes.length%4]);S.relics=S.relics||[];S.scrap=S.scrap||0;Scene.reset();render()}
 const dayKey=()=>new Date().toISOString().slice(0,10);
-function dailyPlan(d){const r=mulberry(hashStr('daily:'+d)),pk=a=>a[Math.floor(r()*a.length)];return{char:pk(Object.keys(CHARS)),relic:pk(Object.keys(RELICS).filter(k=>!RELICS[k].boss))}}
+function dailyPlan(d){const r=mulberry(hashStr('daily:'+d)),pk=a=>a[Math.floor(r()*a.length)];return{char:pk(Object.keys(CHARS)),relic:pk(Object.keys(RELICS).filter(k=>!RELICS[k].boss&&!RELICS[k].live))}}
 function startDaily(){clearSave();newRun();const d=dayKey(),P=dailyPlan(d);S.seed='daily:'+d;S.daily=d;S.map=withSeed('map',genMap);S.boss=withSeed('boss',()=>pickR(BOSSES));S.pendVolt=0;S.tut=null;beginRun(P.char);if(!S.relics.includes(P.relic))S.relics.push(P.relic);save()}
 const dailyScore=win=>{const floors=OFF()+(S.at?S.at.r+1:0);return floors*100+(S.elites||0)*50+(win?500:0)+(S.trueEnd?500:0)+(win?S.hp*5:0)};
 /* daily leaderboard (server: worker/index.js) */
@@ -2401,7 +2431,7 @@ const EVENTS={
 function openShop(){return withSeed('shop'+nodeTag(),openShop0)}
 function openShop0(){
   const keys=shuffle([...POOL.filter(k=>CARDS[k].type==='module'),...RARES]).filter((k,i,a)=>a.indexOf(k)===i&&!(isPurist()&&CARDS[k].fx)&&!locked(k)).slice(0,4);
-  const rl=Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&!RELICS[k].boss);
+  const rl=Object.keys(RELICS).filter(k=>!S.relics.includes(k)&&relicOK(k));
   S.shop={items:keys.map(k=>({k,p:RARES.includes(k)?45:CARDS[k].cost===0?20:26,sold:0})),relic:rl.length?{k:pickR(rl),p:70,sold:0}:null,rm:{p:35,sold:0},up:{p:40,sold:0},sq:S.seq.max<4?{p:50,sold:0}:null,sl:S.seq.len<8?{p:55,sold:0}:null,sell:{sold:0}};
   {const sale=S.shop.items[Math.floor(rr()*S.shop.items.length)];if(sale){sale.p=Math.round(sale.p/2);sale.sale=1}}
 }
@@ -2467,6 +2497,21 @@ function audio(){
   }catch(e){}
 }
 const FREQ={low:55,mid:147,high:440},SCALE=[0,7,3,10,12,10,7,5],curves={};
+// riffs: each floor plays one 8-step melody (semitones over the floor's root) with a fixed rhythm of in-between notes
+// (bits 1, 2, 3 = the e, & and a of that beat). Live play uses the same rhythm, so the notes you tap repeat like a riff
+const RIFFS=[
+  {n:[0,0,12,10,7,5,7,3],r:[4,0,4,2,4,0,10,0]},
+  {n:[0,3,5,3,7,5,3,0],r:[0,4,0,4,6,4,0,8]},
+  {n:[0,12,0,10,0,7,0,5],r:[4,4,4,4,4,4,14,0]},
+  {n:[0,7,5,3,0,-2,0,3],r:[2,0,10,0,4,4,0,4]},
+  {n:[0,3,7,10,12,10,7,3],r:[14,0,4,0,14,0,4,0]},
+  {n:[0,0,3,0,5,3,-2,0],r:[4,8,0,4,4,8,0,10]},
+  {n:[0,5,7,8,7,5,3,5],r:[0,4,4,0,6,0,4,4]},
+  {n:[12,10,7,10,5,7,3,0],r:[4,0,4,0,4,0,14,0]}];
+const PENT=[0,3,5,7,10];
+const riff=()=>RIFFS[((S&&S.depth)||0)*5%RIFFS.length],riffAt=s=>riff().n[s%8];
+// the note k sixteenths after step s: walks the scale toward the next riff note
+function riffSub(s,k){const a=riffAt(s),b=riffAt(s+1),d=Math.sign(b-a)||1,o=((a%12)+12)%12;let i=PENT.findIndex(x=>x>=o);if(i<0)i=0;const j=i+d*k,oc=Math.floor(j/5);return a-o+PENT[((j%5)+5)%5]+oc*12}
 function curve(kind){
   if(curves[kind])return curves[kind];
   const n=1024,c=new Float32Array(n);
@@ -2492,21 +2537,42 @@ function prig(){
   chain([gn(8),ws(x=>x>0?Math.tanh(x*3):x*.05),bq('bandpass',1900,.8)],.06);
   PRIG={inp};return PRIG;
 }
+// instrument engines (after seqbaby): each returns a gain node with start/stop that the voice chain treats like an oscillator.
+// Feedback loops go in `loops` so they are disconnected when the note ends (Safari never frees them)
+const ENGEND={pluck:.9,tines:.75,sub:.8,vox:.5,drift:.5,hell:.45};
+const engOut=(srcs)=>{const o=AC.createGain();o.start=t=>srcs.forEach(x=>x.start(t));o.stop=t=>srcs.forEach(x=>x.stop(t));return o};
+const ENGINES={
+  pluck(f,t,loops){f*=f<100?2:1;const nb=AC.createBufferSource();nb.buffer=nbuf();const ng=AC.createGain();ng.gain.setValueAtTime(1,t);ng.gain.setValueAtTime(0,t+.012);
+    const d=AC.createDelay(.05);d.delayTime.value=Math.min(.049,1/f);const fb=AC.createGain();fb.gain.value=.965;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+    const o=engOut([nb]);nb.connect(ng);ng.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(o);ng.connect(o);loops.push(d,fb,lp);return o},
+  tines(f,t){f*=2;const c=AC.createOscillator(),m=AC.createOscillator(),mg=AC.createGain(),b=AC.createOscillator(),bg=AC.createGain();c.frequency.value=f;m.frequency.value=f;
+    mg.gain.setValueAtTime(f*2.2,t);mg.gain.exponentialRampToValueAtTime(f*.05,t+.5);m.connect(mg);mg.connect(c.frequency);
+    b.frequency.value=f*14;bg.gain.setValueAtTime(.25,t);bg.gain.exponentialRampToValueAtTime(.001,t+.08);b.connect(bg);
+    const o=engOut([c,m,b]);c.connect(o);bg.connect(o);return o},
+  sub(f,t){const c=AC.createOscillator();c.frequency.setValueAtTime(f*2.4,t);c.frequency.exponentialRampToValueAtTime(f,t+.07);const w=AC.createWaveShaper();w.curve=curve('soft');const o=engOut([c]);c.connect(w);w.connect(o);return o},
+  vox(f,t){f*=f<100?2:1;const c=AC.createOscillator();c.type='sawtooth';c.frequency.value=f;const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.5;lg.gain.value=f*.012;l.connect(lg);lg.connect(c.frequency);
+    const o=engOut([c,l]);[[800,6,1],[1150,7,.6],[2900,9,.25]].forEach(([ff,q,a])=>{const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=ff;b.Q.value=q;const g=AC.createGain();g.gain.value=a*3;c.connect(b);b.connect(g);g.connect(o)});return o},
+  drift(f,t){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5000,t);lp.frequency.exponentialRampToValueAtTime(900,t+.4);const ss=[-9,0,11].map(dc=>{const x=AC.createOscillator();x.type='sawtooth';x.frequency.value=f;x.detune.value=dc+(Math.random()-.5)*8;x.connect(lp);return x});
+    const o=engOut(ss);const g=AC.createGain();g.gain.value=.5;lp.connect(g);g.connect(o);return o},
+  hell(f,t){const c=AC.createOscillator();c.frequency.value=f;const pre=AC.createGain();pre.gain.setValueAtTime(4,t);pre.gain.exponentialRampToValueAtTime(1.2,t+.35);const w=AC.createWaveShaper();w.curve=curve('fold');
+    const o=engOut([c]);c.connect(pre);pre.connect(w);w.connect(o);return o}};
 function voice(v,s,t){
-  let o;const fx=v.fx||[],has_=k=>fx.includes(k);
+  let o;const loops=[];const fx=v.fx||[],has_=k=>fx.includes(k);
   const key=Math.pow(2,((typeof FLOORS!=='undefined'&&FLOORS[Math.min(FLOORS.length-1,S.depth||0)].root)||0)/12);
   const gr=has_('grain')?+((v.key||'').match(/g(\d)$/)||[0,0])[1]:-1;  // grains: staggered short bursts
   const st=t+(v.echo?.12:0)+(gr>0?gr*.045:0);
-  const isN=v.band==='noise'||v.wave==='noise',f0=FREQ[v.band==='noise'?'mid':v.band]*key*Math.pow(2,SCALE[s]/12);
-  if(isN){o=AC.createBufferSource();o.buffer=nbuf()}
+  const isN=v.band==='noise'||v.wave==='noise',f0=FREQ[v.band==='noise'?'mid':v.band]*key*Math.pow(2,(v.semi??riffAt(s))/12);
+  const ENG=ENGINES[v.wave];
+  if(ENG){o=ENG(f0,st,loops)}
+  else if(isN){o=AC.createBufferSource();o.buffer=nbuf()}
   else{o=AC.createOscillator();o.type=['sawtooth','square','triangle'].includes(v.wave)?v.wave:'sine';o.frequency.value=f0;
     if(has_('chorus'))o.detune.value=18;if(has_('unison'))o.detune.value=(v.key||'').length%2?-14:14;
     if(v.drum&&v.band==='low'){o.frequency.setValueAtTime(f0*3,st);o.frequency.exponentialRampToValueAtTime(f0*.8,st+.12)}  // kick
     if(has_('vibrato')){const lf=AC.createOscillator(),lg=AC.createGain();lf.frequency.value=6.5;lg.gain.value=f0*.035;lf.connect(lg);lg.connect(o.frequency);lf.start(st);lf.stop(st+.5)}
     if(has_('fm')){const md=AC.createOscillator(),mg=AC.createGain();md.frequency.value=f0*2;mg.gain.value=f0*1.6;md.connect(mg);mg.connect(o.frequency);md.start(st);md.stop(st+.5)}}
-  if(v.band==='low'&&!v.echo&&!isN){const sub=AC.createOscillator(),sg=AC.createGain();sub.frequency.value=f0/2;env(sg,st,.005,.35,.4);sub.connect(sg);sg.connect(master);sub.start(st);sub.stop(st+.5)}
+  if(v.band==='low'&&!v.echo&&!isN&&!ENG){const sub=AC.createOscillator(),sg=AC.createGain();sub.frequency.value=f0/2;env(sg,st,.005,.35,.4);sub.connect(sg);sg.connect(master);sub.start(st);sub.stop(st+.5)}
   // feedback loops (comb, flanger) are never freed by Safari unless broken by hand, so they are disconnected once the voice has died away
-  const loops=[];let n=o;const add=x=>{n.connect(x);n=x},bq=(type,f,q)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;add(b);return b},sh=c=>{const w=AC.createWaveShaper();w.curve=c;add(w)};
+  let n=o;const add=x=>{n.connect(x);n=x},bq=(type,f,q)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;add(b);return b},sh=c=>{const w=AC.createWaveShaper();w.curve=c;add(w)};
   if(isN&&v.band!=='noise')bq(v.band==='low'?'lowpass':v.band==='mid'?'bandpass':'highpass',v.band==='low'?380:v.band==='mid'?1400:6000,v.band==='mid'?1.2:.8);  // pitched noise: hats and filtered noise
   if(has_('lpf')){const b=bq('lowpass',2000,8);b.frequency.setValueAtTime(2000,st);b.frequency.exponentialRampToValueAtTime(260,st+.3)}
   if(has_('ladder')){const b=bq('lowpass',2600,14);b.frequency.setValueAtTime(2600,st);b.frequency.exponentialRampToValueAtTime(160,st+.35)}
@@ -2526,7 +2592,7 @@ function voice(v,s,t){
   if(has_('fold'))sh(curve('fold'));
   if(has_('drive'))sh(curve('drive'));
   const loud=Math.max(.35,Math.min(1.8,v.loud||1)),lvl=Math.min(.32,.08+v.dmg*.015)*(v.echo?.4:1)*loud;
-  const hold=v.rat?.04:gr>=0?.02:.12,end=v.rat?.1:gr>=0?.09:has_('shimmer')?.7:.42,atk=has_('side')?.07:has_('transient')?.001:.006;
+  const hold=v.rat?.04:gr>=0?.02:ENG?.03:.12,end=v.rat?.1:gr>=0?.09:has_('shimmer')?.7:ENG?ENGEND[v.wave]:.42,atk=has_('side')?.07:has_('transient')?.001:.006;
   const g=AC.createGain();g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(lvl,st+atk);g.gain.setValueAtTime(lvl,st+Math.max(atk,hold));g.gain.exponentialRampToValueAtTime(.0001,st+end);
   add(g);g.connect(prig().inp);o.start(st);o.stop(st+end+.04);
   if(loops.length)setTimeout(()=>loops.forEach(x=>{try{x.disconnect()}catch(_){}}),(st-AC.currentTime+end+1)*1000);
@@ -2540,6 +2606,9 @@ function playStep(step,s){
   else{o.type='square';o.frequency.value=3000;g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.001,t+.03)}
   o.connect(g);g.connect(master);o.start(t);o.stop(t+.22);
   step.voices.forEach(v=>voice(v,s,t));
+  // before 8th-note play, the patch's lead voice plays the riff's in-between notes itself (later you tap them)
+  if(LV()<3&&step.voices.length){const v=step.voices.find(x=>x.wave!=='noise'&&!x.drum);const m=riff().r[s%8],bt=Math.max(.2,(LV()?LIVEB(S.act):500)/1000);
+    if(v)for(let k=1;k<4;k++)if(m&(1<<k))voice({...v,semi:riffSub(s,k),dmg:Math.min(4,v.dmg),echo:0,rat:0,loud:.6},s,t+bt*k/4)}
 }
 function blip_unused(f){audio();if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g);g.connect(master);o.start(t);o.stop(t+.08)}
 function noise(dur,freq,vol){if(!AC)return;const t=AC.currentTime,len=AC.sampleRate*dur,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(60,t+dur);g.gain.value=vol;src.connect(f);f.connect(g);g.connect(master);src.start(t)}
