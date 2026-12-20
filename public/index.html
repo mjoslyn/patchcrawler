@@ -1981,19 +1981,23 @@ function liveStart(steps,onHit){
   const ping=c=>{if(!AC||!c.k||auto)return;const st=steps[c.s],v=st&&st.voices&&st.voices.find(x=>x.band===baseB(c.b)&&x.wave!=='noise')||{band:baseB(c.b),wave:'triangle',fx:[]};const w2=insts()[1]&&CARDS[insts()[1]].wave;voice({...v,wave:w2||v.wave,semi:riffSub(c.s,c.k),dmg:Math.min(6,v.dmg||4),echo:0,rat:0},c.s,AC.currentTime)};
   if(!auto)cues.forEach(c=>{
     if(c.tail){at(c.at,()=>{if(c.owner&&c.owner.hold){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else if(!c.owner){playStep(steps[c.s],c.s);Scene.fire(steps[c.s]);fin(c,true,1)}else fin(c,false)});return}
-    at(c.at+W[1],()=>{if(!c.hold)fin(c,false)});
-    if(c.len)at(c.at+c.len,()=>{if(c.hold)fin(c,true,1)})});
+    // a missed hold note stays catchable until its tail ends: catch it late and hold on for part of its power
+    at(c.at+W[1],()=>{if(!c.hold){if(c.len&&c.r===null)c.lateOK=1;else fin(c,false)}});
+    if(c.len)at(c.at+c.len,()=>{if(c.hold)fin(c,true,c.hold.late?lateF(c,c.at+c.len):1);else fin(c,false)})});
   // penalties: a wrong note deals .35 (a miss .5); an extra tap with no note near takes .15 off the next note
   const extra=c=>{if(has('gridsnap'))return;LANE.combo=0;if(c)c.pen=Math.min(.6,(c.pen||0)+.15);LANE.bad.push({t:performance.now()});S.extraT=(S.extraT||0)+1};
-  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold&&!q.tail);if(!c)return extra(null);const dt=now-c.at;if(dt<W[0]-150)return extra(c);const right=c.b==='any'||x===c.b,ok=right&&dt>=W[0]&&dt<=W[1];
+  const lateF=(c,t)=>.5+.4*Math.max(0,Math.min(1,(t-c.hold.t)/c.len));
+  LIVE.cb=auto?null:(x,now,id)=>{const c=cues.find(q=>q.r===null&&!q.hold&&!q.tail&&!q.lateOK),lc=cues.find(q=>q.lateOK&&q.r===null&&!q.hold&&now<q.at+q.len&&(q.b==='any'||q.b===x));
+    if(lc&&(!c||now-c.at<W[0]-150||(c.b!=='any'&&c.b!==x))){lc.hold={id,t:now,late:1};pay(lc,.5);playStep(steps[lc.s],lc.s);Scene.fire(steps[lc.s]);LANE.fx.push({b:lc.b,t:now});return}
+    if(!c)return extra(null);const dt=now-c.at;if(dt<W[0]-150)return extra(c);const right=c.b==='any'||x===c.b,ok=right&&dt>=W[0]&&dt<=W[1];
     if(!ok&&!right&&dt>=W[0]&&dt<=W[1]){sour(c);fin(c,false,.35);return}
     if(ok){if(c.k)ping(c);else{playStep(steps[c.s],c.s);Scene.fire(steps[c.s])}}else if(dt>=W[0]&&dt<=W[1])sour(c);if(ok&&c.len){c.hold={id,t:now};pay(c,.5);LANE.fx.push({b:c.b,t:now});return}fin(c,ok)};
   // letting go: a gate note held to 85% of its tail or more counts as full
-  LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;const h=(now-c.at)/c.len;const H=has('sustain')?.6:.85;fin(c,true,h>=H?1:.5+.5*Math.max(0,h)/H)};
+  LIVE.up=auto?null:(id,now)=>{const c=cues.find(q=>q.hold&&q.hold.id===id);if(!c)return;if(c.hold.late){fin(c,true,lateF(c,now));return}const h=(now-c.at)/c.len;const H=has('sustain')?.6:.85;fin(c,true,h>=H?1:.5+.5*Math.max(0,h)/H)};
   return{auto,T,
     until:t=>sleep(Math.max(0,t-performance.now())),
     result:s=>new Promise(res=>{waits.push({s,res});settle()}),
-    stop(){timers.forEach(clearTimeout);cues.forEach(c=>{if(c.r===null){c.r=!!c.hold;c.f=c.hold?1:.5;c.hold=null}});cnt&&cnt.remove();grid.remove();LIVE.cb=LIVE.up=null;settle()}}}
+    stop(){timers.forEach(clearTimeout);cues.forEach(c=>{if(c.r===null){c.r=!!c.hold;c.f=c.hold?(c.hold.late?.7:1):.5;c.hold=null}});cnt&&cnt.remove();grid.remove();LIVE.cb=LIVE.up=null;settle()}}}
 // expected share of planned damage before you have played a level (a miss deals half)
 const LIVEG=[1,.9,.82,.74,.66];
 const liveF=()=>{const k=LV();return k?(S.liveF&&S.liveF[k])??LIVEG[k]:1};
