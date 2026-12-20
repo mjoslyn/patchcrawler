@@ -1453,13 +1453,13 @@ const nodeTag=()=>(S.act||1)+'-'+(S.at?S.at.r+'-'+S.at.c:'x');
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function newRun(){
-  S={hp:50,maxHp:50,deck:[],draw:[],discard:[],hand:[],energy:3,maxEnergy:3,rack:[],cables:[],depth:0,enemy:null,shield:0,phase:'map',sel:null,sh:[],runStep:-1,rewards:[],fresh:null,slots:START_SLOTS,slot6:1,map:genMap(),fxSlots:2,seq:{gates:[0,2],notes:['low','mid','high','mid','low','high','mid','high'],max:2,len:4},at:null,seen:[],atkM:1,help:false,relics:[],scrap:30,turn:0,boss:pickR(BOSSES)};
+  S={hp:50,maxHp:50,deck:[],draw:[],discard:[],hand:[],energy:3,maxEnergy:3,rack:[],cables:[],depth:0,enemy:null,shield:0,phase:'map',sel:null,sh:[],runStep:-1,rewards:[],fresh:null,slots:START_SLOTS,slot6:1,map:genMap(),fxSlots:2,seq:{gates:[0,4],notes:['low','mid','high','mid','low','high','mid','high'],max:2,len:8},at:null,seen:[],atkM:1,help:false,relics:[],scrap:30,turn:0,boss:pickR(BOSSES)};
   S.chap=-1;S.stats={dmg:0,bestTurn:0,bestStep:0,turns:0,fights:0,kills:0,cards:0,patch:[]};
   render();
 }
 function applyChar(k){
   const C=CHARS[k]||CHARS.patcher;S.char=k;S.hp=S.maxHp=C.hp;S.deck=C.deck.map(x=>({id:id(),key:x}));
-  if(C.len){S.seq.len=C.len;S.seq.gates=[0,2,4]}
+  if(C.len){S.seq.len=Math.max(S.seq.len,C.len);S.seq.gates=[0,3,6]}
   if(C.gates)S.seq.max=C.gates;
   if(C.slots)S.slots=C.slots;
   if(C.fx!=null)S.fxSlots=C.fx;
@@ -1513,7 +1513,7 @@ function startTurn(){
   if(S.enemy&&!S.enemy.awake){const bd=BEST[S.enemy.key],n=bd.elite||bd.boss?2:1,bands=NOTES.filter(b=>b!==S.enemy.resist);S.enemy.reso=shuffle([...Array(LEN()).keys()]).slice(0,n).sort((x,y)=>x-y).map(st=>({st,b:pickR(bands)}))}
   if(S.enemy&&S.enemy.key==='magnet'){const lo=S.enemy.resist==='low';S.enemy.resist=lo?'high':'low';S.enemy.weak=lo?'low':'high'}
   if(S.enemy&&S.enemy.key==='lich'){const cnt={};gates().forEach(g=>{const n=noteAt(g);cnt[n]=(cnt[n]||0)+1});S.enemy.resist=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0]||'mid'}
-  if(S.enemy&&S.enemy.key==='colossus'){const sil=LEN()-Math.min(LEN(),S.seq.max);if(sil)S.enemy.block+=3*sil}
+  if(S.enemy&&S.enemy.key==='colossus'){const sil=LEN()-Math.min(LEN(),S.seq.max);if(sil)S.enemy.block+=Math.round(12*sil/LEN())}
   if(S.enemy&&S.enemy.key==='conductor')S.enemy.mark=Math.floor(Math.random()*LEN());
   if(S.enemy&&S.enemy.key==='mirage'){const b=S.enemy.blur=Math.floor(Math.random()*LEN());setTimeout(()=>toast('MIRAGE: STEP '+(b+1)+' PASSES THROUGH IT'),350)}
   if(S.enemy&&S.enemy.key==='statichusk'&&S.turn>1&&S.enemy.hp<S.enemy.maxHp){const h=Math.round(S.enemy.maxHp*.04);S.enemy.hp=Math.min(S.enemy.maxHp,S.enemy.hp+h);setTimeout(()=>toast('STATIC HUSK RECHARGES'),300)}
@@ -2345,7 +2345,7 @@ const endHTML=()=>{const E=S.endInfo;if(!E)return'';const nu=nextUnlock();return
 const CHARS={
   patcher:{n:'The Patcher',c:'#f5b942',d:'Balanced. The standard salvaged rack. 55 headroom.',hp:55,deck:['saw','saw','sine','square','lpf','ratchet','lfo','limiter','limiter','mixer','mixer','mixer','kick','square','harm','tube','fuse','saw','chord','string','fm','snare','ladder','bpf','vca','env','sh','subosc','comb','expand','delay','grain']},
   monk:{n:'Drone Monk',c:'#4fb3e8',d:'Low and slow. LOW voices deal +1 damage. 62 headroom.',hp:62,deck:['sine','sine','sine','lpf','vca','lfo','slew','comp','limiter','subdrop','kick','subosc','tube','dc','tapestop','drone','drone','kick','ladder','subosc','vca','env','follow','dc','expand','harm','reverb','acid','tube','swell']},
-  kid:{n:'Glitch Kid',c:'#ff3af0',d:'Hard mode. Chaos: starts with a 6-step pattern, 3 gates and noise. Sample & Hold gives +2 CV, and its patches run cool (half heat). 55 headroom.',hp:55,deck:['noise','noise','saw','saw','square','sh','euclid','trig','limiter','mixer','snare','pulse','fm','logic','fuse','noise','hat','hat','acid','chord','sh','euclid','ratchet','logic','hpf','cvmix','formant','fold','phaser','grain'],len:6,gates:3},
+  kid:{n:'Glitch Kid',c:'#ff3af0',d:'Hard mode. Chaos: starts with 3 gates and noise. Sample & Hold gives +2 CV, and its patches run cool (half heat). 55 headroom.',hp:55,deck:['noise','noise','saw','saw','square','sh','euclid','trig','limiter','mixer','snare','pulse','fm','logic','fuse','noise','hat','hat','acid','chord','sh','euclid','ratchet','logic','hpf','cvmix','formant','fold','phaser','grain'],len:6,gates:3},
   purist:{n:'Modular Purist',c:'#7ee08a',d:'No effects, ever. No FX rack, but 6 rack slots and 66 headroom.',hp:66,deck:['saw','square','sine','ratchet','lfo','mixer','atten','lpf','limiter','limiter','saw','kick','comb','expand','dc','fuse','square','drone','pulse','fm','acid','chord','string','hat','ladder','formant','hpf','vca','env','follow','cvmix','harm'],slots:6,fx:0}
 };
 const isPurist=()=>S&&S.char==='purist';
@@ -2436,7 +2436,7 @@ function boardHTML(){const d=BOARD.data;if(BOARD.err)return `<p class="evtext">$
   <p class="evtext" style="font-size:13px">${d.total} player${d.total===1?'':'s'} today${d.me?` · you are #${d.me.rank} with ${d.me.score}`:''}</p>`}
 function shareDaily(){const E=S.endInfo;if(!E||!E.daily)return;const rk=BOARD.data&&BOARD.data.day===S.daily&&BOARD.data.me?` · #${BOARD.data.me.rank} of ${BOARD.data.total}`:'';const t=`Patch Crawler daily ${S.daily}\n${CHARS[S.char].n} · floor ${E.floors}${E.win?' · won':''}\nScore ${E.score}${rk}\nhttps://patchcrawler.app`;
   if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('COPIED. PASTE IT ANYWHERE.'),()=>toast('COULD NOT COPY'));}
-function startNew(){newRun();let done=0;try{done=+localStorage.getItem(TUTK)}catch(e){}if(!done){S.tut=0;beginRun('patcher')}else{S.phase='chars';render()}}
+function startNew(){newRun();let done=0;try{done=+localStorage.getItem(TUTK)}catch(e){}if(!done){S.tut=0;S.seq.len=4;S.seq.gates=[0,2];beginRun('patcher')}else{S.phase='chars';render()}}
 const heal=n=>{S.hp=Math.min(S.maxHp,S.hp+n)};
 const shuffleM=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pickR=a=>a[Math.floor(rr()*a.length)],pickM=a=>a[Math.floor(Math.random()*a.length)];
@@ -2499,8 +2499,8 @@ const EVENTS={
   choirpit:{t:'THE CHOIR PIT',d:'A pit full of humming stone mouths. They want an oscillator, and they are not picky.',o:[
     ['Feed it a random oscillator from your deck. Gain a random rare module.',()=>{const os=S.deck.filter(c=>UPOSC.includes(c.key));if(!os.length)return'You have nothing it wants.';const c=pickR(os),m=S.rack.find(x=>x.card.id===c.id);if(m)destroy(m);else S.deck=S.deck.filter(x=>x!==c);const k=pickR(RARES.filter(x=>!locked(x)));S.deck.push({id:id(),key:k});fanfare();return`The pit swallows your ${CARDS[c.key].name} and spits out a ${CARDS[k].name}.`}],
     ['Walk on.',()=>'The mouths keep humming behind you.']]},
-  brokenseq:{t:'BROKEN SEQUENCER',d:'A sequencer half-melted into the wall. Its pattern runs long, but its gate circuits are cracked.',o:[
-    ['Salvage it. +2 steps to your pattern, but 1 fewer gate (minimum 1).',()=>{if(S.seq.len>=8)return'Your pattern is already as long as it gets.';S.seq.len=Math.min(8,S.seq.len+2);S.seq.max=Math.max(1,S.seq.max-1);S.seq.gates=S.seq.gates.slice(0,S.seq.max);zap();return`Your pattern is now ${S.seq.len} steps with ${S.seq.max} gate${S.seq.max>1?'s':''}.`}],
+  brokenseq:{t:'BROKEN SEQUENCER',d:'A sequencer half-melted into the wall. Its gate circuits still spark.',o:[
+    ['Salvage its gates. +1 gate, but lose 6 max HP.',()=>{if(S.seq.max>=4)return'Your sequencer has all the gates it can use.';S.seq.max++;S.maxHp=Math.max(10,S.maxHp-6);S.hp=Math.min(S.hp,S.maxHp);zap();return`Your sequencer now has ${S.seq.max} gates.`}],
     ['Leave it.',()=>'You leave it ticking in the wall.']]},
   leak:{t:'VOLTAGE LEAK',d:'Raw current pools on the floor. You could bottle it, if you do not mind the burns.',o:[
     ['Bottle it. Lose 10 max headroom, gain 70 volts.',()=>{S.maxHp=Math.max(20,S.maxHp-10);S.hp=Math.min(S.hp,S.maxHp);S.scrap+=70;coin();return'Your hands are burned. Your pockets are charged.'}],
@@ -4037,7 +4037,7 @@ function HELP(){
   <li><b>Your rack is your run.</b> Mounted modules and cables stay through every fight. You start with 5 slots and gain 1 for every enemy you defeat, with no limit; elites and rack expansions add more. Tap × to unmount a module back into your deck.</li>
   <li><b>Patch it.</b> Tap an output jack, then a matching input. Outputs can feed many cables. Tap a patched input to unplug it.</li>
   <li><b>Oscillators need a gate.</b> The Sequencer starts by gating steps 1 and 3. Route oscillators to Output to hurt the enemy.</li>
-  <li><b>Fire patch</b> plays 4 steps. The preview shows damage after resistances and the enemy's rule.</li>
+  <li><b>Fire patch</b> plays your pattern, one riff long (8 steps). The preview shows damage after resistances and the enemy's rule.</li>
   <li><b>Program the Sequencer.</b> Tap step numbers to choose which steps fire (2 gates to start; upgrades add more). Tap notes to set each step's pitch. Patch the purple note › jack into a VCO's pitch input to retune its band step by step.</li>
   <li><b>Resonance points (◆).</b> Each turn an enemy is vulnerable to one note on one step (elites and bosses have two). Voices of that band on that step deal double. Program your notes to hit them.</li>
   <li><b>Auto-wire</b> searches cable layouts, gates and notes for the most damaging patch, steering clear of overheating. Once on, it stays on and re-wires whenever your rack or the turn changes. Patching or programming by hand switches it off.</li>
@@ -4046,7 +4046,7 @@ function HELP(){
   <li><b>Stacking.</b> Copies of a voice (from Chorus, Granular, Delay and the like) are never copied again, and each multiplier (Overdrive, Clean Boost, VCA, Accent) works once per voice. CV tops out at 12.</li>
   <li><b>Heat.</b> Firing heats your rack: big patches heat it fastest. It cools 2 each turn. At 10, a random module shorts out for your next turn. Heat Sink cards cool it.</li>
   <li><b>Biomes.</b> Most floors have a rule (Cold, Furnace, Dead air...) shown on the map and in fights.</li>
-  <li><b>Grow the pattern.</b> The Sequencer starts with 4 steps and can grow to 8. Note cards (Extra Trig, Octave Up, Accent Note) change the sequence for one turn.</li>
+  <li><b>Grow the pattern.</b> The Sequencer runs 8 steps, one full riff. Gate upgrades let more steps hit. Note cards (Extra Trig, Octave Up, Accent Note) change the sequence for one turn.</li>
   <li><b>FX rack.</b> Effects (Overdrive, Delay, Reverb, Chorus, Wavefolder, Compressor, Resonator) mount in their own FX rack below the main one. You start with 2 FX slots.</li>
   <li><b>Utility rail.</b> Mixers, Attenuverters, Quantizers and Slew Limiters clip onto a rail and take no rack slot (up to ${RAIL_MAX}).</li>
   <li><b>Volts and relics.</b> Fights charge you up with volts. Spend them at the Module Merchant (M) on modules, relics and card removal. Relics are permanent rack gear; elites always drop one.</li>
